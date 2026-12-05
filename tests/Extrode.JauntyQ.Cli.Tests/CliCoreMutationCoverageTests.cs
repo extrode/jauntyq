@@ -317,4 +317,17 @@ public class CliCoreMutationCoverageTests : IDisposable
         Assert.Equal(0, code);
         Assert.EndsWith(Lines($"Schema written to {Path.GetFullPath(output)}"), o.ToString());
     }
+
+    [Fact]
+    public void PathSafety_CaseSensitiveRules_RejectSiblingDifferingOnlyByCase()
+    {
+        string name = Path.GetFileName(Path.GetFullPath(Directory.GetCurrentDirectory()));
+        string sibling = Path.Combine("..", name.ToUpperInvariant(), "schema.json");
+        Assert.NotEqual(name, name.ToUpperInvariant());
+
+        Assert.False(PathSafety.TryResolveWithinCurrentDirectory(sibling, "--output", false, out _, out string? error));
+        Assert.Contains("escapes the project directory", error);
+        Assert.True(PathSafety.TryResolveWithinCurrentDirectory(sibling, "--output", true, out _, out _));
+        Assert.True(PathSafety.TryResolveWithinCurrentDirectory("schema.json", "--output", false, out _, out _));
+    }
 }

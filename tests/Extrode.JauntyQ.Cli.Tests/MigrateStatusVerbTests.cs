@@ -270,4 +270,35 @@ public class MigrateStatusVerbTests : IDisposable
         Assert.Equal(1, code);
         Assert.StartsWith("Error: --provider is required", err);
     }
+
+    [Fact]
+    public async Task DuplicateBareNamesInSubdirectories_AreRefusedNamingBothPaths()
+    {
+        Directory.CreateDirectory(Path.Combine(_migrations, "a"));
+        Directory.CreateDirectory(Path.Combine(_migrations, "b"));
+        Files(Path.Combine("a", "001.sql"), Path.Combine("b", "001.sql"));
+
+        var (code, output, err) = await RunAsync();
+
+        Assert.Equal(1, code);
+        Assert.Empty(output);
+        Assert.Contains("'001.sql'", err);
+        Assert.Contains(Path.Combine("a", "001.sql"), err);
+        Assert.Contains(Path.Combine("b", "001.sql"), err);
+    }
+
+    [Fact]
+    public async Task DistinctNamesInSubdirectories_ListEachOnce()
+    {
+        Execute("CREATE TABLE products (id INTEGER PRIMARY KEY)");
+        Directory.CreateDirectory(Path.Combine(_migrations, "a"));
+        Directory.CreateDirectory(Path.Combine(_migrations, "b"));
+        Files(Path.Combine("a", "001.sql"), Path.Combine("b", "002.sql"));
+
+        var (code, output, err) = await RunAsync();
+
+        Assert.Equal(0, code);
+        Assert.Empty(err);
+        Assert.Contains("Pending, in apply order (2):" + Environment.NewLine + "  001.sql" + Environment.NewLine + "  002.sql", output);
+    }
 }

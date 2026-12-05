@@ -366,40 +366,31 @@ public class PostgresExtractor : ISchemaExtractor
             }
         }
 
-        // Extract foreign keys. constraint_column_usage carries no ordinal
-        // correlation to key_column_usage, so joining the two on
-        // constraint_name alone cross-products every FK column against every
-        // referenced column of a composite key (confirmed empirically against
-        // a live Postgres 16 container: a 2-column FK produced 4 rows instead
-        // of 2, pairing e.g. child.x against both parent.a and parent.b).
-        // referential_constraints.unique_constraint_name links to the
-        // referenced key's own key_column_usage rows, and
-        // kcu.position_in_unique_constraint = ccu.ordinal_position pairs each
-        // FK column with the exact referenced column at the same position in
-        // the key (verified correct for composite keys, single-column keys,
-        // and FKs referencing a UNIQUE constraint rather than a PK).
+        // Extract foreign keys from pg_catalog. information_schema joins key on
+        // constraint_name + schema, but Postgres constraint names are unique
+        // per TABLE, so two tables in one schema each with an FK named the
+        // same cross-multiply and pair columns of different tables. Keying on
+        // the constraint's own oid avoids that, and unnest(conkey, confkey)
+        // WITH ORDINALITY pairs each FK column with the referenced column at
+        // the same position of a composite key.
         await using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = @"
                 SELECT
-                    kcu.table_name AS from_table,
-                    kcu.column_name AS from_column,
-                    ccu.table_name AS to_table,
-                    ccu.column_name AS to_column
-                FROM information_schema.table_constraints tc
-                JOIN information_schema.key_column_usage kcu
-                    ON tc.constraint_name = kcu.constraint_name
-                    AND tc.table_schema = kcu.table_schema
-                JOIN information_schema.referential_constraints rc
-                    ON tc.constraint_name = rc.constraint_name
-                    AND tc.constraint_schema = rc.constraint_schema
-                JOIN information_schema.key_column_usage ccu
-                    ON rc.unique_constraint_name = ccu.constraint_name
-                    AND rc.unique_constraint_schema = ccu.constraint_schema
-                    AND kcu.position_in_unique_constraint = ccu.ordinal_position
-                WHERE tc.constraint_type = 'FOREIGN KEY'
-                    AND tc.table_schema = @schema
-                ORDER BY kcu.table_name, kcu.constraint_name, kcu.ordinal_position";
+                    cl.relname::text AS from_table,
+                    a.attname::text AS from_column,
+                    rcl.relname::text AS to_table,
+                    ra.attname::text AS to_column
+                FROM pg_constraint con
+                JOIN pg_class cl ON cl.oid = con.conrelid
+                JOIN pg_namespace n ON n.oid = cl.relnamespace
+                JOIN pg_class rcl ON rcl.oid = con.confrelid
+                CROSS JOIN LATERAL unnest(con.conkey, con.confkey) WITH ORDINALITY AS k(attnum, refattnum, ord)
+                JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.attnum
+                JOIN pg_attribute ra ON ra.attrelid = con.confrelid AND ra.attnum = k.refattnum
+                WHERE con.contype = 'f'
+                    AND n.nspname = @schema
+                ORDER BY cl.relname, con.conname, k.ord";
             AddSchemaParam(cmd);
 
             await using var reader = await cmd.ExecuteReaderAsync();

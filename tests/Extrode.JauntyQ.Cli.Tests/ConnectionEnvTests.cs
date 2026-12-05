@@ -84,4 +84,24 @@ public class ConnectionEnvTests : IDisposable
     [Fact]
     public void TheNameIsThePublishedOne() =>
         Assert.Equal("JAUNTYQ_CONNECTION", CliEnvironment.ConnectionEnvVar);
+
+    [Fact]
+    public void TryPrepare_NamedEnvVariable_WinsOverConnectionFlag()
+    {
+        Environment.SetEnvironmentVariable(Alternate, "Data Source=from-env");
+        var options = new LiveSchemaOptions { Provider = "sqlite", Connection = "Data Source=from-flag", ConnectionEnv = Alternate };
+
+        Assert.True(LiveSchema.TryPrepare(options, new CliHost(CoreVerbs.All), out _, out _, out string connection, out _));
+        Assert.Equal("Data Source=from-env", connection);
+    }
+
+    [Fact]
+    public void TryPrepare_OnlyConnectionFlag_IsUsed()
+    {
+        Environment.SetEnvironmentVariable(CliEnvironment.ConnectionEnvVar, null);
+        var options = new LiveSchemaOptions { Provider = "sqlite", Connection = "Data Source=from-flag" };
+
+        Assert.True(LiveSchema.TryPrepare(options, new CliHost(CoreVerbs.All), out _, out _, out string connection, out _));
+        Assert.Equal("Data Source=from-flag", connection);
+    }
 }

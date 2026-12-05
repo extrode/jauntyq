@@ -1079,7 +1079,7 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         // through on exactly the hand-written-queries path.
         if (schema != null)
         {
-            ReportEnumDiagnostics(context, schema);
+            ReportEnumDiagnostics(context, schema, entityNames, reservedGeneratedTypeNames);
 
             // Spec 013 T10: the enums, their {EnumName}Values companions and
             // the shared JauntyQEnumValueException, in one file. Null when no
@@ -1090,9 +1090,12 @@ public partial class JauntyQGenerator : IIncrementalGenerator
                 context.AddSource("Enums.g.cs", SourceText.From(enumSource, Encoding.UTF8));
         }
 
-        // Emit JauntyDb class (also when the snapshot has sequences but no
-        // emitted entities, so db.Sequences is still generated)
-        if (entityNames.Count > 0 || (schema != null && schema.Sequences.Count > 0))
+        // Emit JauntyDb class (also when the snapshot has sequences or emittable
+        // functions but no emitted entities, so db.Sequences / db.Functions is
+        // still generated)
+        if (entityNames.Count > 0
+            || (schema != null && schema.Sequences.Count > 0)
+            || CodeEmitter.PlanFunctionEmission(schema).Count > 0)
         {
             var sortedEntities = new System.Collections.Generic.List<string>(entityNames);
             sortedEntities.Sort(StringComparer.Ordinal);
@@ -1113,7 +1116,11 @@ public partial class JauntyQGenerator : IIncrementalGenerator
     /// emitted — a captured type no column references contributes no C# name
     /// and therefore cannot collide with anything.
     /// </summary>
-    private static void ReportEnumDiagnostics(SourceProductionContext context, DatabaseSchema schema)
+    private static void ReportEnumDiagnostics(
+        SourceProductionContext context,
+        DatabaseSchema schema,
+        System.Collections.Generic.HashSet<string> entityNames,
+        System.Collections.Generic.HashSet<string> reservedGeneratedTypeNames)
     {
         // Which captured types are actually emitted. Taken from the emitter
         // itself, not re-derived: a diagnostic that disagrees with what gets
@@ -1125,6 +1132,14 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         // a description of what claimed it, so the message can say what the
         // enum is colliding with rather than just that it collides.
         var claimed = new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var reserved in reservedGeneratedTypeNames)
+        {
+            claimed[reserved] = $"a JauntyQ-reserved generated type ('{reserved}')";
+        }
+        foreach (var entity in entityNames)
+        {
+            claimed[entity] = $"the entity accessor 'db.{entity}'";
+        }
         foreach (var table in schema.Tables.Values)
         {
             string entity = DialectMapper.ToPascalCase(table.Name);

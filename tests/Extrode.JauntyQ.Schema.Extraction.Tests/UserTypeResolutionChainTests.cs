@@ -11,10 +11,9 @@ namespace Extrode.JauntyQ.Schema.Extraction.Tests;
 /// <c>a</c> — itself still a user-type name, not the primitive underneath —
 /// so DialectMapper fell back to <c>object</c> for it.
 ///
-/// Columns are structurally protected from this (PostgresExtractor
-/// pre-populates ResolvedFromUserType on columns before Apply runs, and SQL
-/// Server's alias capture excludes user-defined base types), which is why
-/// this test targets function params/returns specifically rather than columns.
+/// Columns had the same one-hop defect: PostgresExtractor pre-populates
+/// ResolvedFromUserType with the outer domain while DbType holds the inner
+/// domain's name, so Apply must keep chasing DbType for those too.
 /// </summary>
 public class UserTypeResolutionChainTests
 {
@@ -93,5 +92,52 @@ public class UserTypeResolutionChainTests
         Assert.Equal("varchar", param.DbType);
         Assert.Equal("ssn", param.ResolvedFromUserType);
         Assert.Equal(11, param.MaxLength);
+    }
+
+    [Fact]
+    public void ChainedDomain_ResolvesColumnToThePrimitiveUnderneath()
+    {
+        var schema = BuildSchemaWithChainedDomain();
+        var col = new ColumnSchema { Name = "amount", DbType = "b" };
+        schema.Tables["t"] = new TableSchema { Name = "t", Columns = { ["amount"] = col } };
+
+        UserTypeResolution.Apply(schema);
+
+        Assert.Equal("int", col.DbType);
+        Assert.Equal("b", col.ResolvedFromUserType);
+    }
+
+    [Fact]
+    public void ChainedDomain_PreResolvedColumn_ChasesInnerDomainKeepingOuterName()
+    {
+        var schema = BuildSchemaWithChainedDomain();
+        var col = new ColumnSchema { Name = "amount", DbType = "a", ResolvedFromUserType = "b" };
+        schema.Tables["t"] = new TableSchema { Name = "t", Columns = { ["amount"] = col } };
+
+        UserTypeResolution.Apply(schema);
+
+        Assert.Equal("int", col.DbType);
+        Assert.Equal("b", col.ResolvedFromUserType);
+    }
+
+    [Fact]
+    public void SingleLevelDomain_ColumnStillResolvesAsBefore()
+    {
+        var schema = new DatabaseSchema { Dialect = "postgres" };
+        schema.UserTypes["ssn"] = new UserTypeSchema
+        {
+            Name = "ssn",
+            Kind = UserTypeKind.Domain,
+            UnderlyingDbType = "varchar",
+            MaxLength = 11
+        };
+        var col = new ColumnSchema { Name = "national_id", DbType = "ssn" };
+        schema.Tables["t"] = new TableSchema { Name = "t", Columns = { ["national_id"] = col } };
+
+        UserTypeResolution.Apply(schema);
+
+        Assert.Equal("varchar", col.DbType);
+        Assert.Equal("ssn", col.ResolvedFromUserType);
+        Assert.Equal(11, col.MaxLength);
     }
 }

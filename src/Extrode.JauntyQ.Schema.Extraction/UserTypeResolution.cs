@@ -23,10 +23,11 @@ namespace Extrode.JauntyQ.Schema.Extraction;
 public static class UserTypeResolution
 {
     /// <summary>
-    /// Rewrites every reference to a resolvable user type in place. Idempotent:
-    /// a column already carrying <see cref="ColumnSchema.ResolvedFromUserType"/>
-    /// is skipped, so calling this twice cannot resolve a resolved type again
-    /// (which would matter if a DOMAIN were ever named after a primitive).
+    /// Rewrites every reference to a resolvable user type in place. A param or
+    /// return already carrying ResolvedFromUserType is skipped; a column is
+    /// still chased (its DbType may name an inner domain) but keeps its
+    /// existing <see cref="ColumnSchema.ResolvedFromUserType"/>. The hop bound
+    /// stops a DOMAIN named after a primitive from looping.
     /// </summary>
     public static void Apply(DatabaseSchema schema)
     {
@@ -48,22 +49,33 @@ public static class UserTypeResolution
         {
             foreach (var column in table.Columns.Values)
             {
-                if (column.ResolvedFromUserType != null)
-                    continue;
-                if (!resolvable.TryGetValue(column.DbType, out var ut))
-                    continue;
+                // Chased to a fixed point even when ResolvedFromUserType is
+                // already set: for a DOMAIN over a DOMAIN, Postgres reports the
+                // column's udt_name as the INNER domain, so DbType still names
+                // a user type. ResolvedFromUserType keeps the outermost name.
+                string current = column.DbType;
+                UserTypeSchema? first = null;
+                int hops = 0;
+                while (hops++ < resolvable.Count && resolvable.TryGetValue(current, out var ut))
+                {
+                    first ??= ut;
+                    // Facets come from the DOMAIN's declaration only where the
+                    // column does not already carry its own. A column cannot
+                    // narrow a domain's length, so in practice the column's value
+                    // is either absent or equal -- but preferring the column's
+                    // keeps this from overwriting a real captured facet with a
+                    // less specific one.
+                    column.MaxLength ??= ut.MaxLength;
+                    column.Precision ??= ut.Precision;
+                    column.Scale ??= ut.Scale;
+                    current = ut.UnderlyingDbType!;
+                }
 
-                column.ResolvedFromUserType = ut.Name;
-                column.DbType = ut.UnderlyingDbType!;
-                // Facets come from the DOMAIN's declaration only where the
-                // column does not already carry its own. A column cannot
-                // narrow a domain's length, so in practice the column's value
-                // is either absent or equal -- but preferring the column's
-                // keeps this from overwriting a real captured facet with a
-                // less specific one.
-                column.MaxLength ??= ut.MaxLength;
-                column.Precision ??= ut.Precision;
-                column.Scale ??= ut.Scale;
+                if (first != null)
+                {
+                    column.ResolvedFromUserType ??= first.Name;
+                    column.DbType = current;
+                }
             }
         }
 
@@ -74,10 +86,8 @@ public static class UserTypeResolution
                 if (p.ResolvedFromUserType != null)
                     continue;
 
-                // Chased to a fixed point rather than one hop: unlike columns,
-                // a function param/return comes from a raw catalog rendering
-                // (Postgres format_type) with no ResolvedFromUserType pre-set,
-                // so a DOMAIN declared over another DOMAIN would otherwise
+                // Chased to a fixed point rather than one hop, as columns are:
+                // a DOMAIN declared over another DOMAIN would otherwise
                 // resolve only the outer layer and leave DbType holding a
                 // still-unresolved user-type name.
                 string current = p.DbType;
