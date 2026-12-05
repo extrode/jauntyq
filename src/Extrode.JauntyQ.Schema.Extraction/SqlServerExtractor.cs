@@ -338,11 +338,12 @@ public class SqlServerExtractor : ISchemaExtractor
                     });
                 }
             }
-            catch
+            catch (SqlException ex) when (ex.Number != -2)
             {
                 // Result shape not statically determinable (dynamic SQL, temp
                 // tables, etc.). Leave Results empty; -- @call still works for
-                // its parameters / row count, just without a typed row.
+                // its parameters / row count, just without a typed row. A
+                // timeout (Number -2) is not that case and propagates.
             }
         }
 
@@ -421,17 +422,21 @@ public class SqlServerExtractor : ISchemaExtractor
             cmd.CommandText = @"
                 SELECT tt.name AS type_name,
                        c.name AS column_name,
-                       ty.name AS column_type,
+                       COALESCE(st.name, ty.name) AS column_type,
                        c.is_nullable,
                        CASE WHEN c.max_length = -1 THEN -1
-                            WHEN ty.name IN ('nchar','nvarchar') THEN c.max_length / 2
+                            WHEN st.name IN ('nchar','nvarchar') THEN c.max_length / 2
                             ELSE c.max_length END AS max_length,
                        CAST(c.precision AS int) AS num_precision,
-                       CAST(c.scale AS int) AS num_scale
+                       CAST(c.scale AS int) AS num_scale,
+                       CASE WHEN ty.is_user_defined = 1 AND st.name IS NOT NULL AND ty.schema_id = tt.schema_id
+                            THEN ty.name END AS alias_name
                 FROM sys.table_types tt
                 JOIN sys.schemas s ON s.schema_id = tt.schema_id
                 JOIN sys.columns c ON c.object_id = tt.type_table_object_id
                 JOIN sys.types ty ON ty.user_type_id = c.user_type_id
+                LEFT JOIN sys.types st
+                    ON st.user_type_id = c.system_type_id AND st.is_user_defined = 0
                 WHERE s.name = @schema
                 ORDER BY tt.name, c.column_id";
             AddSchemaParam(cmd);
@@ -465,7 +470,8 @@ public class SqlServerExtractor : ISchemaExtractor
                     IsNullable = !await reader.IsDBNullAsync(3) && reader.GetBoolean(3),
                     MaxLength = maxLength,
                     Precision = numeric ? precision : null,
-                    Scale = numeric ? scale : null
+                    Scale = numeric ? scale : null,
+                    ResolvedFromUserType = reader.GetValue(7) as string
                 });
             }
         }
