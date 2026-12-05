@@ -247,6 +247,8 @@ public static class ScopeAnalyzer
     private static string CamelCase(string column)
     {
         string pascal = DialectMapper.ToPascalCase(column);
+        if (pascal.Length == 0)
+            return "scope";
         return char.ToLowerInvariant(pascal[0]) + pascal.Substring(1);
     }
 }

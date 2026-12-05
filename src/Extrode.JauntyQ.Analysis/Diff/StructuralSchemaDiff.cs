@@ -57,7 +57,7 @@ public static class StructuralSchemaDiff
 
         foreach (var col in baseline.Columns.Values)
         {
-            if (!effectiveByName.TryGetValue(col.Name, out var after))
+            if (!TryFindColumn(effectiveByName, col.Name, out var after))
             {
                 removed.Add(col.Name);
                 continue;
@@ -70,7 +70,7 @@ public static class StructuralSchemaDiff
 
         foreach (var col in effective.Columns.Values)
         {
-            if (!baselineByName.ContainsKey(col.Name))
+            if (!TryFindColumn(baselineByName, col.Name, out _))
                 added.Add(col.Name);
         }
 
@@ -154,9 +154,24 @@ public static class StructuralSchemaDiff
 
     private static Dictionary<string, ColumnSchema> ByName(IEnumerable<ColumnSchema> columns)
     {
-        var map = new Dictionary<string, ColumnSchema>(StringComparer.OrdinalIgnoreCase);
+        var map = new Dictionary<string, ColumnSchema>(StringComparer.Ordinal);
         foreach (var c in columns)
             map[c.Name] = c;
         return map;
+    }
+
+    private static bool TryFindColumn(Dictionary<string, ColumnSchema> map, string name, out ColumnSchema column)
+    {
+        if (map.TryGetValue(name, out column!))
+            return true;
+        foreach (var c in map.Values)
+        {
+            if (string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                column = c;
+                return true;
+            }
+        }
+        return false;
     }
 }

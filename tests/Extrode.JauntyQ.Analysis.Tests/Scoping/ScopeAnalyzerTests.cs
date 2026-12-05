@@ -345,4 +345,12 @@ public class ScopeAnalyzerTests
         Assert.Empty(Find("select O.ID from ORDERS O where o.TENANT_ID = @t"));
         Assert.Single(Find("select O.ID from ORDERS O"));
     }
+
+    [Fact]
+    public void EmptyScopeColumnName_DoesNotThrow()
+    {
+        var sql = SqlParser.SqlParser.Parse(SqlTokenizer.Tokenize("select id from orders"), "Q");
+        var result = ScopeAnalyzer.FindUnproven(sql, new[] { new ScopeColumn("orders", "") });
+        Assert.Contains("@scope", Assert.Single(result).Message);
+    }
 }

@@ -25,4 +25,11 @@ public class MigrationOrderTests
     [InlineData("V02a", "V2b", 1)]
     public void Compare_OrdersDigitRunsByValue(string a, string b, int sign)
         => Assert.Equal(sign, Math.Sign(MigrationOrder.Compare(a, b)));
+
+    [Fact]
+    public void FullwidthDigits_AreNotNumericRuns()
+    {
+        Assert.True(MigrationOrder.Compare("V\uFF10\uFF10\uFF13__x.sql", "V\uFF12\uFF10__y.sql") < 0);
+        Assert.True(MigrationOrder.Compare("V\uFF12\uFF10__y.sql", "V\uFF10\uFF10\uFF13__x.sql") > 0);
+    }
 }

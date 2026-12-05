@@ -35,7 +35,7 @@ public static class EntityNameResolver
 
         // Get the relative path after the common prefix
         string relative;
-        if (normalized.StartsWith(normalizedPrefix, StringComparison.OrdinalIgnoreCase))
+        if (normalizedPrefix.Length > 0 && normalized.StartsWith(normalizedPrefix, StringComparison.OrdinalIgnoreCase))
         {
             relative = normalized.Substring(normalizedPrefix.Length);
         }
