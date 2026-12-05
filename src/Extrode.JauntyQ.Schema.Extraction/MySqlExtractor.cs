@@ -368,10 +368,10 @@ public class MySqlExtractor : ISchemaExtractor
                 schema.Sequences[seqName] = new SequenceSchema
                 {
                     Name = seqName,
-                    StartValue = reader.GetInt64(0),
-                    Increment = reader.GetInt64(1),
-                    MinValue = await NullableInt64Async(reader, 2),
-                    MaxValue = await NullableInt64Async(reader, 3),
+                    StartValue = await ClampedInt64Async(reader, 0) ?? 0,
+                    Increment = await ClampedInt64Async(reader, 1) ?? 0,
+                    MinValue = await ClampedInt64Async(reader, 2),
+                    MaxValue = await ClampedInt64Async(reader, 3),
                     // next_not_cached_value is the closest MariaDB analog to
                     // SQL Server's sys.sequences.current_value ("the last
                     // value allocated, or the initial value if never used")
@@ -380,7 +380,7 @@ public class MySqlExtractor : ISchemaExtractor
                     // "last consumed value" without a session-scoped
                     // LASTVAL() call, which has no meaning in a stateless
                     // schema pull.
-                    CurrentValue = await NullableInt64Async(reader, 4)
+                    CurrentValue = await ClampedInt64Async(reader, 4)
                 };
             }
         }
@@ -590,7 +590,11 @@ public class MySqlExtractor : ISchemaExtractor
         if (members.Count == 0)
             return null;
 
-        string name = EnumMemberNaming.Fold(tableName) + EnumMemberNaming.Fold(columnName);
+        string baseName = EnumMemberNaming.Fold(tableName) + EnumMemberNaming.Fold(columnName);
+
+        string name = baseName;
+        for (int suffix = 2; schema.Enums.ContainsKey(name); suffix++)
+            name = baseName + suffix;
 
         var enumSchema = new EnumSchema { Name = name };
         foreach (string value in members)
@@ -602,6 +606,15 @@ public class MySqlExtractor : ISchemaExtractor
 
     internal static async Task<long?> NullableInt64Async(DbDataReader reader, int ordinal)
         => await reader.IsDBNullAsync(ordinal) ? null : reader.GetInt64(ordinal);
+
+    // Unsigned BIGINT sequence bounds can exceed long.MaxValue; clamp instead of overflowing.
+    internal static async Task<long?> ClampedInt64Async(DbDataReader reader, int ordinal)
+    {
+        if (await reader.IsDBNullAsync(ordinal))
+            return null;
+        decimal value = Convert.ToDecimal(reader.GetValue(ordinal));
+        return value >= long.MaxValue ? long.MaxValue : value <= long.MinValue ? long.MinValue : (long)value;
+    }
 
     internal static async Task<string> StringOrAsync(DbDataReader reader, int ordinal, string whenNull)
         => await reader.IsDBNullAsync(ordinal) ? whenNull : reader.GetString(ordinal);
