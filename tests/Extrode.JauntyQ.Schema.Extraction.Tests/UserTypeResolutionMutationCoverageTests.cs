@@ -38,14 +38,14 @@ public class UserTypeResolutionMutationCoverageTests
     }
 
     [Fact]
-    public void Column_AlreadyResolved_IsLeftAlone()
+    public void Column_AlreadyResolved_ChasesDbTypeButKeepsProvenance()
     {
         var schema = SchemaWith(new UserTypeSchema { Name = "ssn", Kind = UserTypeKind.Domain, UnderlyingDbType = "varchar" });
         var col = AddColumn(schema, new ColumnSchema { Name = "c", DbType = "ssn", ResolvedFromUserType = "outer" });
 
         UserTypeResolution.Apply(schema);
 
-        Assert.Equal("ssn", col.DbType);
+        Assert.Equal("varchar", col.DbType);
         Assert.Equal("outer", col.ResolvedFromUserType);
     }
 
