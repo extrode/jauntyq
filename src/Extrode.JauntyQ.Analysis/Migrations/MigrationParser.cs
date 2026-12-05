@@ -35,9 +35,9 @@ public static class MigrationParser
                 continue;
             }
             // GO batch separator: statements are commonly unterminated before
-            // it, so it splits like ';'. Only at paren depth 0 — inside a
-            // column list an identifier "go" is a legitimate name.
-            if (depth == 0 && token.Type == TokenType.Identifier &&
+            // it, so it splits like ';'. Only at paren depth 0 and unquoted —
+            // inside a column list, or written in quotes, "go" is a legitimate name.
+            if (depth == 0 && !token.IsQuoted && token.Type == TokenType.Identifier &&
                 string.Equals(token.Value, "GO", StringComparison.OrdinalIgnoreCase))
             {
                 FlushStatement(current, statements);
@@ -96,6 +96,8 @@ public static class MigrationParser
     {
         var stmt = new MigrationStatement { Kind = MigrationStatementKind.CreateTable, RawText = raw };
         int pos = 2;
+        if (Is(tokens, pos, "IF") && Is(tokens, pos + 1, "NOT") && Is(tokens, pos + 2, "EXISTS"))
+            pos += 3;
         stmt.TableName = ReadObjectName(tokens, ref pos);
         stmt.TableNameQuoted = tokens[pos - 1].IsQuoted;
         if (stmt.TableName.Length == 0 || !IsSymbol(tokens, pos, "("))
@@ -286,6 +288,8 @@ public static class MigrationParser
         int p = 0;
         if (Is(first, p, "COLUMN"))
             p++;
+        if (Is(first, p, "IF") && Is(first, p + 1, "NOT") && Is(first, p + 2, "EXISTS"))
+            p += 3;
 
         if (Is(first, p, "CONSTRAINT") || Is(first, p, "PRIMARY") ||
             Is(first, p, "UNIQUE") || Is(first, p, "FOREIGN") || Is(first, p, "CHECK"))
@@ -780,7 +784,11 @@ public static class MigrationParser
                 if (IsSymbol(def, pos, "("))
                     SkipParenGroup(def, ref pos);
                 else
+                {
                     pos++;
+                    if (IsSymbol(def, pos, "("))
+                        SkipParenGroup(def, ref pos);
+                }
                 continue;
             }
             // Postgres identity ("GENERATED ALWAYS|BY DEFAULT AS IDENTITY
