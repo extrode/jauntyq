@@ -172,7 +172,8 @@ public static partial class SqlParser
                 Kind = literalType == TokenType.Literal ? LiteralKind.String : LiteralKind.Number,
                 Value = literalValue,
                 BoundTableAlias = tableAlias,
-                BoundColumnName = columnName
+                BoundColumnName = columnName,
+                IsEquality = tokens[i].Value == "="
             });
         }
 
@@ -197,7 +198,8 @@ public static partial class SqlParser
                             Kind = LiteralKind.Number,
                             Value = "-" + tokens[j + 1].Value,
                             BoundTableAlias = tableAlias,
-                            BoundColumnName = columnName
+                            BoundColumnName = columnName,
+                            IsEquality = true
                         });
                         j += 2;
                         continue;
@@ -209,7 +211,8 @@ public static partial class SqlParser
                             Kind = tokens[j].Type == TokenType.Literal ? LiteralKind.String : LiteralKind.Number,
                             Value = tokens[j].Value,
                             BoundTableAlias = tableAlias,
-                            BoundColumnName = columnName
+                            BoundColumnName = columnName,
+                            IsEquality = true
                         });
                     }
                     j++;

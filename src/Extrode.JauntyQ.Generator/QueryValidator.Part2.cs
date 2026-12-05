@@ -717,7 +717,7 @@ public static partial class QueryValidator
                 errors.Add(new ValidationError(JauntyDiagnostics.JNT5002,
                     $"Numeric literal {lit.Value} is out of range for {tableName}.{column.Name} ({column.DbType}). It would overflow at runtime."));
             }
-            else if (decimal.Truncate(value) != value)
+            else if (lit.IsEquality && decimal.Truncate(value) != value)
             {
                 errors.Add(new ValidationError(JauntyDiagnostics.JNT5002,
                     $"Numeric literal {lit.Value} does not fit {tableName}.{column.Name} ({column.DbType}): " +
