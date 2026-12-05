@@ -151,4 +151,17 @@ public class StructuralSchemaDiffTests
         Assert.False(delta.IsColumnRemoved("users", "id"));
         Assert.NotNull(delta.FindColumnChange("users", "name"));
     }
+
+    [Fact]
+    public void CaseDifferingColumns_OnlyChangedOneReported()
+    {
+        var baseline = Schema(Table("t", Col("id"), Col("ID")));
+        var effective = Schema(Table("t", Col("id"), Col("ID", "bigint")));
+
+        var delta = StructuralSchemaDiff.Compute(baseline, effective);
+
+        var change = Assert.Single(Assert.Single(delta.ModifiedTables).ModifiedColumns);
+        Assert.Equal("ID", change.Column);
+        Assert.Contains(ColumnChangeKind.Type, change.Kinds);
+    }
 }

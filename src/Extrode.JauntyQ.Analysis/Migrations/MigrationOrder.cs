@@ -23,11 +23,11 @@ public static class MigrationOrder
         int ia = 0, ib = 0;
         while (ia < a.Length && ib < b.Length)
         {
-            if (char.IsDigit(a[ia]) && char.IsDigit(b[ib]))
+            if (IsAsciiDigit(a[ia]) && IsAsciiDigit(b[ib]))
             {
                 int sa = ia, sb = ib;
-                while (ia < a.Length && char.IsDigit(a[ia])) ia++;
-                while (ib < b.Length && char.IsDigit(b[ib])) ib++;
+                while (ia < a.Length && IsAsciiDigit(a[ia])) ia++;
+                while (ib < b.Length && IsAsciiDigit(b[ib])) ib++;
                 string da = a.Substring(sa, ia - sa).TrimStart('0');
                 string db = b.Substring(sb, ib - sb).TrimStart('0');
                 if (da.Length != db.Length)
@@ -51,4 +51,6 @@ public static class MigrationOrder
         }
         return (a.Length - ia) - (b.Length - ib);
     }
+
+    private static bool IsAsciiDigit(char c) => c is >= '0' and <= '9';
 }

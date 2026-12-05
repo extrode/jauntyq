@@ -64,4 +64,11 @@ public class EntityNameResolverTests
         Assert.Equal("Queries", EntityNameResolver.ExtractEntityName(
             "other/GetAll.sql", "db/"));
     }
+
+    [Fact]
+    public void EmptyPrefix_DoesNotUseDriveLetterAsEntity()
+    {
+        Assert.Equal("Queries", EntityNameResolver.ExtractEntityName(
+            "C:/repo/db/Orders/GetById.sql", ""));
+    }
 }
