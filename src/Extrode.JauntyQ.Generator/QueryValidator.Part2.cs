@@ -179,7 +179,7 @@ public static partial class QueryValidator
             if (tableSchema!.IsView)
                 continue;
             string orderByInstanceKey = !string.IsNullOrEmpty(orderBy.BoundTableAlias) ? orderBy.BoundTableAlias : InstanceOf(query, tableName);
-            if (IsColumnIndexSupported(column, orderByInstanceKey, tableSchema!, filterColumns))
+            if (IsColumnIndexSupported(column, orderByInstanceKey, tableSchema!, equalitySeekColumns))
                 continue;
 
             string message = $"ORDER BY {tableName}.{column.Name} has no supporting index: this query sorts at runtime. " +
@@ -226,6 +226,12 @@ public static partial class QueryValidator
                 continue;
             if (param.ComparisonOp == "=")
                 Collect(param.BoundTableAlias, param.BoundColumnName);
+        }
+        // The parser emits ColumnComparedToColumn only for `=`.
+        foreach (var hint in query.PerfHints)
+        {
+            if (hint.Kind == PerfHintKind.ColumnComparedToColumn)
+                Collect(hint.BoundTableAlias, hint.BoundColumnName);
         }
         foreach (var join in query.Joins)
         {
@@ -288,7 +294,7 @@ public static partial class QueryValidator
             return;
 
         string instanceKey = !string.IsNullOrEmpty(tableAlias) ? tableAlias : InstanceOf(query, tableName);
-        if (IsColumnIndexSupported(column, instanceKey, tableSchema!, filterColumns))
+        if (IsColumnIndexSupported(column, instanceKey, tableSchema!, equalitySeekColumns))
             return;
 
         // A residual predicate beside a covered unique seek is free: when this
@@ -324,7 +330,27 @@ public static partial class QueryValidator
         ColumnSchema column, string instanceKey, TableSchema tableSchema, HashSet<string> filterColumns)
     {
         if (column.IsPrimaryKey)
-            return true;
+        {
+            var pkColumns = new List<string>();
+            foreach (var col in tableSchema.Columns.Values)
+            {
+                if (col.IsPrimaryKey)
+                    pkColumns.Add(col.Name);
+            }
+
+            if (pkColumns.Count == 1)
+                return true;
+
+            int pkPos = pkColumns.FindIndex(c => string.Equals(c, column.Name, StringComparison.OrdinalIgnoreCase));
+            if (pkPos >= 0)
+            {
+                bool coveredUpToHere = true;
+                for (int i = 0; i < pkPos; i++)
+                    coveredUpToHere &= filterColumns.Contains(instanceKey + "|" + pkColumns[i]);
+                if (coveredUpToHere)
+                    return true;
+            }
+        }
 
         foreach (var index in tableSchema.Indexes)
         {
@@ -690,6 +716,12 @@ public static partial class QueryValidator
             {
                 errors.Add(new ValidationError(JauntyDiagnostics.JNT5002,
                     $"Numeric literal {lit.Value} is out of range for {tableName}.{column.Name} ({column.DbType}). It would overflow at runtime."));
+            }
+            else if (decimal.Truncate(value) != value)
+            {
+                errors.Add(new ValidationError(JauntyDiagnostics.JNT5002,
+                    $"Numeric literal {lit.Value} does not fit {tableName}.{column.Name} ({column.DbType}): " +
+                    "at most 0 digit(s) after the decimal point. It would be rounded on write and can never match on read."));
             }
             return;
         }
