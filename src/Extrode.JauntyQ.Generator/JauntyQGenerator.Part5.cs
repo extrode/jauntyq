@@ -67,7 +67,12 @@ public partial class JauntyQGenerator : IIncrementalGenerator
             // sets it from the schema column, the column reference, or the
             // expression's alias, the same alias its Name is derived from.
             var proj = projection.Columns[i++];
+            if (proj.IsExpression)
+                return null;
             if (!string.Equals(proj.SourceName, col.Name, StringComparison.OrdinalIgnoreCase))
+                return null;
+            string expectedType = DialectMapper.MapColumnToCSharp(col, schema.Dialect, schema);
+            if (!string.Equals(proj.Type, expectedType, StringComparison.Ordinal))
                 return null;
         }
 
