@@ -31,23 +31,9 @@ public static class ProjectionBuilder
         // preserved side of a later join in the same chain -- the projected
         // row can still be all-NULL for it.
         var aliasToTable = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var outerJoinedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var keysSoFar = new List<string>();
         foreach (var table in query.Tables)
-        {
-            string key = KeyOf(table);
-            aliasToTable[key] = table.TableName;
-
-            if (table.Join == JoinKind.Left || table.Join == JoinKind.Full)
-                outerJoinedKeys.Add(key);
-            if (table.Join == JoinKind.Right || table.Join == JoinKind.Full)
-            {
-                foreach (var earlierKey in keysSoFar)
-                    outerJoinedKeys.Add(earlierKey);
-            }
-
-            keysSoFar.Add(key);
-        }
+            aliasToTable[KeyOf(table)] = table.TableName;
+        var outerJoinedKeys = ComputeOuterJoinedKeys(query.Tables);
 
         int ordinal = 0;
 
@@ -187,6 +173,38 @@ public static class ProjectionBuilder
     private static string KeyOf(TableRef table) =>
         table.Alias.Length > 0 ? table.Alias : table.TableName;
 
+    private static HashSet<string> ComputeOuterJoinedKeys(IEnumerable<TableRef> tables)
+    {
+        var outerJoinedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var keysSoFar = new List<string>();
+        foreach (var table in tables)
+        {
+            string key = KeyOf(table);
+            if (table.Join == JoinKind.Left || table.Join == JoinKind.Full)
+                outerJoinedKeys.Add(key);
+            if (table.Join == JoinKind.Right || table.Join == JoinKind.Full)
+            {
+                foreach (var earlierKey in keysSoFar)
+                    outerJoinedKeys.Add(earlierKey);
+            }
+            keysSoFar.Add(key);
+        }
+        return outerJoinedKeys;
+    }
+
+    private static ColumnSchema MakeNullableCopy(ColumnSchema col) =>
+        col.IsNullable
+            ? col
+            : new ColumnSchema
+            {
+                Name = col.Name,
+                DbType = col.DbType,
+                IsNullable = true,
+                IsRowVersion = col.IsRowVersion,
+                Precision = col.Precision,
+                MaxLength = col.MaxLength
+            };
+
     /// <summary>
     /// Maps a resolved column's C# type for projection, forcing nullable when
     /// the column's table sits on the optional side of an outer join. The
@@ -285,28 +303,38 @@ public static class ProjectionBuilder
                 };
             }
 
+            var bodyOuterJoinedKeys = ComputeOuterJoinedKeys(body.Tables);
+
             // Plain column: resolve against the body's own tables (respecting
             // an alias qualifier); when the body itself reads another CTE,
             // recurse through the same declaration list.
             foreach (var table in body.Tables)
             {
-                if (!string.IsNullOrEmpty(source.TableAlias))
-                {
-                    string key = KeyOf(table);
-                    if (!string.Equals(key, source.TableAlias, StringComparison.OrdinalIgnoreCase))
-                        continue;
-                }
+                string key = KeyOf(table);
+                if (!string.IsNullOrEmpty(source.TableAlias) &&
+                    !string.Equals(key, source.TableAlias, StringComparison.OrdinalIgnoreCase))
+                    continue;
                 if (SchemaLookup.TryGetTable(schema, table.TableName, out var ts) &&
                     SchemaLookup.TryGetColumn(ts!, source.ColumnName, out var schemaColumn))
                 {
-                    return schemaColumn;
+                    return bodyOuterJoinedKeys.Contains(key)
+                        ? MakeNullableCopy(schemaColumn!)
+                        : schemaColumn;
                 }
             }
             foreach (var table in body.Tables)
             {
+                string key = KeyOf(table);
+                if (!string.IsNullOrEmpty(source.TableAlias) &&
+                    !string.Equals(key, source.TableAlias, StringComparison.OrdinalIgnoreCase))
+                    continue;
                 var nested = ResolveThroughCtes(table.TableName, source.ColumnName, ctes, schema, depth + 1);
                 if (nested != null)
-                    return nested;
+                {
+                    return bodyOuterJoinedKeys.Contains(key)
+                        ? MakeNullableCopy(nested)
+                        : nested;
+                }
             }
             return null;
         }
