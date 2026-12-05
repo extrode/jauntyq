@@ -86,10 +86,8 @@ public static class UserTypeResolution
                 if (p.ResolvedFromUserType != null)
                     continue;
 
-                // Chased to a fixed point rather than one hop: unlike columns,
-                // a function param/return comes from a raw catalog rendering
-                // (Postgres format_type) with no ResolvedFromUserType pre-set,
-                // so a DOMAIN declared over another DOMAIN would otherwise
+                // Chased to a fixed point rather than one hop, as columns are:
+                // a DOMAIN declared over another DOMAIN would otherwise
                 // resolve only the outer layer and leave DbType holding a
                 // still-unresolved user-type name.
                 string current = p.DbType;
