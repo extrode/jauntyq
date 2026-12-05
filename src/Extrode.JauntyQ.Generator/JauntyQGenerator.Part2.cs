@@ -236,7 +236,7 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         }
 
         // Tokenize (use cleaned SQL with directive lines removed)
-        var tokens = SqlTokenizer.Tokenize(cleanedSql);
+        var tokens = SqlTokenizer.Tokenize(cleanedSql, schema?.Dialect);
 
         // JNT1003: input exceeded the tokenizer's size cap and was refused
         // before any tokenizing happened. Bail before parsing.

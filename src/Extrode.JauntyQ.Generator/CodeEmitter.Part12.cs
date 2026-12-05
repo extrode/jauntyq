@@ -149,8 +149,11 @@ public static partial class CodeEmitter
     /// Newlines inside comments are padded as usual -- a line comment is
     /// terminated by the newline itself, and extra interior whitespace in a
     /// block comment is semantically inert.
+    /// For <paramref name="dialect"/> "mysql", a backslash inside '...' or
+    /// "..." escapes the next character (as in SqlTokenizer), so <c>\'</c>
+    /// never closes the literal.
     /// </summary>
-    internal static string IndentSqlContinuationLines(string sql, int column)
+    internal static string IndentSqlContinuationLines(string sql, int column, string? dialect = null)
     {
         if (sql.IndexOf('\n') < 0)
             return sql;
@@ -160,6 +163,7 @@ public static partial class CodeEmitter
         // Mirror of SqlTokenizer's quoting rules, reduced to the one question
         // this formatter needs: is this newline inside a literal/identifier?
         char delimiter = '\0'; // active '\'' / '"' / '`' / '[' opener, or \0
+        bool backslashEscapes = string.Equals(dialect, "mysql", System.StringComparison.OrdinalIgnoreCase);
         bool inLineComment = false;
         bool inBlockComment = false;
         for (int i = 0; i < sql.Length; i++)
@@ -181,7 +185,12 @@ public static partial class CodeEmitter
             if (delimiter != '\0')
             {
                 char close = delimiter == '[' ? ']' : delimiter;
-                if (c == close)
+                if (backslashEscapes && c == '\\' && (delimiter == '\'' || delimiter == '"') && i + 1 < sql.Length)
+                {
+                    sb.Append(sql[i + 1]);
+                    i++;
+                }
+                else if (c == close)
                 {
                     // A doubled close char ('' / "" / `` / ]]) is an escaped
                     // occurrence inside the run, not a terminator.

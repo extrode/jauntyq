@@ -79,8 +79,14 @@ public static class SqlTokenizer
         return true;
     }
 
-    public static List<Token> Tokenize(string sql)
+    public static List<Token> Tokenize(string sql, string? dialect = null)
     {
+        // dialect is the schema dialect name. Only "mysql" changes tokenizing:
+        // MySQL (NO_BACKSLASH_ESCAPES off, its default) treats '\' inside
+        // '...' and "..." as escaping the next character, so 'p\' does not
+        // close the literal. Null/any other dialect keeps '\' literal.
+        bool backslashEscapes = string.Equals(dialect, "mysql", StringComparison.OrdinalIgnoreCase);
+
         // Refuse oversized input outright: bail with a TooLarge sentinel rather
         // than tokenize, mirroring the two-token shape used by the unterminated
         // cases below.
@@ -206,6 +212,12 @@ public static class SqlTokenizer
                 bool closed = false;
                 while (pos < len)
                 {
+                    if (backslashEscapes && quote == '"' && sql[pos] == '\\' && pos + 1 < len)
+                    {
+                        name.Append(sql, pos, 2); // MySQL escape: never a terminator
+                        pos += 2;
+                        continue;
+                    }
                     if (sql[pos] == quote)
                     {
                         if (pos + 1 < len && sql[pos + 1] == quote)
@@ -255,6 +267,11 @@ public static class SqlTokenizer
                 int start = pos;
                 while (pos < len)
                 {
+                    if (backslashEscapes && sql[pos] == '\\' && pos + 1 < len)
+                    {
+                        pos += 2; // MySQL escape: never a terminator
+                        continue;
+                    }
                     if (sql[pos] == '\'' && pos + 1 < len && sql[pos + 1] == '\'')
                     {
                         pos += 2; // escaped quote
