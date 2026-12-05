@@ -644,7 +644,7 @@ public partial class JauntyQGenerator : IIncrementalGenerator
                 }
 
                 var (directives, cleanedSql) = Directives.DirectiveParser.Parse(synth.Sql);
-                var tokens = SqlTokenizer.Tokenize(cleanedSql);
+                var tokens = SqlTokenizer.Tokenize(cleanedSql, schema.Dialect);
                 var queryModel = SqlParser.SqlParser.Parse(tokens, synth.MethodName);
                 // Spec 021, R2: the scope parameter comes first. Update's SQL
                 // binds SET before WHERE, so its scope parameter parses last.
