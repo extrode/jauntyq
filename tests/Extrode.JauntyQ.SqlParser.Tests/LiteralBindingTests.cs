@@ -156,4 +156,11 @@ public class LiteralBindingTests
         Assert.Contains(model.Literals, l => l.Value == "1");
         Assert.Contains(model.Literals, l => l.Value == "3");
     }
+
+    [Fact]
+    public void IsEquality_SetForEquals_NotForGreaterThan()
+    {
+        Assert.True(Assert.Single(Parse("select id from t where t.qty = 1.5").Literals).IsEquality);
+        Assert.False(Assert.Single(Parse("select id from t where t.qty > 1.5").Literals).IsEquality);
+    }
 }

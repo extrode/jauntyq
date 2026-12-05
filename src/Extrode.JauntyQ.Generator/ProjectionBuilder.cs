@@ -213,9 +213,16 @@ public static class ProjectionBuilder
                 Name = col.Name,
                 DbType = col.DbType,
                 IsNullable = true,
-                IsRowVersion = col.IsRowVersion,
+                IsPrimaryKey = col.IsPrimaryKey,
+                IsIdentity = col.IsIdentity,
+                MaxLength = col.MaxLength,
                 Precision = col.Precision,
-                MaxLength = col.MaxLength
+                Scale = col.Scale,
+                IsUnicode = col.IsUnicode,
+                IsRowVersion = col.IsRowVersion,
+                IsComputed = col.IsComputed,
+                EnumName = col.EnumName,
+                ResolvedFromUserType = col.ResolvedFromUserType
             };
 
     /// <summary>

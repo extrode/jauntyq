@@ -542,6 +542,7 @@ class Extrode.JauntyQ.SqlParser.IR.LiteralBinding
     ctor .ctor()
     prop BoundColumnName:String
     prop BoundTableAlias:String
+    prop IsEquality:Boolean
     prop Kind:LiteralKind
     prop Value:String
 enum Extrode.JauntyQ.SqlParser.IR.LiteralKind

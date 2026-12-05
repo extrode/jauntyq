@@ -331,7 +331,8 @@ public static partial class SqlParser
             {
                 Kind = slot[0].Type == TokenType.Literal ? LiteralKind.String : LiteralKind.Number,
                 Value = slot[0].Value,
-                BoundColumnName = insertColumns[colIndex]
+                BoundColumnName = insertColumns[colIndex],
+                IsEquality = true
             });
         }
         // Negative numeric literal: '-' Number
@@ -343,7 +344,8 @@ public static partial class SqlParser
             {
                 Kind = LiteralKind.Number,
                 Value = "-" + slot[1].Value,
-                BoundColumnName = insertColumns[colIndex]
+                BoundColumnName = insertColumns[colIndex],
+                IsEquality = true
             });
         }
     }
