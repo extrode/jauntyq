@@ -142,12 +142,15 @@ jobs:
         # --skip-duplicate: nuget.org rejects a re-push of an existing version,
         # so re-running a partially failed release would otherwise abort on the
         # first package that already landed.
+        # --timeout 900: the default 300 s cut off the Cli package upload during
+        # v0.7.1.
         run: |
           for pkg in dist/packages/*.nupkg; do
             dotnet nuget push "$pkg" \
               --source "https://api.nuget.org/v3/index.json" \
               --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" \
-              --skip-duplicate
+              --skip-duplicate \
+              --timeout 900
           done
 
       - name: GitHub Release with package assets

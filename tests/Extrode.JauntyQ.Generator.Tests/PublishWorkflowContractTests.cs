@@ -58,6 +58,19 @@ public class PublishWorkflowContractTests
     }
 
     [Fact]
+    public void PublishJob_NuGetOrgPushAllowsASlowUpload()
+    {
+        var uncommented = Regex.Replace(PublishJob(), @"(?m)^\s*#.*\n?", "");
+        var pushes = Regex.Matches(uncommented, @"dotnet nuget push(?:[^\n]*\\\n)*[^\n]*")
+            .Select(m => m.Value)
+            .Where(cmd => cmd.Contains("api.nuget.org"))
+            .ToArray();
+
+        var nugetOrgPush = Assert.Single(pushes);
+        Assert.Matches(@"--timeout\s+900\b", nugetOrgPush);
+    }
+
+    [Fact]
     public void Workflow_KeepsNoLongLivedApiKey()
     {
         Assert.DoesNotMatch(@"secrets\.NUGET", Workflow());
