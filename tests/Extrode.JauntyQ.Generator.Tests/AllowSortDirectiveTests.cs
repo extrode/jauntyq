@@ -247,7 +247,7 @@ public class AllowSortDirectiveTests
     }
 
     [Fact]
-    public void CompositeIndex_NonEqualityFilterOnTheLeadingColumn_SuppressesJNT8007()
+    public void CompositeIndex_NonEqualityFilterOnTheLeadingColumn_ReportsJNT8007()
     {
         var result = Run(
             "select articles.id, articles.title\n" +
@@ -256,7 +256,7 @@ public class AllowSortDirectiveTests
             "order by articles.created_at",
             CompositeIndexSchemaJson);
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "JNT8007");
+        Assert.Contains(result.Diagnostics, d => d.Id == "JNT8007");
     }
 
     [Fact]

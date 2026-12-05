@@ -15,7 +15,13 @@ public static class AcceptanceLoader
 {
     public static AcceptanceFile Load(string json)
     {
-        return JsonSerializer.Deserialize(json, SchemaJsonContext.Default.AcceptanceFile)
+        var file = JsonSerializer.Deserialize(json, SchemaJsonContext.Default.AcceptanceFile)
             ?? throw new JsonException("acceptance file JSON was the literal 'null', not an acceptance object");
+        if (file.AllowUnindexed == null)
+            throw new JsonException("acceptance file has a null allowUnindexed");
+        foreach (var entry in file.AllowUnindexed)
+            if (entry == null)
+                throw new JsonException("acceptance file has a null entry in allowUnindexed");
+        return file;
     }
 }

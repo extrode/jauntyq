@@ -152,6 +152,8 @@ public static class AutoCrud
                     continue;
                 if (pkCols.Count == 1 && string.Equals(pkCols[0].Name, fk.FromColumn, StringComparison.OrdinalIgnoreCase))
                     continue;
+                if (!table.IsView && pkCols.Count > 0 && DialectMapper.ToPascalCase(fk.FromColumn) == "Id")
+                    continue;
                 if (!table.Columns.ContainsKey(fk.FromColumn))
                     continue;
                 if (scopeCols.Contains(table.Columns[fk.FromColumn]))
@@ -173,7 +175,8 @@ public static class AutoCrud
             if (table.IsView || pkCols.Count == 0)
                 continue; // views / heap tables: read-only beyond GetAll (+ FK loaders)
 
-            string pkWhere = JoinColumns(pkCols, " AND ", c => $"{table.Name}.{c.Name} = @{c.Name}");
+            var pkKeyCols = pkCols.FindAll(c => !scopeCols.Exists(s => string.Equals(s.Name, c.Name, StringComparison.OrdinalIgnoreCase)));
+            string pkWhere = JoinColumns(pkKeyCols, " AND ", c => $"{table.Name}.{c.Name} = @{c.Name}");
 
             // GetById — single row by primary key
             result.Add(new SyntheticQuery(entityName, "GetById",
@@ -214,7 +217,7 @@ public static class AutoCrud
             setCols.RemoveAll(scopeCols.Contains);
             var whereCols = new List<ColumnSchema>(scopeCols.Count + pkCols.Count + versionCols.Count);
             whereCols.AddRange(scopeCols);
-            whereCols.AddRange(pkCols);
+            whereCols.AddRange(pkKeyCols);
             whereCols.AddRange(versionCols);
             if (setCols.Count > 0)
             {

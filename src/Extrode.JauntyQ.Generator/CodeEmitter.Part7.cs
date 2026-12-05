@@ -149,7 +149,7 @@ public static partial class CodeEmitter
             // scalar Update parameter order: scope, SET, then PK columns
             var updateArgsCols = new System.Collections.Generic.List<ColumnSchema>(scopeCols);
             updateArgsCols.AddRange(setCols);
-            updateArgsCols.AddRange(pkCols);
+            updateArgsCols.AddRange(pkCols.FindAll(c => !scopeCols.Exists(s => string.Equals(s.Name, c.Name, System.StringComparison.OrdinalIgnoreCase))));
             updateArgsCols.AddRange(versionCols);
             Forward("Update", updateArgsCols);
         }
@@ -157,7 +157,7 @@ public static partial class CodeEmitter
         if (hasDelete && pkCols.Count > 0)
         {
             var deleteArgsCols = new System.Collections.Generic.List<ColumnSchema>(scopeCols);
-            deleteArgsCols.AddRange(pkCols);
+            deleteArgsCols.AddRange(pkCols.FindAll(c => !scopeCols.Exists(s => string.Equals(s.Name, c.Name, System.StringComparison.OrdinalIgnoreCase))));
             deleteArgsCols.AddRange(versionCols);
             Forward("Delete", deleteArgsCols);
         }
