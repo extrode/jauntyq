@@ -11,6 +11,88 @@ condensed.
 
 ## [Unreleased]
 
+### Added
+- `SqlTokenizer.Tokenize(string, string? dialect)`. With `"mysql"`, a backslash inside `'...'` or
+  `"..."` escapes the next character, so `'it\'s'` is one literal. `Tokenize(string)` is kept as
+  its own overload and behaves as before (backslash is literal).
+
+### Changed
+- `--connection-env` now takes precedence over `--connection` when both are given. Before,
+  `--connection` won and the environment variable was read only when it was empty.
+- `migrate status` reports two migration files with the same bare name in different
+  subdirectories as an error and exits 1. Before, the duplicate was listed twice and its applied
+  state was ambiguous.
+
+### Fixed
+- A MySQL query containing a backslash-escaped quote (`'p\'q'`) no longer ends the string literal
+  early in the parser or in the emitted `CommandText` indentation, which could misparse the rest of
+  the file or re-indent text inside the literal.
+- `a.x = fn(...)` in a `WHERE` clause is no longer read as an implicit join between `a.x` and a
+  column named `fn`.
+- A stray `)` in a file no longer hides the statements after it from the parser.
+- A multi-row `INSERT ... VALUES (...), (...)` binds the columns of every row, not only the first.
+- `INSERT ... RETURNING *` expands to the target table only (it could include tables read by an
+  `INSERT ... SELECT`), and `alias.*` expands to that alias's table only.
+- A column read through a `LEFT`/`FULL`/`RIGHT` join inside a CTE body is nullable in the outer
+  query, including through a nested CTE, and a nested CTE reference honors its alias.
+- A query whose projection contains an expression column, or a column whose type differs from the
+  table's, no longer reuses the table's canonical row type.
+- `-- @call` combined with `-- @allow-unindexed`, `@allow-sort`, `@unscoped`, `@mirrors` or
+  `@allow-n-plus-one` reports JNT3003. These directives were silently ignored.
+- The N+1 check treats a query as a single row only when every table it reads is pinned to one
+  row, by its own unique key or by a many-to-one join from a pinned table. A unique lookup on one
+  joined table no longer hides a collection read from another.
+- The predicate-drift check resolves columns inside plain grouping parentheses such as
+  `(u.id = @id)`, so aliased and unaliased spellings compare equal. Only parentheses that open a
+  subquery are compared as written.
+- JNT4004 (duplicate parameter name) is case-insensitive: `@Id` and `@id` collide.
+- A filter on a non-leading column of a composite primary key no longer counts as indexed for the
+  unindexed-filter check (JNT8004) unless the earlier key columns are equality-filtered. The
+  `ORDER BY` and filter index checks count only equality-filtered columns as an index prefix.
+- A fractional numeric literal compared to an integer column (`where qty = 1.5`) reports JNT5002.
+  It would be rounded on write and never match on read.
+- Stored-procedure parameters with a `Precision` or `Scale` outside 0 to 255 no longer emit an
+  out-of-range byte assignment (CS0031).
+- A `@CommandType` parameter no longer collides with `System.Data.CommandType` in generated
+  procedure calls; the emitted code uses the qualified name.
+- A snapshot that has functions but no tables or sequences now emits `JauntyDb`, so `db.Functions`
+  exists.
+- An enum whose generated name collides with a SQL-folder entity accessor or a reserved JauntyQ
+  type name is reported instead of emitting duplicate types. MySQL extraction suffixes colliding
+  inline enum names (`2`, `3`, ...).
+- `Transaction.End` releases the connection transaction even when disposing the inner transaction
+  throws.
+- Auto-CRUD no longer emits a `GetBy<Fk>` method for a foreign key column named `Id` on a table
+  with a primary key (it clashed with `GetById`). With a scope column that is also part of the
+  primary key, `Update` and `Delete` take it once, not twice.
+- `SchemaLookup` prefers the all-lowercase table or column when several case variants exist, as
+  Postgres folds unquoted names to lower case.
+- Migration simulation: `CREATE TABLE IF NOT EXISTS` and `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`
+  are recognized, a function-call column default such as `DEFAULT now()` or `DEFAULT f(1)` no longer
+  breaks the rest of the column definition, and a quoted `"go"` is a name, not a batch separator.
+- Migration file ordering compares only ASCII digits as numbers, so Unicode digits no longer sort
+  as numeric runs.
+- The structural schema diff matches columns that differ only in case instead of reporting one
+  dropped and one added column.
+- A dialect type such as `numeric(10,2) unsigned` keeps its suffix when the length or precision
+  is stripped.
+- An empty common prefix no longer matches every file path when deriving entity names, and a scope
+  column whose name converts to an empty string gets the parameter name `scope` instead of
+  throwing.
+- The check that a path stays inside the current directory is case-sensitive on Linux; it stays
+  case-insensitive on Windows and macOS.
+- An acceptance file with `"allowUnindexed": null` or a `null` entry in it fails to load with a
+  clear error instead of a `NullReferenceException`.
+- Postgres extraction pairs foreign key columns through `pg_catalog` keyed on the constraint, so
+  two tables with same-named constraints no longer cross-multiply their columns. A `DOMAIN` over
+  another `DOMAIN` is resolved to the base type, and a domain's facets fill only the facets the
+  column lacks.
+- MariaDB sequences whose unsigned `BIGINT` bounds exceed `long.MaxValue` are clamped instead of
+  overflowing during extraction.
+- SQL Server extraction: a timeout while probing a procedure's result shape now propagates
+  instead of being swallowed, and table-type columns declared with an alias type resolve to the
+  underlying type and keep the alias name, with length and precision facets.
+
 ## [0.7.2] - 2026-12-05
 
 ### Fixed
