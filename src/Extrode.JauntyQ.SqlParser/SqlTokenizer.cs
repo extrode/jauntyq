@@ -187,7 +187,7 @@ public static class SqlTokenizer
                     tokens.Add(Token.End);
                     return tokens;
                 }
-                tokens.Add(new Token(TokenType.Identifier, sql.Substring(start, pos - start)));
+                tokens.Add(new Token(TokenType.Identifier, sql.Substring(start, pos - start), isQuoted: true));
                 pos++; // skip closing bracket
                 continue;
             }

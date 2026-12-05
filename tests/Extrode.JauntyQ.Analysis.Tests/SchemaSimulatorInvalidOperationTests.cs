@@ -129,6 +129,16 @@ public class SchemaSimulatorInvalidOperationTests
     }
 
     [Fact]
+    public void DropColumn_IfExists_OnAnExistingColumn_RemovesIt()
+    {
+        var (result, errors) = Simulate("alter table orders drop column if exists total");
+
+        Assert.Empty(errors);
+        Assert.Single(result.Tables["orders"].Columns);
+        Assert.False(result.Tables["orders"].Columns.ContainsKey("total"));
+    }
+
+    [Fact]
     public void AlterColumn_OnATableThatDoesNotExist_IsReported()
     {
         var (_, errors) = Simulate("alter table nosuch alter column note type varchar(20)");

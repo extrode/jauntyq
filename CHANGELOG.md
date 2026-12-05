@@ -18,6 +18,10 @@ condensed.
 - `ALTER TABLE t DROP COLUMN IF EXISTS c` no longer reports JNT9002 for a column named `IF`, and a
   missing column under `IF EXISTS` is silent. A trailing `CASCADE` or `RESTRICT` is no longer read
   as a column name.
+- Bracket-quoted identifiers (`[name]`) are marked quoted like `"name"`, so `DROP COLUMN a, [restrict]`
+  keeps `restrict` as a column name instead of reading it as a dependency keyword.
+- `NULLS FIRST` / `NULLS LAST` in `ORDER BY` is recognised only for unquoted words, so
+  `select x + "nulls" last from t a` keeps its reference to column `nulls`.
 
 ## [0.7.1] - 2026-12-05
 

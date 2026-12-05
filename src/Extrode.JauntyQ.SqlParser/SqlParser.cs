@@ -252,7 +252,9 @@ public static partial class SqlParser
     /// <summary>True at the NULLS of an ORDER BY item's NULLS FIRST / NULLS LAST modifier.</summary>
     private static bool IsNullsOrdering(List<Token> tokens, int pos) =>
         pos + 1 < tokens.Count &&
+        tokens[pos].Type == TokenType.Identifier && !tokens[pos].IsQuoted &&
         string.Equals(tokens[pos].Value, "NULLS", StringComparison.OrdinalIgnoreCase) &&
+        tokens[pos + 1].Type == TokenType.Identifier && !tokens[pos + 1].IsQuoted &&
         (string.Equals(tokens[pos + 1].Value, "FIRST", StringComparison.OrdinalIgnoreCase) ||
          string.Equals(tokens[pos + 1].Value, "LAST", StringComparison.OrdinalIgnoreCase));
 

@@ -33,4 +33,14 @@ public class MigrationDropColumnModifiersTests
 
         Assert.Equal("cascade", Assert.Single(stmt.ColumnNames));
     }
+
+    [Theory]
+    [InlineData("restrict")]
+    [InlineData("cascade")]
+    public void DropColumn_BracketedDependencyKeyword_RemainsAColumnName(string name)
+    {
+        var stmt = Assert.Single(MigrationParser.Parse($"alter table t drop column a, [{name}]"));
+
+        Assert.Equal(new[] { "a", name }, stmt.ColumnNames);
+    }
 }

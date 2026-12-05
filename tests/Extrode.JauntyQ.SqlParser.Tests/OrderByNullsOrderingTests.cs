@@ -28,4 +28,18 @@ public class OrderByNullsOrderingTests
         Assert.Equal(2, items.Count);
         Assert.All(items, i => Assert.Equal(OrderByItemKind.PlainColumn, i.Kind));
     }
+
+    [Fact]
+    public void QuotedNulls_BeforeAnAlias_IsAColumnReference()
+    {
+        var col = Assert.Single(ParseSql("select x + \"nulls\" last from t a").Columns);
+        Assert.Contains(col.ReferencedColumns, c => c.ColumnName == "nulls");
+    }
+
+    [Fact]
+    public void QuotedNullsFirst_InOrderBy_IsNotAModifier()
+    {
+        var item = Assert.Single(ParseSql("select a.id from t a order by \"nulls\" \"first\"").OrderBy);
+        Assert.Contains(item.ReferencedColumns, c => c.ColumnName == "nulls");
+    }
 }

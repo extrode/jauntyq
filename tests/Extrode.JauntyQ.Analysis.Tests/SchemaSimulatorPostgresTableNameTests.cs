@@ -69,7 +69,7 @@ public class SchemaSimulatorPostgresTableNameTests
     [InlineData("\"Customers\"", true)]
     [InlineData("`Customers`", true)]
     [InlineData("Customers", false)]
-    [InlineData("[Customers]", false)]
+    [InlineData("[Customers]", true)]
     [InlineData("public.\"Customers\"", true)]
     [InlineData("\"s\".\"Customers\"", true)]
     [InlineData("\"public\".Customers", false)]
