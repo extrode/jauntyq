@@ -425,7 +425,7 @@ public static class DialectMapper
             return dbType.Trim();
         int closeIndex = dbType.IndexOf(')', parenIndex);
         string head = dbType.Substring(0, parenIndex).Trim();
-        return closeIndex < 0 ? head : (head + dbType.Substring(closeIndex + 1)).Trim();
+        return closeIndex < 0 || head.Length == 0 ? head :(head + dbType.Substring(closeIndex + 1)).Trim();
     }
 
     /// <summary>
