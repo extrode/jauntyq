@@ -68,7 +68,7 @@ public class AutoCrudSynthesizeTests
         foreach (var name in new[] { "GetById", "Update", "Delete" })
         {
             var sql = queries.Single(q => q.MethodName == name).Sql;
-            Assert.Equal(sql.IndexOf("tenant_id = @tenant_id", StringComparison.Ordinal), sql.LastIndexOf("tenant_id = @tenant_id", StringComparison.Ordinal));
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(sql, "tenant_id = @tenant_id"));
         }
     }
 
