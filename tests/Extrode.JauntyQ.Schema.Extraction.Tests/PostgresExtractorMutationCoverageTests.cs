@@ -44,6 +44,10 @@ public sealed class PostgresMutationCoverageFixture : IAsyncLifetime
                 );
                 CREATE INDEX items_name_idx ON items (name);
 
+                CREATE DOMAIN d_inner AS int;
+                CREATE DOMAIN d_outer AS d_inner;
+                CREATE TABLE domain_chain (outer_col d_outer NULL, inner_col d_inner NULL);
+
                 CREATE VIEW item_names AS SELECT id, name FROM items;
 
                 CREATE MATERIALIZED VIEW item_mv AS
@@ -290,6 +294,26 @@ public class PostgresExtractorMutationCoverageTests : IClassFixture<PostgresMuta
         Assert.Equal("ssn", param.ResolvedFromUserType);
         Assert.Equal(11, param.MaxLength);
         Assert.Equal("ssn", fn.Return.ResolvedFromUserType);
+    }
+
+    [SkippableFact]
+    public void DomainOverDomainColumn_ResolvesToBaseTypeKeepingOuterDomain()
+    {
+        Skip.IfNot(_fx.Available, _fx.SkipReason);
+
+        var col = _fx.Schema.Tables["domain_chain"].Columns["outer_col"];
+        Assert.Equal("integer", col.DbType);
+        Assert.Equal("d_outer", col.ResolvedFromUserType);
+    }
+
+    [SkippableFact]
+    public void SingleLevelDomainColumn_ResolvesToBaseType()
+    {
+        Skip.IfNot(_fx.Available, _fx.SkipReason);
+
+        var col = _fx.Schema.Tables["domain_chain"].Columns["inner_col"];
+        Assert.Equal("integer", col.DbType);
+        Assert.Equal("d_inner", col.ResolvedFromUserType);
     }
 }
 
