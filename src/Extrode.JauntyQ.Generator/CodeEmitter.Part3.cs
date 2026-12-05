@@ -166,11 +166,13 @@ public static partial class CodeEmitter
     {
         // C# optional parameters must be trailing: give `= default` to the
         // longest suffix of nullable-column parameters so callers pass only
-        // what the schema actually requires.
+        // what the schema actually requires. A non-nullable reference type
+        // (e.g. `string`) never gets one: `= default` there is CS8625.
         int firstDefault = paramInfos.Count;
         if (trailingNullableDefaults)
         {
-            while (firstDefault > 0 && paramInfos[firstDefault - 1].IsNullable)
+            while (firstDefault > 0 && paramInfos[firstDefault - 1].IsNullable
+                && (paramInfos[firstDefault - 1].CSharpType.EndsWith("?") || IsNonNullableValueType(paramInfos[firstDefault - 1].CSharpType, schema)))
                 firstDefault--;
         }
 
