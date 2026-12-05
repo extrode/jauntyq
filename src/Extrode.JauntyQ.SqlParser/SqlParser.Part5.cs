@@ -80,6 +80,16 @@ public static partial class SqlParser
                     if (depth == 0)
                     {
                         BindInsertSlot(slot, insertColumns, colIndex, model);
+                        slot.Clear();
+                        if (pos + 2 < tokens.Count &&
+                            tokens[pos + 1].Type == TokenType.Symbol && tokens[pos + 1].Value == "," &&
+                            tokens[pos + 2].Type == TokenType.Symbol && tokens[pos + 2].Value == "(")
+                        {
+                            colIndex = 0;
+                            pos += 2;
+                            pos++;
+                            continue;
+                        }
                         break;
                     }
                     depth--;

@@ -108,7 +108,10 @@ public static partial class SqlParser
             if (t.Type == TokenType.Symbol && t.Value == "(")
                 depth++;
             else if (t.Type == TokenType.Symbol && t.Value == ")")
-                depth--;
+            {
+                if (depth > 0)
+                    depth--;
+            }
             // A ';' below depth 0 is malformed rather than a terminator; leave
             // it to the ordinary parsers rather than claiming a new statement.
             else if (depth == 0 && t.Type == TokenType.Symbol && t.Value == ";")
