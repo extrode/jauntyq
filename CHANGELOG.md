@@ -65,8 +65,9 @@ condensed.
 - Auto-CRUD no longer emits a `GetBy<Fk>` method for a foreign key column named `Id` on a table
   with a primary key (it clashed with `GetById`). With a scope column that is also part of the
   primary key, `Update` and `Delete` take it once, not twice.
-- `SchemaLookup` prefers the all-lowercase table or column when several case variants exist, as
-  Postgres folds unquoted names to lower case.
+- When a snapshot has tables or columns whose names differ only in case (a quoted `"Orders"` beside
+  `orders` in Postgres), a reference that matches neither exactly binds to the all-lowercase one,
+  as Postgres folds unquoted names. It bound to whichever was loaded first.
 - Migration simulation: `CREATE TABLE IF NOT EXISTS` and `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`
   are recognized, a function-call column default such as `DEFAULT now()` or `DEFAULT f(1)` no longer
   breaks the rest of the column definition, and a quoted `"go"` is a name, not a batch separator.
