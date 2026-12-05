@@ -11,6 +11,8 @@ condensed.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-05
+
 ### Fixed
 - A trailing nullable-column parameter whose emitted type is a non-nullable reference type (for
   example `string` from `-- @params label:string`) no longer gets `= default` (CS8625 under
