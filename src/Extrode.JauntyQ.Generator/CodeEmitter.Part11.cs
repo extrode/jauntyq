@@ -266,9 +266,9 @@ public static partial class CodeEmitter
                     // return value -- left unset, the returned value can be
                     // silently truncated or rounded instead of matching what
                     // the procedure actually assigned.
-                    if (p.Precision is int prec)
+                    if (p.Precision is int prec and >= 0 and <= 255)
                         sb.AppendLine($"                {varName}.Precision = {prec};");
-                    if (p.Scale is int scl)
+                    if (p.Scale is int scl and >= 0 and <= 255)
                         sb.AppendLine($"                {varName}.Scale = {scl};");
                     outReadback.Add((varName, pname, ct));
                     break;
@@ -276,9 +276,9 @@ public static partial class CodeEmitter
                     sb.AppendLine($"                {varName}.Direction = ParameterDirection.InputOutput;");
                     if (p.MaxLength is int ml2 && ml2 != 0)
                         sb.AppendLine($"                {varName}.Size = {ml2};");
-                    if (p.Precision is int prec2)
+                    if (p.Precision is int prec2 and >= 0 and <= 255)
                         sb.AppendLine($"                {varName}.Precision = {prec2};");
-                    if (p.Scale is int scl2)
+                    if (p.Scale is int scl2 and >= 0 and <= 255)
                         sb.AppendLine($"                {varName}.Scale = {scl2};");
                     sb.AppendLine(IsNonNullableValueType(ct)
                         ? $"                {varName}.Value = {pname};"

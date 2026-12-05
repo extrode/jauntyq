@@ -104,7 +104,7 @@ public static partial class QueryValidator
         }
 
         // JNT4004: Duplicate parameter names
-        var paramNames = new HashSet<string>();
+        var paramNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var param in query.Parameters)
         {
             if (!paramNames.Add(param.Name))

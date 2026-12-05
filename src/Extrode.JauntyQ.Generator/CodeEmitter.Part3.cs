@@ -86,8 +86,9 @@ public static partial class CodeEmitter
         }
         if (procName != null)
         {
+            string commandType = BodyTypeRef(schema, paramInfos, "CommandType", "System.Data");
             sb.AppendLine($"                __cmd.CommandText = \"{IdentifierGuard.ToStringLiteral(procName)}\";");
-            sb.AppendLine("                __cmd.CommandType = CommandType.StoredProcedure;");
+            sb.AppendLine($"                __cmd.CommandType = {commandType}.StoredProcedure;");
         }
         else if (identity != null)
         {
