@@ -17,8 +17,9 @@ condensed.
   its own overload and behaves as before (backslash is literal).
 
 ### Changed
-- `--connection-env` now takes precedence over `--connection` when both are given. Before,
-  `--connection` won and the environment variable was read only when it was empty.
+- `--connection-env`, and `JAUNTYQ_CONNECTION` when no variable name is given, now take
+  precedence over `--connection` when both are set. Before, `--connection` won and the
+  environment variable was read only when it was empty.
 - `migrate status` reports two migration files with the same bare name in different
   subdirectories as an error and exits 1. Before, the duplicate was listed twice and its applied
   state was ambiguous.
@@ -73,8 +74,8 @@ condensed.
   breaks the rest of the column definition, and a quoted `"go"` is a name, not a batch separator.
 - Migration file ordering compares only ASCII digits as numbers, so Unicode digits no longer sort
   as numeric runs.
-- The structural schema diff matches columns that differ only in case instead of reporting one
-  dropped and one added column.
+- The structural schema diff no longer collapses two columns of one table whose names differ only
+  in case (`id` and `ID`), so a change to one of them is reported once, for that column.
 - A dialect type such as `numeric(10,2) unsigned` keeps its suffix when the length or precision
   is stripped.
 - An empty common prefix no longer matches every file path when deriving entity names, and a scope
@@ -86,8 +87,7 @@ condensed.
   clear error instead of a `NullReferenceException`.
 - Postgres extraction pairs foreign key columns through `pg_catalog` keyed on the constraint, so
   two tables with same-named constraints no longer cross-multiply their columns. A `DOMAIN` over
-  another `DOMAIN` is resolved to the base type, and a domain's facets fill only the facets the
-  column lacks.
+  another `DOMAIN` is resolved to the base type.
 - MariaDB sequences whose unsigned `BIGINT` bounds exceed `long.MaxValue` are clamped instead of
   overflowing during extraction.
 - SQL Server extraction: a timeout while probing a procedure's result shape now propagates
