@@ -172,7 +172,7 @@ public static partial class CodeEmitter
         }
         else
         {
-            EmitCommandText(sb, StripLeadingSqlComments(originalSql), paramInfos);
+            EmitCommandText(sb, StripLeadingSqlComments(originalSql), paramInfos, schema?.Dialect);
         }
 
         EmitParameterBinding(sb, paramInfos, schema);
@@ -297,12 +297,12 @@ public static partial class CodeEmitter
     /// occurrence is replaced at runtime with a computed "@ParamName0,@ParamName1,..."
     /// expansion sized to the caller's list -- no runtime regex/string-scanning.
     /// </summary>
-    private static void EmitCommandText(System.Text.StringBuilder sb, string sql, System.Collections.Generic.List<EmittedParam> paramInfos)
+    private static void EmitCommandText(System.Text.StringBuilder sb, string sql, System.Collections.Generic.List<EmittedParam> paramInfos, string? dialect)
     {
         var eachParams = paramInfos.FindAll(p => p.IsEach);
         if (eachParams.Count == 0)
         {
-            sb.AppendLine($"                __cmd.CommandText = @\"{EscapeVerbatimString(IndentSqlContinuationLines(sql, 36))}\";");
+            sb.AppendLine($"                __cmd.CommandText = @\"{EscapeVerbatimString(IndentSqlContinuationLines(sql, 36, dialect))}\";");
             return;
         }
 

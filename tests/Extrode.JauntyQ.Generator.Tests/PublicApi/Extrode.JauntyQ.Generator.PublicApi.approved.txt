@@ -637,6 +637,7 @@ class Extrode.JauntyQ.SqlParser.SqlTokenizer
     method IsEffectivelyEmpty(List<Token>):Boolean
     method IsReservedKeyword(String):Boolean
     method Tokenize(String):List<Token>
+    method Tokenize(String,String):List<Token>
 struct Extrode.JauntyQ.SqlParser.Token
     ctor .ctor(TokenType,String)
     ctor .ctor(TokenType,String,Boolean)

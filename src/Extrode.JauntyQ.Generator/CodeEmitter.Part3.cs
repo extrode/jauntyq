@@ -94,11 +94,11 @@ public static partial class CodeEmitter
         {
             string identitySql = BuildIdentityInsertSql(
                 StripLeadingSqlComments(originalSql), identity.Value.Dialect, identity.Value.ColumnName);
-            sb.AppendLine($"                __cmd.CommandText = @\"{EscapeVerbatimString(IndentSqlContinuationLines(identitySql, 36))}\";");
+            sb.AppendLine($"                __cmd.CommandText = @\"{EscapeVerbatimString(IndentSqlContinuationLines(identitySql, 36, schema?.Dialect))}\";");
         }
         else
         {
-            sb.AppendLine($"                __cmd.CommandText = @\"{EscapeVerbatimString(IndentSqlContinuationLines(StripLeadingSqlComments(originalSql), 36))}\";");
+            sb.AppendLine($"                __cmd.CommandText = @\"{EscapeVerbatimString(IndentSqlContinuationLines(StripLeadingSqlComments(originalSql), 36, schema?.Dialect))}\";");
         }
 
         EmitParameterBinding(sb, paramInfos, schema);
