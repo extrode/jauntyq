@@ -120,6 +120,15 @@ public class SchemaSimulatorInvalidOperationTests
     }
 
     [Fact]
+    public void DropColumn_IfExists_OnAMissingColumn_IsSilent()
+    {
+        var (result, errors) = Simulate("alter table orders drop column if exists nosuch");
+
+        Assert.Empty(errors);
+        Assert.Equal(2, result.Tables["orders"].Columns.Count);
+    }
+
+    [Fact]
     public void AlterColumn_OnATableThatDoesNotExist_IsReported()
     {
         var (_, errors) = Simulate("alter table nosuch alter column note type varchar(20)");

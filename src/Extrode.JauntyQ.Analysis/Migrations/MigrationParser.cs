@@ -348,21 +348,34 @@ public static class MigrationParser
             return Unsupported(raw); // e.g. DROP CONSTRAINT — not modeled
 
         var stmt = new MigrationStatement { Kind = MigrationStatementKind.DropColumn, TableName = tableName, RawText = raw };
-        for (int i = 1; i < first.Count; i++)
+        int start = 1;
+        if (Is(first, 1, "IF") && Is(first, 2, "EXISTS"))
         {
-            if (first[i].Type == TokenType.Identifier)
+            stmt.IfExists = true;
+            start = 3;
+        }
+        for (int i = start; i < first.Count; i++)
+        {
+            if (first[i].Type == TokenType.Identifier && !IsDropDependencyKeyword(first[i]))
                 stmt.ColumnNames.Add(BareName(first[i].Value));
         }
         for (int i = 1; i < bodies.Count; i++)
         {
             foreach (var t in bodies[i])
             {
-                if (t.Type == TokenType.Identifier)
+                if (t.Type == TokenType.Identifier && !IsDropDependencyKeyword(t))
                     stmt.ColumnNames.Add(BareName(t.Value));
             }
         }
         return stmt.ColumnNames.Count > 0 ? stmt : Unsupported(raw);
     }
+
+    // Postgres/MariaDB trailing "DROP COLUMN c CASCADE|RESTRICT": an unquoted
+    // keyword that is not a column name.
+    private static bool IsDropDependencyKeyword(Token t) =>
+        !t.IsQuoted &&
+        (string.Equals(t.Value, "CASCADE", StringComparison.OrdinalIgnoreCase) ||
+         string.Equals(t.Value, "RESTRICT", StringComparison.OrdinalIgnoreCase));
 
     // ALTER TABLE t ALTER COLUMN <coldef>            (SQL Server)
     // ALTER TABLE t ALTER COLUMN c TYPE <type>       (PostgreSQL)
