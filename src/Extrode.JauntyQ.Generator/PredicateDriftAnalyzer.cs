@@ -225,12 +225,13 @@ internal static class PredicateDriftAnalyzer
     /// in another compare equal. The drift that matters is which columns are
     /// constrained how, not how the author spelled the table.
     ///
-    /// Only DEPTH-0 column terms are resolved. Inside parentheses the atom is
-    /// either a value list or a lifted-back subquery whose aliases belong to its
-    /// own scope and resolve against nothing out here; those terms are compared
-    /// as written, lowercased. That is why a query with an EXISTS predicate is
-    /// still comparable rather than being ruled uncomparable by its own inner
-    /// aliases.
+    /// Column terms are resolved everywhere except inside a parenthesis that
+    /// opens a subquery (its next term is SELECT): a lifted-back subquery's
+    /// aliases belong to its own scope and resolve against nothing out here, so
+    /// those terms are compared as written, lowercased. That is why a query with
+    /// an EXISTS predicate is still comparable rather than being ruled
+    /// uncomparable by its own inner aliases, while plain grouping parentheses
+    /// such as <c>(u.id = @id)</c> still resolve.
     /// </summary>
     private static bool TryCanonicalize(
         PredicateAtom atom, QueryModel scope, Dictionary<string, string> aliasToTable,
@@ -238,14 +239,16 @@ internal static class PredicateDriftAnalyzer
     {
         bool resolved = true;
         var parts = new List<string>(atom.Terms.Count);
-        int depth = 0;
+        var opensSubquery = new Stack<bool>();
+        int subqueryDepth = 0;
 
-        foreach (var term in atom.Terms)
+        for (int i = 0; i < atom.Terms.Count; i++)
         {
+            var term = atom.Terms[i];
             switch (term.Kind)
             {
                 case AtomTermKind.Column:
-                    if (depth > 0)
+                    if (subqueryDepth > 0)
                     {
                         parts.Add(AsWritten(term));
                         break;
@@ -269,9 +272,18 @@ internal static class PredicateDriftAnalyzer
 
                 default:
                     if (term.Text == "(")
-                        depth++;
-                    else if (term.Text == ")")
-                        depth--;
+                    {
+                        bool subquery = i + 1 < atom.Terms.Count
+                            && atom.Terms[i + 1].Kind == AtomTermKind.Keyword
+                            && string.Equals(atom.Terms[i + 1].Text, "SELECT", StringComparison.OrdinalIgnoreCase);
+                        opensSubquery.Push(subquery);
+                        if (subquery)
+                            subqueryDepth++;
+                    }
+                    else if (term.Text == ")" && opensSubquery.Count > 0 && opensSubquery.Pop())
+                    {
+                        subqueryDepth--;
+                    }
                     parts.Add(term.Text.ToUpperInvariant());
                     break;
             }

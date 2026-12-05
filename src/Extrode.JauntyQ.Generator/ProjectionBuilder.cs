@@ -47,12 +47,25 @@ public static class ProjectionBuilder
 
             if (col.ColumnName == "*")
             {
-                // Expand star to all columns from referenced tables
-                foreach (var table in query.Tables)
+                // Expand star to the referenced tables (only the qualifier's
+                // table for alias.*). An INSERT's RETURNING can only see its
+                // target, which is Tables[0]; an INSERT...SELECT merges the
+                // SELECT's sources in after it.
+                bool insertReturning = query.StatementType == StatementType.Insert
+                    && ReferenceEquals(sourceColumns, query.Returning);
+                for (int t = 0; t < query.Tables.Count; t++)
                 {
+                    var table = query.Tables[t];
+                    string key = KeyOf(table);
+                    if (insertReturning && t > 0)
+                        break;
+                    if (!string.IsNullOrEmpty(col.TableAlias)
+                        && !string.Equals(col.TableAlias, key, StringComparison.OrdinalIgnoreCase)
+                        && !(t == 0 && query.TargetAlias.Length > 0
+                             && string.Equals(col.TableAlias, query.TargetAlias, StringComparison.OrdinalIgnoreCase)))
+                        continue;
                     if (SchemaLookup.TryGetTable(schema, table.TableName, out var tableSchema))
                     {
-                        string key = KeyOf(table);
                         bool starForceNullable = outerJoinedKeys.Contains(key);
                         foreach (var schemaCol in tableSchema!.Columns.Values)
                         {

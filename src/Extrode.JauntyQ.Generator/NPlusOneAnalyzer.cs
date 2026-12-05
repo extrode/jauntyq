@@ -100,13 +100,13 @@ internal static class NPlusOneAnalyzer
         var collections = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         foreach (var fact in facts)
         {
-            // A query pinned to a single row by a unique key on ANY table it
-            // reads (inner-joined), or projecting only an aggregate, returns at
-            // most one row -- it is not a parent collection for any of its
-            // tables. Checking every read table (not just each in isolation)
-            // catches lookups whose uniqueness lives on a joined table, e.g. a
-            // user fetched via a unique email (WHERE e.realm_id = @r AND
-            // e.value = @v, unique on (realm_id, value)).
+            // A query with EVERY table it reads pinned to one row (by its own
+            // unique key, or many-to-one from a pinned table), or projecting
+            // only an aggregate, returns at most one row -- it is not a parent
+            // collection for any of its tables. Uniqueness may live on a joined
+            // table, e.g. a user fetched via a unique email (WHERE e.realm_id =
+            // @r AND e.value = @v, unique on (realm_id, value)) joined to users
+            // by users.id.
             if (fact.AggregateOnlyProjection || IsSingleRowOverall(fact, schema))
                 continue;
             foreach (var tableKey in fact.TablesRead)
@@ -266,21 +266,50 @@ internal static class NPlusOneAnalyzer
     }
 
     /// <summary>
-    /// True when the query is constrained to at most one row by a unique key on
-    /// ANY table it reads — including a unique key on an inner-joined table (e.g.
-    /// a user fetched through a unique email address). Such a query is not a
-    /// parent collection to iterate.
+    /// True when EVERY table the query reads is pinned to at most one row:
+    /// its own unique key is fully equality-filtered, or the columns joined to
+    /// already-pinned tables (plus its equality filters) cover one of its
+    /// unique keys (a many-to-one join). A join on a non-unique column of a
+    /// table (orders.user_id against a pinned user) does not pin it, so such a
+    /// query stays a collection.
     /// </summary>
     private static bool IsSingleRowOverall(QueryFacts fact, DatabaseSchema schema)
     {
-        foreach (var tableKey in fact.TablesRead)
+        if (fact.TablesRead.Count == 0)
+            return false;
+
+        var fixedColumns = new HashSet<string>(fact.EqualityFilterColumns, StringComparer.Ordinal);
+        var pinned = new HashSet<string>(StringComparer.Ordinal);
+        bool changed = true;
+        while (changed)
         {
-            var tableSchema = FindTableSchema(schema, tableKey);
-            if (tableSchema != null && IsSingleRowUniqueLookup(fact, tableKey, tableSchema))
-                return true;
+            changed = false;
+            foreach (var tableKey in fact.TablesRead)
+            {
+                if (pinned.Contains(tableKey))
+                    continue;
+                var tableSchema = FindTableSchema(schema, tableKey);
+                if (tableSchema != null && IsSingleRowUniqueLookup(fixedColumns, tableKey, tableSchema))
+                {
+                    pinned.Add(tableKey);
+                    changed = true;
+                }
+            }
+
+            // A column equated to a column of a pinned table holds one value.
+            foreach (var (left, right) in fact.JoinColumnPairs)
+            {
+                if (pinned.Contains(TableOf(left)) && fixedColumns.Add(right))
+                    changed = true;
+                if (pinned.Contains(TableOf(right)) && fixedColumns.Add(left))
+                    changed = true;
+            }
         }
-        return false;
+        return pinned.Count == fact.TablesRead.Count;
     }
+
+    private static string TableOf(string tableColumnKey)
+        => tableColumnKey.Substring(0, tableColumnKey.IndexOf('|'));
 
     /// <summary>
     /// True when the query filters the given table to (at most) one row by an
@@ -290,7 +319,7 @@ internal static class NPlusOneAnalyzer
     /// index never qualify. (Filtering by a unique business key such as
     /// (realm_id, username) counts, not just the surrogate primary key.)
     /// </summary>
-    private static bool IsSingleRowUniqueLookup(QueryFacts fact, string tableKey, TableSchema tableSchema)
+    private static bool IsSingleRowUniqueLookup(HashSet<string> fixedColumns, string tableKey, TableSchema tableSchema)
     {
         // Primary key: single-row when every PK column is equality-filtered.
         bool hasPk = false;
@@ -300,7 +329,7 @@ internal static class NPlusOneAnalyzer
             if (!column.IsPrimaryKey)
                 continue;
             hasPk = true;
-            pkFullyFiltered &= fact.EqualityFilterColumns.Contains(tableKey + "|" + column.Name.ToLowerInvariant());
+            pkFullyFiltered &= fixedColumns.Contains(tableKey + "|" + column.Name.ToLowerInvariant());
         }
         if (hasPk && pkFullyFiltered)
             return true;
@@ -320,7 +349,7 @@ internal static class NPlusOneAnalyzer
                 continue;
             bool allFiltered = true;
             foreach (var column in index.Columns)
-                allFiltered &= fact.EqualityFilterColumns.Contains(tableKey + "|" + column.ToLowerInvariant());
+                allFiltered &= fixedColumns.Contains(tableKey + "|" + column.ToLowerInvariant());
             if (allFiltered)
                 return true;
         }
@@ -503,6 +532,9 @@ internal static class NPlusOneAnalyzer
         /// <summary>"table|column" (lowercase) pairs constrained by an IN-list parameter.</summary>
         public readonly HashSet<string> InFilterColumns = new HashSet<string>(StringComparer.Ordinal);
 
+        /// <summary>"table|column" (lowercase) pairs equated by a JOIN condition.</summary>
+        public readonly List<(string Left, string Right)> JoinColumnPairs = new List<(string Left, string Right)>();
+
         /// <summary>
         /// True when every projection item is an expression and at least one is
         /// an aggregate (count/sum/avg/min/max): the scalar-per-parent N+1
@@ -561,6 +593,18 @@ internal static class NPlusOneAnalyzer
                     facts.EqualityFilterColumns.Add(key);
                 else
                     facts.InFilterColumns.Add(key);
+            }
+
+            foreach (var join in query.Joins)
+            {
+                var left = QueryValidator.ResolveColumn(query, join.LeftTable, join.LeftColumn,
+                    aliasToTable, schema, out string? leftTable);
+                var right = QueryValidator.ResolveColumn(query, join.RightTable, join.RightColumn,
+                    aliasToTable, schema, out string? rightTable);
+                if (left == null || leftTable == null || right == null || rightTable == null)
+                    continue;
+                facts.JoinColumnPairs.Add((leftTable.ToLowerInvariant() + "|" + left.Name.ToLowerInvariant(),
+                    rightTable.ToLowerInvariant() + "|" + right.Name.ToLowerInvariant()));
             }
 
             bool allExpressions = true;
