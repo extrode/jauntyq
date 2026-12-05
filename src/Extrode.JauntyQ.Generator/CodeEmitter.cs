@@ -108,7 +108,7 @@ public static partial class CodeEmitter
         "MySqlBulkCopyColumnMapping", "MySqlConnection", "MySqlTransaction", "NpgsqlBinaryImporter",
         "NpgsqlConnection", "NpgsqlDbType", "NpgsqlParameter", "SqlBulkCopy", "SqlBulkCopyOptions",
         "SqlConnection", "SqlTransaction", "StringComparison", "Task", "TimeSpan", "Type", "Volatile",
-        "ConnectionState", "CommandBehavior", "DBNull", "JauntyQShapeGuard",
+        "ConnectionState", "CommandBehavior", "CommandType", "DBNull", "JauntyQShapeGuard",
     };
 
     internal static string GlobalTypeName(string simpleName, string @namespace)
