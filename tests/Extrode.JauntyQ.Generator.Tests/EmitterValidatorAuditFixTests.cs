@@ -33,15 +33,6 @@ public class EmitterValidatorAuditFixTests
       ],
       ""results"": []
     },
-    ""GetOrdersWithCommandTypeParam"": {
-      ""name"": ""GetOrdersWithCommandTypeParam"",
-      ""params"": [
-        { ""name"": ""CommandType"", ""dbType"": ""int"", ""direction"": ""In"", ""isNullable"": false }
-      ],
-      ""results"": [
-        { ""name"": ""OrderId"", ""dbType"": ""int"", ""isNullable"": false }
-      ]
-    },
     ""GetOrdersWithoutCommandTypeParam"": {
       ""name"": ""GetOrdersWithoutCommandTypeParam"",
       ""params"": [
@@ -52,6 +43,20 @@ public class EmitterValidatorAuditFixTests
       ]
     }
   }
+}";
+
+    private const string OrdersSchemaJson = @"{
+  ""dialect"": ""sqlserver"",
+  ""tables"": {
+    ""orders"": {
+      ""name"": ""orders"",
+      ""columns"": {
+        ""id"": { ""name"": ""id"", ""dbType"": ""int"", ""isNullable"": false, ""isPrimaryKey"": true },
+        ""status"": { ""name"": ""status"", ""dbType"": ""int"", ""isNullable"": false }
+      }
+    }
+  },
+  ""procedures"": {}
 }";
 
     private static DatabaseSchema CreateTestSchema()
@@ -158,26 +163,43 @@ public class EmitterValidatorAuditFixTests
         Assert.Contains(".Scale = 2;", src);
     }
 
-    [Fact]
-    public void ProcWithCommandTypeParam_CompilesAndQualifiesCommandType()
+    private static void AssertProcQueryCompiles(string sql, string path, string assemblyName)
     {
-        var result = RunProc("-- @call GetOrdersWithCommandTypeParam\n", "db/Orders/GetOrdersWithCommandTypeParam.sql");
+        var result = RunProc(sql, path, OrdersSchemaJson);
         string src = AllSources(result);
 
-        Assert.Contains("CommandType.StoredProcedure", src);
+        Assert.Contains(".StoredProcedure;", src);
 
         var allTrees = result.Results[0].GeneratedSources
             .Select(s => CSharpSyntaxTree.ParseText(s.SourceText.ToString()))
             .ToList();
-        var compilation = CSharpCompilation.Create("ProcCommandTypeCollisionEmittedCode",
+        var compilation = CSharpCompilation.Create(assemblyName,
             allTrees,
             BaseReferences,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
         var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
         Assert.True(errors.Count == 0,
-            "generated proc-call code with CommandType parameter failed to compile:\n" +
+            "generated @proc code with CommandType parameter failed to compile:\n" +
             string.Join("\n", errors.Select(e => e.ToString())));
+    }
+
+    [Fact]
+    public void ProcSelectWithCommandTypeParam_CompilesAndQualifiesCommandType()
+    {
+        AssertProcQueryCompiles(
+            "-- @proc\nSELECT id FROM orders WHERE status = @CommandType",
+            "db/Orders/GetByStatus.sql",
+            "ProcSelectCommandTypeCollisionEmittedCode");
+    }
+
+    [Fact]
+    public void ProcUpdateWithCommandTypeParam_CompilesAndQualifiesCommandType()
+    {
+        AssertProcQueryCompiles(
+            "-- @proc\nUPDATE orders SET status = @CommandType WHERE id = @id",
+            "db/Orders/SetStatus.sql",
+            "ProcUpdateCommandTypeCollisionEmittedCode");
     }
 
     [Fact]
