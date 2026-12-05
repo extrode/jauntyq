@@ -11,6 +11,13 @@ condensed.
 
 ## [Unreleased]
 
+### Fixed
+- A trailing nullable-column parameter whose emitted type is a non-nullable reference type (for
+  example `string` from `-- @params label:string`) no longer gets `= default` (CS8625 under
+  nullable enable). It becomes a required parameter, a signature change for callers that omitted
+  it; callers passing every argument are unaffected. Parameters typed `T?` or a value type keep
+  `= default`. The other `= default` emissions are all `CancellationToken`, which is a struct.
+
 ## [0.7.0] - 2026-10-03
 
 ### Breaking
