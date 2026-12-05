@@ -127,7 +127,8 @@ public static partial class SqlParser
                 // explicit join can't already surface.
                 if (i + 2 < end &&
                     tokens[i + 1].Type == TokenType.Symbol && tokens[i + 1].Value == "=" &&
-                    tokens[i + 2].Type == TokenType.Identifier)
+                    tokens[i + 2].Type == TokenType.Identifier &&
+                    !(i + 3 < end && tokens[i + 3].Type == TokenType.Symbol && tokens[i + 3].Value == "("))
                 {
                     var (leftAlias, leftColumn) = SplitQualifiedName(tokens[i].Value);
                     var (rightAlias, rightColumn) = SplitQualifiedName(tokens[i + 2].Value);
