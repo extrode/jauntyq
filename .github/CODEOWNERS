@@ -1,0 +1,6 @@
+# Paths that decide what gets published to NuGet.org. The release workflow
+# publishes on any v* tag, so a change here changes what a tag does.
+/.github/                   @sbeparey
+/Directory.Build.props      @sbeparey
+/Directory.Packages.props   @sbeparey
+/scripts/                   @sbeparey
