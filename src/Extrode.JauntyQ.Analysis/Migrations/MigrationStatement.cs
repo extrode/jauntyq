@@ -53,7 +53,7 @@ public class MigrationStatement
     /// existing column(s) to mark primary-key/non-nullable.</summary>
     public List<string> ColumnNames { get; } = new();
 
-    /// <summary>DROP TABLE IF EXISTS: a missing table is not an error.</summary>
+    /// <summary>DROP TABLE / DROP COLUMN IF EXISTS: a missing table or column is not an error.</summary>
     public bool IfExists { get; set; }
 
     /// <summary>AlterColumnNullability: the column's nullability after the

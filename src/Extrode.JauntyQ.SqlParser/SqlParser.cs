@@ -792,6 +792,12 @@ public static partial class SqlParser
         var result = new List<(string, string)>();
         for (int i = start; i < end; i++)
         {
+            if (i + 1 < end && IsNullsOrdering(tokens, i))
+            {
+                i++;
+                continue;
+            }
+
             if (tokens[i].Type != TokenType.Identifier)
                 continue;
 

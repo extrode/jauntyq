@@ -21,6 +21,32 @@ public class OrderByNullsOrderingTests
         Assert.Equal("id", item.BoundColumnName);
     }
 
+    private static bool IsNullsWord(string name) =>
+        name.Equals("nulls", System.StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("first", System.StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("last", System.StringComparison.OrdinalIgnoreCase);
+
+    [Theory]
+    [InlineData("select a.id from t a order by lower(a.name) nulls last")]
+    [InlineData("select a.id from t a order by a.x + a.y desc nulls first")]
+    public void NullsOrdering_AfterAnExpression_AddsNoPhantomColumns(string sql)
+    {
+        var item = Assert.Single(ParseSql(sql).OrderBy);
+        Assert.Equal(OrderByItemKind.Expression, item.Kind);
+        Assert.NotEmpty(item.ReferencedColumns);
+        Assert.DoesNotContain(item.ReferencedColumns, r => IsNullsWord(r.ColumnName));
+    }
+
+    [Fact]
+    public void NullsOrdering_InsideAWindowOrderBy_AddsNoPhantomColumns()
+    {
+        var item = Assert.Single(ParseSql(
+            "select a.id from t a order by row_number() over (order by a.x nulls last)").OrderBy);
+
+        Assert.DoesNotContain(item.ReferencedColumns, r => IsNullsWord(r.ColumnName));
+        Assert.Contains(item.ReferencedColumns, r => r.ColumnName == "x");
+    }
+
     [Fact]
     public void NullsOrdering_OnSecondItem_KeepsBothItemsPlain()
     {
