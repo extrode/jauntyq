@@ -47,11 +47,11 @@ public static class SqlTokenizer
 
     /// <summary>
     /// True when <paramref name="tokens"/> is nothing but <see
-    /// cref="Tokenize"/>'s own trailing <see cref="TokenType.End"/> marker --
+    /// cref="Tokenize(string, string?)"/>'s own trailing <see cref="TokenType.End"/> marker --
     /// i.e. the input's real content, after comment-stripping, was empty
     /// (whitespace-only, comment-only, or a directive-only line such as
     /// <c>-- @call ProcName</c>, JauntyQ's stored-procedure-invocation file
-    /// shape). <see cref="Tokenize"/> always appends exactly one such marker,
+    /// shape). <see cref="Tokenize(string, string?)"/> always appends exactly one such marker,
     /// even for empty input, so an all-End token list is never produced by a
     /// genuine (even malformed) SQL statement -- any real statement
     /// contributes at least one non-End token before the trailing marker.
@@ -79,7 +79,11 @@ public static class SqlTokenizer
         return true;
     }
 
-    public static List<Token> Tokenize(string sql, string? dialect = null)
+    // Kept as its own overload, not an optional parameter, so code compiled
+    // against the one-argument signature keeps binding to it.
+    public static List<Token> Tokenize(string sql) => Tokenize(sql, null);
+
+    public static List<Token> Tokenize(string sql, string? dialect)
     {
         // dialect is the schema dialect name. Only "mysql" changes tokenizing:
         // MySQL (NO_BACKSLASH_ESCAPES off, its default) treats '\' inside
