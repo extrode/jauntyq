@@ -21,4 +21,7 @@ public class LiteralBinding
 
     public string BoundTableAlias { get; set; } = string.Empty;
     public string BoundColumnName { get; set; } = string.Empty;
+
+    /// <summary>True for =, IN-list, SET col = and INSERT VALUES; false for range and inequality comparisons.</summary>
+    public bool IsEquality { get; set; }
 }
