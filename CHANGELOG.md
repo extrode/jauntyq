@@ -11,6 +11,14 @@ condensed.
 
 ## [Unreleased]
 
+### Fixed
+- `ORDER BY a.id NULLS LAST` (and `NULLS FIRST`, with or without `ASC`/`DESC`) parses as a plain
+  column item. `NULLS` and `LAST` were read as an expression item referencing columns of those
+  names.
+- `ALTER TABLE t DROP COLUMN IF EXISTS c` no longer reports JNT9002 for a column named `IF`, and a
+  missing column under `IF EXISTS` is silent. A trailing `CASCADE` or `RESTRICT` is no longer read
+  as a column name.
+
 ## [0.7.1] - 2026-12-05
 
 ### Fixed
