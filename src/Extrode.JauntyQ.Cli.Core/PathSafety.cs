@@ -18,7 +18,10 @@ internal static class PathSafety
     /// tree. <paramref name="argName"/> (e.g. <c>"--output"</c>) is used only
     /// to phrase <paramref name="error"/>.
     /// </summary>
-    public static bool TryResolveWithinCurrentDirectory(string input, string argName, out string resolved, out string? error)
+    public static bool TryResolveWithinCurrentDirectory(string input, string argName, out string resolved, out string? error) =>
+        TryResolveWithinCurrentDirectory(input, argName, OperatingSystem.IsWindows() || OperatingSystem.IsMacOS(), out resolved, out error);
+
+    internal static bool TryResolveWithinCurrentDirectory(string input, string argName, bool caseInsensitiveFileSystem, out string resolved, out string? error)
     {
         resolved = "";
         error = null;
@@ -36,7 +39,7 @@ internal static class PathSafety
             ? root
             : root + Path.DirectorySeparatorChar;
 
-        if (!candidate.StartsWith(rootWithSep, PathComparisonFor(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS())))
+        if (!candidate.StartsWith(rootWithSep, PathComparisonFor(caseInsensitiveFileSystem)))
         {
             error = $"{argName} '{input}' escapes the project directory.";
             return false;

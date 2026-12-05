@@ -321,13 +321,13 @@ public class CliCoreMutationCoverageTests : IDisposable
     [Fact]
     public void PathSafety_CaseSensitiveRules_RejectSiblingDifferingOnlyByCase()
     {
-        string root = "/home/user/app/";
-        string sibling = "/home/user/APP/schema.json";
-        string inside = "/home/user/app/schema.json";
+        string name = Path.GetFileName(Path.GetFullPath(Directory.GetCurrentDirectory()));
+        string sibling = Path.Combine("..", name.ToUpperInvariant(), "schema.json");
+        Assert.NotEqual(name, name.ToUpperInvariant());
 
-        var sensitive = PathSafety.PathComparisonFor(false);
-        Assert.False(string.Equals(sibling[..root.Length], root, sensitive));
-        Assert.True(string.Equals(inside[..root.Length], root, sensitive));
-        Assert.True(string.Equals(sibling[..root.Length], root, PathSafety.PathComparisonFor(true)));
+        Assert.False(PathSafety.TryResolveWithinCurrentDirectory(sibling, "--output", false, out _, out string? error));
+        Assert.Contains("escapes the project directory", error);
+        Assert.True(PathSafety.TryResolveWithinCurrentDirectory(sibling, "--output", true, out _, out _));
+        Assert.True(PathSafety.TryResolveWithinCurrentDirectory("schema.json", "--output", false, out _, out _));
     }
 }
