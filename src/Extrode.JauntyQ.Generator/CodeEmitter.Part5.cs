@@ -162,9 +162,15 @@ public static partial class CodeEmitter
 
             private void End()
             {
-                _inner!.Dispose();
-                _inner = null;
-                _db.EndTransaction();
+                try
+                {
+                    _inner!.Dispose();
+                }
+                finally
+                {
+                    _inner = null;
+                    _db.EndTransaction();
+                }
             }
         }
 """);
