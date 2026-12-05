@@ -534,4 +534,20 @@ public class DialectMapperTests
         Assert.Equal("System.DateTime", DialectMapper.MapDbTypeToCSharp(dbType, false, null, dialect));
         Assert.Equal("System.DateTime?", DialectMapper.MapDbTypeToCSharp(dbType, true, null, dialect));
     }
+
+    [Theory]
+    [InlineData("character varying(50)[]", "character varying[]")]
+    [InlineData("time(6) with time zone", "time with time zone")]
+    [InlineData("varchar(50)", "varchar")]
+    public void FacetInsideType_MapsLikeFacetlessForm(string withFacet, string without)
+    {
+        Assert.Equal(DialectMapper.MapDbTypeToCSharp(without, false), DialectMapper.MapDbTypeToCSharp(withFacet, false));
+    }
+
+    [Fact]
+    public void FacetInsideType_ArrayAndTimeTz_AreNotStringOrTimeSpan()
+    {
+        Assert.Equal("string[]", DialectMapper.MapDbTypeToCSharp("character varying(50)[]", false));
+        Assert.Equal("System.DateTimeOffset", DialectMapper.MapDbTypeToCSharp("time(6) with time zone", false));
+    }
 }

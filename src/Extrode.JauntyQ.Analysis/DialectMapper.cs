@@ -421,7 +421,11 @@ public static class DialectMapper
     {
         // Strip length/precision specifiers: varchar(255) -> varchar, decimal(10,2) -> decimal
         int parenIndex = dbType.IndexOf('(');
-        return parenIndex >= 0 ? dbType.Substring(0, parenIndex).Trim() : dbType.Trim();
+        if (parenIndex < 0)
+            return dbType.Trim();
+        int closeIndex = dbType.IndexOf(')', parenIndex);
+        string head = dbType.Substring(0, parenIndex).Trim();
+        return closeIndex < 0 || head.Length == 0 ? head :(head + dbType.Substring(closeIndex + 1)).Trim();
     }
 
     /// <summary>

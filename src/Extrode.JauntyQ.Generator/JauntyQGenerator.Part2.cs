@@ -113,6 +113,11 @@ public partial class JauntyQGenerator : IIncrementalGenerator
                 directives.TypeDirectives != null ? "@type" :
                 directives.ExplicitParams != null ? "@params" :
                 (directives.ResultTypeName != null || directives.ResultIsVoid || directives.InlineColumns != null) ? "@result" :
+                directives.AllowUnindexedReason != null ? "@allow-unindexed" :
+                directives.AllowSortReason != null ? "@allow-sort" :
+                directives.UnscopedReason != null ? "@unscoped" :
+                directives.MirrorsTarget != null ? "@mirrors" :
+                directives.AllowNPlusOneReason != null ? "@allow-n-plus-one" :
                 null;
 
             if (conflictingDirective != null)
