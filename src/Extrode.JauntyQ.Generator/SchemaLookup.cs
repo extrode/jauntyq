@@ -12,7 +12,9 @@ namespace Extrode.JauntyQ.Generator;
 /// the .sql file's casing differs from the live database's. Falls back to a
 /// linear case-insensitive scan only when the fast-path exact lookup misses,
 /// mirroring the same pattern already used for stored-procedure resolution
-/// (see JauntyQGenerator.Part3.TryResolveProcedure).
+/// (see JauntyQGenerator.Part3.TryResolveProcedure). When multiple case-variants
+/// exist, the all-lowercase key wins over dictionary order because PostgreSQL
+/// folds unquoted identifiers to lowercase.
 /// </summary>
 internal static class SchemaLookup
 {
@@ -20,13 +22,24 @@ internal static class SchemaLookup
     {
         if (schema.Tables.TryGetValue(name, out table))
             return true;
+        string lower = name.ToLowerInvariant();
+        TableSchema? first = null;
         foreach (var kvp in schema.Tables)
         {
             if (string.Equals(kvp.Key, name, StringComparison.OrdinalIgnoreCase))
             {
-                table = kvp.Value;
-                return true;
+                if (string.Equals(kvp.Key, lower, StringComparison.Ordinal))
+                {
+                    table = kvp.Value;
+                    return true;
+                }
+                first ??= kvp.Value;
             }
+        }
+        if (first != null)
+        {
+            table = first;
+            return true;
         }
         table = null;
         return false;
@@ -39,13 +52,24 @@ internal static class SchemaLookup
     {
         if (table.Columns.TryGetValue(name, out column))
             return true;
+        string lower = name.ToLowerInvariant();
+        ColumnSchema? first = null;
         foreach (var kvp in table.Columns)
         {
             if (string.Equals(kvp.Key, name, StringComparison.OrdinalIgnoreCase))
             {
-                column = kvp.Value;
-                return true;
+                if (string.Equals(kvp.Key, lower, StringComparison.Ordinal))
+                {
+                    column = kvp.Value;
+                    return true;
+                }
+                first ??= kvp.Value;
             }
+        }
+        if (first != null)
+        {
+            column = first;
+            return true;
         }
         column = null;
         return false;
