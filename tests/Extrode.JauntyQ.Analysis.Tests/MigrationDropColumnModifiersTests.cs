@@ -27,6 +27,15 @@ public class MigrationDropColumnModifiersTests
     }
 
     [Fact]
+    public void DropColumn_UnquotedCascadeAsTheColumnName_IsKept()
+    {
+        var stmt = Assert.Single(MigrationParser.Parse("alter table t drop column cascade"));
+
+        Assert.Equal(MigrationStatementKind.DropColumn, stmt.Kind);
+        Assert.Equal("cascade", Assert.Single(stmt.ColumnNames));
+    }
+
+    [Fact]
     public void DropColumn_QuotedCascade_RemainsAColumnName()
     {
         var stmt = Assert.Single(MigrationParser.Parse("alter table t drop column \"cascade\""));

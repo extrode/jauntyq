@@ -356,14 +356,14 @@ public static class MigrationParser
         }
         for (int i = start; i < first.Count; i++)
         {
-            if (first[i].Type == TokenType.Identifier && !IsDropDependencyKeyword(first[i]))
+            if (first[i].Type == TokenType.Identifier && !(stmt.ColumnNames.Count > 0 && IsDropDependencyKeyword(first[i])))
                 stmt.ColumnNames.Add(BareName(first[i].Value));
         }
         for (int i = 1; i < bodies.Count; i++)
         {
             foreach (var t in bodies[i])
             {
-                if (t.Type == TokenType.Identifier && !IsDropDependencyKeyword(t))
+                if (t.Type == TokenType.Identifier && !(stmt.ColumnNames.Count > 0 && IsDropDependencyKeyword(t)))
                     stmt.ColumnNames.Add(BareName(t.Value));
             }
         }
@@ -371,7 +371,8 @@ public static class MigrationParser
     }
 
     // Postgres/MariaDB trailing "DROP COLUMN c CASCADE|RESTRICT": an unquoted
-    // keyword that is not a column name.
+    // keyword that is not a column name once a column has been read (a lone
+    // "cascade" right after COLUMN is a column literally named cascade on Postgres).
     private static bool IsDropDependencyKeyword(Token t) =>
         !t.IsQuoted &&
         (string.Equals(t.Value, "CASCADE", StringComparison.OrdinalIgnoreCase) ||
