@@ -173,6 +173,13 @@ public static partial class SqlParser
                 continue;
             }
 
+            // NULLS FIRST / NULLS LAST carries no column either
+            if (IsNullsOrdering(tokens, pos))
+            {
+                pos += 2;
+                continue;
+            }
+
             // ORDER BY <n> : a positional reference
             if (token.Type == TokenType.Number)
             {
@@ -237,8 +244,17 @@ public static partial class SqlParser
             return true;
         if (next.Type == TokenType.Keyword && (next.Value == "ASC" || next.Value == "DESC"))
             return true;
+        if (IsNullsOrdering(tokens, pos + 1))
+            return true;
         return IsOrderByTerminator(next);
     }
+
+    /// <summary>True at the NULLS of an ORDER BY item's NULLS FIRST / NULLS LAST modifier.</summary>
+    private static bool IsNullsOrdering(List<Token> tokens, int pos) =>
+        pos + 1 < tokens.Count &&
+        string.Equals(tokens[pos].Value, "NULLS", StringComparison.OrdinalIgnoreCase) &&
+        (string.Equals(tokens[pos + 1].Value, "FIRST", StringComparison.OrdinalIgnoreCase) ||
+         string.Equals(tokens[pos + 1].Value, "LAST", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Consumes an expression ORDER BY item to the next top-level comma or terminator.</summary>
     private static int SkipOrderByExpression(List<Token> tokens, int pos)
@@ -253,7 +269,7 @@ public static partial class SqlParser
                 depth--;
             else if (depth == 0 && t.Type == TokenType.Symbol && t.Value == ",")
                 break;
-            else if (depth == 0 && IsOrderByTerminator(t))
+            else if (depth == 0 && (IsOrderByTerminator(t) || IsNullsOrdering(tokens, pos)))
                 break;
 
             pos++;

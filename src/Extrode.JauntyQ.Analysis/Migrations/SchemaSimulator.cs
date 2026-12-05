@@ -214,8 +214,9 @@ public static class SchemaSimulator
         {
             if (!TryFindColumnKey(table, name, out var actualKey))
             {
-                errors.Add(AnalysisDiagnostic.Error("JNT9002",
-                    $"{fileName}: cannot drop column '{stmt.TableName}.{name}': it does not exist in the effective schema."));
+                if (!stmt.IfExists)
+                    errors.Add(AnalysisDiagnostic.Error("JNT9002",
+                        $"{fileName}: cannot drop column '{stmt.TableName}.{name}': it does not exist in the effective schema."));
                 continue;
             }
 
