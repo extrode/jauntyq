@@ -82,6 +82,24 @@ public class ReviewFixCteEnumAndLiteralOpTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "JNT5002");
     }
 
+    [Theory]
+    [InlineData("amount > 0.125")]
+    [InlineData("amount < 0.125")]
+    public void DecimalColumn_NonEqualityExcessScaleLiteral_NoJNT5002(string predicate)
+    {
+        var result = Run("select orders.id from orders where orders." + predicate);
+
+        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "JNT5002");
+    }
+
+    [Fact]
+    public void DecimalColumn_EqualityExcessScaleLiteral_StillJNT5002()
+    {
+        var result = Run("select orders.id from orders where orders.amount = 0.125");
+
+        Assert.Contains(result.Diagnostics, d => d.Id == "JNT5002");
+    }
+
     [Fact]
     public void IntegerColumn_EqualityFractionalLiteral_StillJNT5002()
     {

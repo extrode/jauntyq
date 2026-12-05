@@ -758,7 +758,7 @@ public static partial class QueryValidator
             // there is the identity and never reports. Such a literal was
             // already reshaped by decimal.TryParse above, so a comparison
             // would report the parser's rounding rather than the column's.
-            if (scale >= 0 && Math.Round(value, Math.Min(scale, 28)) != value)
+            if (lit.IsEquality && scale >= 0 && Math.Round(value, Math.Min(scale, 28)) != value)
             {
                 errors.Add(new ValidationError(JauntyDiagnostics.JNT5002,
                     $"Numeric literal {lit.Value} does not fit {tableName}.{column.Name} ({column.DbType}, precision {precision}, scale {scale}): " +
