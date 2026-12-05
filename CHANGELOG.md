@@ -11,7 +11,12 @@ condensed.
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-05
+
 ### Fixed
+- The release workflow pushes to NuGet.org with `--timeout 900`. At the default 300 seconds the
+  0.7.1 upload of `Extrode.JauntyQ.Cli` timed out and the release stopped half published; a
+  re-run finished it.
 - `ORDER BY a.id NULLS LAST` (and `NULLS FIRST`, with or without `ASC`/`DESC`) parses as a plain
   column item. `NULLS` and `LAST` were read as an expression item referencing columns of those
   names.
