@@ -79,9 +79,9 @@ public static class LiveSchema
         // on the command line exposes it via process listings, shell history
         // and CI logs (CWE-214), so an env var is the recommended path:
         //   --connection-env MYVAR, else JAUNTYQ_CONNECTION, else --connection.
-        string? resolvedConnection = options.Connection;
+        string? resolvedConnection = CliEnvironment.ReadConnectionString(options.ConnectionEnv);
         if (string.IsNullOrEmpty(resolvedConnection))
-            resolvedConnection = CliEnvironment.ReadConnectionString(options.ConnectionEnv);
+            resolvedConnection = options.Connection;
 
         if (string.IsNullOrEmpty(resolvedConnection))
         {

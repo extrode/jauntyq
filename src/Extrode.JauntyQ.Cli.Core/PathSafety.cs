@@ -36,7 +36,7 @@ internal static class PathSafety
             ? root
             : root + Path.DirectorySeparatorChar;
 
-        if (!candidate.StartsWith(rootWithSep, StringComparison.OrdinalIgnoreCase))
+        if (!candidate.StartsWith(rootWithSep, PathComparisonFor(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS())))
         {
             error = $"{argName} '{input}' escapes the project directory.";
             return false;
@@ -45,4 +45,7 @@ internal static class PathSafety
         resolved = candidate;
         return true;
     }
+
+    internal static StringComparison PathComparisonFor(bool caseInsensitiveFileSystem) =>
+        caseInsensitiveFileSystem ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 }

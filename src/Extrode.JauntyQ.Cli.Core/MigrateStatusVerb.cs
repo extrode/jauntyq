@@ -69,10 +69,20 @@ public sealed class MigrateStatusVerb : IVerb
             return 1;
 
         var files = new List<string>();
+        var firstPathByName = new Dictionary<string, string>(StringComparer.Ordinal);
         // Stryker disable once String : Directory.GetFiles treats an empty search pattern as "*", so the mutant lists the same files
         foreach (var path in Directory.GetFiles(migrationsDir, "*", SearchOption.AllDirectories))
             if (path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase))
-                files.Add(Path.GetFileName(path));
+            {
+                string name = Path.GetFileName(path);
+                if (firstPathByName.TryGetValue(name, out string? first))
+                {
+                    Console.Error.WriteLine($"Error: migration file name '{name}' is used by both '{first}' and '{path}'; names must be unique across subdirectories.");
+                    return 1;
+                }
+                firstPathByName[name] = path;
+                files.Add(name);
+            }
 
         IReadOnlyList<string>? applied;
         try

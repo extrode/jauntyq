@@ -317,4 +317,17 @@ public class CliCoreMutationCoverageTests : IDisposable
         Assert.Equal(0, code);
         Assert.EndsWith(Lines($"Schema written to {Path.GetFullPath(output)}"), o.ToString());
     }
+
+    [Fact]
+    public void PathSafety_CaseSensitiveRules_RejectSiblingDifferingOnlyByCase()
+    {
+        string root = "/home/user/app/";
+        string sibling = "/home/user/APP/schema.json";
+        string inside = "/home/user/app/schema.json";
+
+        var sensitive = PathSafety.PathComparisonFor(false);
+        Assert.False(string.Equals(sibling[..root.Length], root, sensitive));
+        Assert.True(string.Equals(inside[..root.Length], root, sensitive));
+        Assert.True(string.Equals(sibling[..root.Length], root, PathSafety.PathComparisonFor(true)));
+    }
 }
