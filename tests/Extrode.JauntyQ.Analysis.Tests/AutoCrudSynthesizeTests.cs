@@ -1,3 +1,4 @@
+using Extrode.JauntyQ.Analysis.Scoping;
 using Extrode.JauntyQ.Schema;
 using Xunit;
 
@@ -55,6 +56,43 @@ public class AutoCrudSynthesizeTests
 
         Assert.NotEmpty(queries);
         Assert.All(queries, q => Assert.Equal("OrderLines", q.EntityName));
+    }
+
+    [Fact]
+    public void ScopeColumn_ThatIsAlsoInThePrimaryKey_AppearsOncePerStatement()
+    {
+        var schema = Schema("sqlserver", Table("orders", Col("tenant_id", pk: true), Col("id", pk: true), Col("note")));
+
+        var queries = AutoCrud.Synthesize(schema, new[] { new ScopeColumn("orders", "tenant_id") });
+
+        foreach (var name in new[] { "GetById", "Update", "Delete" })
+        {
+            var sql = queries.Single(q => q.MethodName == name).Sql;
+            Assert.Equal(sql.IndexOf("tenant_id = @tenant_id", StringComparison.Ordinal), sql.LastIndexOf("tenant_id = @tenant_id", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public void ForeignKeyLoaderNamedGetById_IsSkipped_WhenThePrimaryKeyGetByIdIsSynthesized()
+    {
+        var schema = Schema("sqlserver", Table("items", Col("id", pk: true), Col("version", pk: true), Col("name")));
+        schema.ForeignKeys.Add(new ForeignKeySchema { FromTable = "items", FromColumn = "id", ToTable = "parents", ToColumn = "id" });
+
+        var getById = Assert.Single(AutoCrud.Synthesize(schema), q => q.MethodName == "GetById");
+
+        Assert.Null(getById.FilterColumn);
+        Assert.Contains("items.id = @id AND items.version = @version", getById.Sql);
+    }
+
+    [Fact]
+    public void ForeignKeyLoaderNamedGetById_SolePk_StaysSingle()
+    {
+        var schema = Schema("sqlserver", Table("items", Col("id", pk: true), Col("name")));
+        schema.ForeignKeys.Add(new ForeignKeySchema { FromTable = "items", FromColumn = "id", ToTable = "parents", ToColumn = "id" });
+
+        var getById = Assert.Single(AutoCrud.Synthesize(schema), q => q.MethodName == "GetById");
+
+        Assert.Null(getById.FilterColumn);
     }
 
     [Fact]

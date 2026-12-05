@@ -338,4 +338,21 @@ public class ScopedAutoCrudEmitTests
     {
         Assert.Equal(Sources(Generate(null, dialect)), Sources(Generate(@"{ ""scopes"": [] }", dialect)));
     }
+
+    [Fact]
+    public void AScopeColumn_OutsideThePrimaryKey_KeepsItsPredicateOnce()
+    {
+        var result = Generate(OrdersOnly);
+
+        foreach (var hint in new[] { "Orders.GetById.auto.g.cs", "Orders.Update.auto.g.cs", "Orders.Delete.auto.g.cs" })
+            AssertScopePredicateOnce(Source(result, hint));
+        var errors = CompileErrors(result);
+        Assert.True(errors.Count == 0, string.Join("\n", errors));
+    }
+
+    private static void AssertScopePredicateOnce(string source)
+    {
+        Assert.Contains("tenant_id = @tenant_id", source);
+        Assert.DoesNotMatch(@"tenant_id = @tenant_id\b.*\btenant_id = @tenant_id", source.Replace("\r", "").Replace("\n", " ").Replace("\"", "\n"));
+    }
 }
