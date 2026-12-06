@@ -25,6 +25,10 @@ condensed.
   state was ambiguous.
 
 ### Fixed
+- A project checked out under a folder named `migrations` or `ddl` (for example
+  `/home/ann/migrations/shop/`) no longer has every query file treated as a migration or DDL file:
+  only folders below the project folder count. A file under both names (`db/migrations/ddl/x.sql`)
+  now goes to one pipeline, the folder nearest the file, instead of both.
 - A MySQL query containing a backslash-escaped quote (`'p\'q'`) no longer ends the string literal
   early in the parser or in the emitted `CommandText` indentation, which could misparse the rest of
   the file or re-indent text inside the literal.

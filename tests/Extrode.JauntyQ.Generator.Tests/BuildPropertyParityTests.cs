@@ -46,6 +46,8 @@ public class BuildPropertyParityTests
     private static string ReadRepoFile(params string[] relative)
         => File.ReadAllText(Path.Combine(RepoRoot(), Path.Combine(relative)));
 
+    private static readonly string[] DeclaredBySdkForEveryCSharpProject = { "ProjectDir" };
+
     /// <summary>Property names the generator actually reads, from its source.</summary>
     private static SortedSet<string> PropertiesRead()
     {
@@ -53,6 +55,7 @@ public class BuildPropertyParityTests
         var names = new SortedSet<string>(StringComparer.Ordinal);
         foreach (Match m in Regex.Matches(source, @"""build_property\.(\w+)"""))
             names.Add(m.Groups[1].Value);
+        names.ExceptWith(DeclaredBySdkForEveryCSharpProject);
         return names;
     }
 

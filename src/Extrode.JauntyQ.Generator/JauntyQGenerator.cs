@@ -18,24 +18,32 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         context.RegisterPostInitializationOutput(static ctx =>
             ctx.AddSource("JauntyQShapeGuard.g.cs", SourceText.From(CodeEmitter.EmitShapeGuardSource(), Encoding.UTF8)));
 
+        var projectDir = context.AnalyzerConfigOptionsProvider.Select(static (p, _) =>
+            p.GlobalOptions.TryGetValue("build_property.ProjectDir", out var v) && !string.IsNullOrWhiteSpace(v) ? v : null);
+
+        var classifiedSqlFiles = context.AdditionalTextsProvider
+            .Where(static f => f.Path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase))
+            .Combine(projectDir)
+            .Select(static (pair, _) => (File: pair.Left, Kind: ClassifySqlPath(pair.Left.Path, pair.Right)));
+
         // Collect SQL query files (migrations and ddl are separate pipelines)
-        var sqlFiles = context.AdditionalTextsProvider
-            .Where(static f => f.Path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase)
-                && !IsMigrationPath(f.Path) && !IsDdlPath(f.Path));
+        var sqlFiles = classifiedSqlFiles
+            .Where(static x => x.Kind == SqlFileKind.Query)
+            .Select(static (x, _) => x.File);
 
         // Migration files: db/migrations/NNNN_name.sql, applied to the
         // snapshot in filename order to form the effective schema.
-        var migrationFiles = context.AdditionalTextsProvider
-            .Where(static f => f.Path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase) && IsMigrationPath(f.Path))
-            .Select(static (f, ct) => (Name: System.IO.Path.GetFileName(f.Path), Text: f.GetText(ct)?.ToString() ?? ""))
+        var migrationFiles = classifiedSqlFiles
+            .Where(static x => x.Kind == SqlFileKind.Migration)
+            .Select(static (x, ct) => (Name: System.IO.Path.GetFileName(x.File.Path), Text: x.File.GetText(ct)?.ToString() ?? ""))
             .Collect();
 
         // DDL files: db/ddl/*.sql, CREATE TABLE / ALTER TABLE statements that
         // define the base schema when no JSON snapshot is pulled. Consulted
         // only in that case; a JSON snapshot always wins when present.
-        var ddlFiles = context.AdditionalTextsProvider
-            .Where(static f => f.Path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase) && IsDdlPath(f.Path))
-            .Select(static (f, ct) => (Name: System.IO.Path.GetFileName(f.Path), Text: f.GetText(ct)?.ToString() ?? ""))
+        var ddlFiles = classifiedSqlFiles
+            .Where(static x => x.Kind == SqlFileKind.Ddl)
+            .Select(static (x, ct) => (Name: System.IO.Path.GetFileName(x.File.Path), Text: x.File.GetText(ct)?.ToString() ?? ""))
             .Collect();
 
         // Collect schema files. More than one *.schema.json is almost always a

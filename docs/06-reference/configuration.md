@@ -62,8 +62,13 @@ match):
 | **Migration** | a `migrations` path segment (convention `db/migrations/*.sql`) | Applied on top of the base schema, in filename order. |
 | **Query** | any other `.sql` under `db/` (convention `db/tables/<Entity>/<Method>.sql`) | Parsed, validated, and emitted as a typed method. |
 
-Any path component literally named `ddl` or `migrations` triggers that
-classification, regardless of depth.
+Only folders below the project folder count, at any depth: `db/ddl/tables/users.sql`
+is DDL, but a checkout under `/home/ann/migrations/shop/` stays a query
+project. When a file sits under both names, the folder nearest the file wins
+(`db/migrations/ddl/x.sql` is DDL). A file linked from outside the project
+folder is judged by its immediate parent folder only
+(`../shared/db/migrations/0001.sql` is a migration). A query folder cannot be
+named `ddl` or `migrations`.
 
 JauntyQ never applies migrations to a database. The
 [migration tracking contract](migration-tracking-contract.md) says what your
