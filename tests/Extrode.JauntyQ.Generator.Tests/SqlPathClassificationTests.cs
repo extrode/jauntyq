@@ -27,8 +27,15 @@ public class SqlPathClassificationTests
     [InlineData(@"C:\Work\DDL\Shop\db\Orders\Get.sql", @"c:\work\ddl\shop\", "Query")]
     [InlineData(@"C:\Work\Shop\db\Migrations\0001.sql", @"C:\Work\Shop\", "Migration")]
     [InlineData("/p/shared/db/migrations/0001.sql", "/p/shop/", "Migration")]
-    [InlineData("/p/migrations/shared/db/Orders/Get.sql", "/p/shop/", "Query")]
-    [InlineData("/p/shared/migrations/db/x.sql", "/p/shop/", "Query")]
+    [InlineData("/p/migrations/shared/db/Orders/Get.sql", "/p/shop/", "Migration")]
+    [InlineData("/p/shared/migrations/db/x.sql", "/p/shop/", "Migration")]
+    [InlineData("/p/shared/db/migrations/2026/0001.sql", "/p/shop/", "Migration")]
+    [InlineData("/p/shared/db/ddl/tables/users.sql", "/p/shop/", "Ddl")]
+    [InlineData("/home/ann/migrations/shared/db/Orders/Get.sql", "/home/ann/migrations/shop/", "Query")]
+    [InlineData("/p/shopping/db/migrations/0001.sql", "/p/shop", "Migration")]
+    [InlineData("db/migrations/2026/0001.sql", "/p/shop/", "Migration")]
+    [InlineData("db/Orders/Get.sql", "/p/shop/", "Query")]
+    [InlineData(@"D:\shared\db\migrations\0001.sql", @"C:\Work\Shop\", "Migration")]
     [InlineData("db/migrations/0001.sql", null, "Migration")]
     [InlineData("db/migrations/ddl/x.sql", null, "Ddl")]
     [InlineData("db/Orders/Get.sql", null, "Query")]
@@ -83,12 +90,18 @@ public class SqlPathClassificationTests
             "/home/ann/migrations/shop/db/schema/jaunty.schema.json",
             schemaJson);
 
+        AdditionalText controlFile = new InMemoryAdditionalText(
+            "db/Products/ListProducts.sql",
+            "SELECT product_id, product_name FROM products");
+
         var optionsProvider = new FixedProjectDirOptionsProvider(null);
 
         GeneratorRunResult result = RunGenerator(
-            ImmutableArray.Create(sqlFile, schemaFile),
+            ImmutableArray.Create(sqlFile, schemaFile, controlFile),
             optionsProvider);
 
+        Assert.Null(result.Exception);
+        Assert.Contains(result.GeneratedSources, s => s.SourceText.ToString().Contains("ListProducts", StringComparison.Ordinal));
         Assert.DoesNotContain(result.GeneratedSources, s => s.SourceText.ToString().Contains("GetProducts", StringComparison.Ordinal));
     }
 
