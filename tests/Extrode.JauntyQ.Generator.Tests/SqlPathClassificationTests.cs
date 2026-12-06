@@ -1,0 +1,173 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.IO;
+using System.Linq;
+using Extrode.JauntyQ.Generator;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Text;
+using Xunit;
+
+namespace Extrode.JauntyQ.Generator.Tests;
+
+public class SqlPathClassificationTests
+{
+    [Theory]
+    [InlineData("/home/ann/migrations/shop/db/Orders/Get.sql", "/home/ann/migrations/shop/", "Query")]
+    [InlineData("/home/ann/ddl/shop/db/Orders/Get.sql", "/home/ann/ddl/shop", "Query")]
+    [InlineData("/work/migrations/db/Orders/Get.sql", "/work/migrations/", "Query")]
+    [InlineData("/p/shop/db/migrations/0001_init.sql", "/p/shop/", "Migration")]
+    [InlineData("/p/shop/db/migrations/2026/0001_init.sql", "/p/shop/", "Migration")]
+    [InlineData("/p/shop/db/ddl/tables/users.sql", "/p/shop/", "Ddl")]
+    [InlineData("/p/shop/db/migrations/ddl/x.sql", "/p/shop/", "Ddl")]
+    [InlineData("/p/shop/db/ddl/migrations/x.sql", "/p/shop/", "Migration")]
+    [InlineData("/p/shop/db/migrations.sql", "/p/shop/", "Query")]
+    [InlineData(@"C:\Work\DDL\Shop\db\Orders\Get.sql", @"c:\work\ddl\shop\", "Query")]
+    [InlineData(@"C:\Work\Shop\db\Migrations\0001.sql", @"C:\Work\Shop\", "Migration")]
+    [InlineData("/p/shared/db/migrations/0001.sql", "/p/shop/", "Migration")]
+    [InlineData("/p/migrations/shared/db/Orders/Get.sql", "/p/shop/", "Query")]
+    [InlineData("/p/shared/migrations/db/x.sql", "/p/shop/", "Query")]
+    [InlineData("db/migrations/0001.sql", null, "Migration")]
+    [InlineData("db/migrations/ddl/x.sql", null, "Ddl")]
+    [InlineData("db/Orders/Get.sql", null, "Query")]
+    [InlineData("/x/ddl/q.sql", "", "Ddl")]
+    public void ClassifySqlPath_ClassifiesExpectedKind(string path, string? projectDir, string expected)
+    {
+        var actual = JauntyQGenerator.ClassifySqlPath(path, projectDir);
+        Assert.Equal(expected, actual.ToString());
+    }
+
+    [Fact]
+    public void Generator_WithProjectDirAboveMigrations_EmitsGetProductsWithoutErrors()
+    {
+        const string schemaJson = """
+            { "dialect": "sqlserver", "tables": { "products": { "name": "products", "columns": {
+              "product_id": { "name": "product_id", "dbType": "int", "isNullable": false },
+              "product_name": { "name": "product_name", "dbType": "varchar", "isNullable": false } } } }, "foreignKeys": [] }
+            """;
+
+        AdditionalText sqlFile = new InMemoryAdditionalText(
+            "/home/ann/migrations/shop/db/Products/GetProducts.sql",
+            "SELECT product_id, product_name FROM products");
+
+        AdditionalText schemaFile = new InMemoryAdditionalText(
+            "/home/ann/migrations/shop/db/schema/jaunty.schema.json",
+            schemaJson);
+
+        var optionsProvider = new FixedProjectDirOptionsProvider("/home/ann/migrations/shop/");
+
+        GeneratorRunResult result = RunGenerator(
+            ImmutableArray.Create(sqlFile, schemaFile),
+            optionsProvider);
+
+        Assert.DoesNotContain(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        Assert.Contains(result.GeneratedSources, s => s.SourceText.ToString().Contains("GetProducts", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Generator_WithoutProjectDir_TreatsPathUnderMigrationsAncestorAsMigration()
+    {
+        const string schemaJson = """
+            { "dialect": "sqlserver", "tables": { "products": { "name": "products", "columns": {
+              "product_id": { "name": "product_id", "dbType": "int", "isNullable": false },
+              "product_name": { "name": "product_name", "dbType": "varchar", "isNullable": false } } } }, "foreignKeys": [] }
+            """;
+
+        AdditionalText sqlFile = new InMemoryAdditionalText(
+            "/home/ann/migrations/shop/db/Products/GetProducts.sql",
+            "SELECT product_id, product_name FROM products");
+
+        AdditionalText schemaFile = new InMemoryAdditionalText(
+            "/home/ann/migrations/shop/db/schema/jaunty.schema.json",
+            schemaJson);
+
+        var optionsProvider = new FixedProjectDirOptionsProvider(null);
+
+        GeneratorRunResult result = RunGenerator(
+            ImmutableArray.Create(sqlFile, schemaFile),
+            optionsProvider);
+
+        Assert.DoesNotContain(result.GeneratedSources, s => s.SourceText.ToString().Contains("GetProducts", StringComparison.Ordinal));
+    }
+
+    private static GeneratorRunResult RunGenerator(
+        ImmutableArray<AdditionalText> additionalTexts,
+        AnalyzerConfigOptionsProvider optionsProvider)
+    {
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var compilation = CSharpCompilation.Create(
+            "TestAssembly",
+            new[] { CSharpSyntaxTree.ParseText("") },
+            new[]
+            {
+                MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
+                MetadataReference.CreateFromFile(typeof(System.Data.Common.DbConnection).Assembly.Location),
+                MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Runtime.dll")),
+                MetadataReference.CreateFromFile(Path.Combine(runtimeDir, "System.Data.Common.dll"))
+            },
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new JauntyQGenerator())
+            .AddAdditionalTexts(additionalTexts)
+            .WithUpdatedAnalyzerConfigOptions(optionsProvider);
+
+        driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out _, out _);
+        return driver.GetRunResult().Results[0];
+    }
+
+    private sealed class FixedProjectDirOptionsProvider : AnalyzerConfigOptionsProvider
+    {
+        private readonly AnalyzerConfigOptions _globalOptions;
+        private readonly AnalyzerConfigOptions _emptyOptions = new EmptyAnalyzerConfigOptions();
+
+        public FixedProjectDirOptionsProvider(string? projectDir)
+        {
+            _globalOptions = new FixedGlobalOptions(projectDir);
+        }
+
+        public override AnalyzerConfigOptions GlobalOptions => _globalOptions;
+
+        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => _emptyOptions;
+
+        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => _emptyOptions;
+    }
+
+    private sealed class FixedGlobalOptions : AnalyzerConfigOptions
+    {
+        private readonly string? _projectDir;
+
+        public FixedGlobalOptions(string? projectDir)
+        {
+            _projectDir = projectDir;
+        }
+
+        public override bool TryGetValue(string key, out string value)
+        {
+            if (string.Equals(key, "build_property.ProjectDir", StringComparison.Ordinal) && _projectDir != null)
+            {
+                value = _projectDir;
+                return true;
+            }
+
+            if (string.Equals(key, "build_property.JauntyQAutoCrud", StringComparison.Ordinal))
+            {
+                value = "false";
+                return true;
+            }
+
+            value = string.Empty;
+            return false;
+        }
+    }
+
+    private sealed class EmptyAnalyzerConfigOptions : AnalyzerConfigOptions
+    {
+        public override bool TryGetValue(string key, out string value)
+        {
+            value = string.Empty;
+            return false;
+        }
+    }
+}

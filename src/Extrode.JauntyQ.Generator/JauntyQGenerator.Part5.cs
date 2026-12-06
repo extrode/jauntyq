@@ -79,39 +79,79 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         return Inflector.RowTypeName(DialectMapper.ToPascalCase(tableSchema.Name));
     }
 
-    /// <summary>
-    /// Files under a "migrations" directory segment are DDL migrations, not
-    /// query files. Convention: db/migrations/NNNN_name.sql, applied in
-    /// filename order. Keep query entity folders away from that name.
-    /// </summary>
-    internal static bool IsMigrationPath(string path)
+    internal enum SqlFileKind
     {
-        foreach (var segment in path.Replace('\\', '/').Split('/'))
-        {
-            if (string.Equals(segment, "migrations", StringComparison.OrdinalIgnoreCase))
-                return true;
-        }
-        return false;
+        Query,
+        Migration,
+        Ddl
     }
 
     /// <summary>
-    /// Files under a "ddl" directory segment are CREATE TABLE / ALTER TABLE
-    /// statements that DEFINE the base schema when no JSON snapshot has been
-    /// pulled. Convention: db/ddl/*.sql, applied in filename order to build an
-    /// initial schema from an empty database. This is deliberately a distinct
-    /// folder from "migrations": db/ddl/*.sql is the baseline schema source,
-    /// while db/migrations/*.sql is incremental change ON TOP of a baseline
-    /// (a JSON snapshot today, or a ddl-built schema now). Keep query entity
-    /// folders away from both names.
+    /// Classifies a SQL file as a query, a migration or a baseline DDL file by
+    /// its folder names. Convention: db/ddl/*.sql defines the base schema
+    /// (applied in filename order when no JSON snapshot is present), while
+    /// db/migrations/*.sql is incremental change on top of that baseline or
+    /// snapshot. Keep query entity folders away from both names.
+    ///
+    /// Only folder names count, never the file name, and the matching folder
+    /// nearest the file wins (db/migrations/ddl/x.sql is DDL). With the
+    /// project folder known (build_property.ProjectDir), only folders below it
+    /// count, so a checkout under an ancestor named "migrations" or "ddl" stays
+    /// a query project; a file outside the project folder is judged by its
+    /// immediate parent folder alone. Without a project folder every folder in
+    /// the path counts.
     /// </summary>
-    internal static bool IsDdlPath(string path)
+    internal static SqlFileKind ClassifySqlPath(string path, string? projectDir)
     {
-        foreach (var segment in path.Replace('\\', '/').Split('/'))
+        string normPath = path.Replace('\\', '/');
+        int lastSlash = normPath.LastIndexOf('/');
+        if (lastSlash <= 0)
+            return SqlFileKind.Query;
+
+        string dirPart = normPath.Substring(0, lastSlash);
+
+        if (!string.IsNullOrWhiteSpace(projectDir))
         {
-            if (string.Equals(segment, "ddl", StringComparison.OrdinalIgnoreCase))
-                return true;
+            string normProj = projectDir!.Replace('\\', '/');
+            if (!normProj.EndsWith("/", StringComparison.Ordinal))
+                normProj += "/";
+
+            if (normPath.StartsWith(normProj, StringComparison.OrdinalIgnoreCase))
+            {
+                string rem = normPath.Substring(normProj.Length);
+                int remLastSlash = rem.LastIndexOf('/');
+                if (remLastSlash <= 0)
+                    return SqlFileKind.Query;
+                string remDirs = rem.Substring(0, remLastSlash);
+                return ScanNearestMatch(remDirs.Split('/'));
+            }
+
+            int parentSlash = dirPart.LastIndexOf('/');
+            string immediateParent = parentSlash >= 0 ? dirPart.Substring(parentSlash + 1) : dirPart;
+            return MatchSegment(immediateParent);
         }
-        return false;
+
+        return ScanNearestMatch(dirPart.Split('/'));
+    }
+
+    private static SqlFileKind ScanNearestMatch(string[] segments)
+    {
+        for (int i = segments.Length - 1; i >= 0; i--)
+        {
+            var kind = MatchSegment(segments[i]);
+            if (kind != SqlFileKind.Query)
+                return kind;
+        }
+        return SqlFileKind.Query;
+    }
+
+    private static SqlFileKind MatchSegment(string segment)
+    {
+        if (string.Equals(segment, "migrations", StringComparison.OrdinalIgnoreCase))
+            return SqlFileKind.Migration;
+        if (string.Equals(segment, "ddl", StringComparison.OrdinalIgnoreCase))
+            return SqlFileKind.Ddl;
+        return SqlFileKind.Query;
     }
 
     /// <summary>
