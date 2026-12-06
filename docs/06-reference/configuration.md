@@ -65,10 +65,10 @@ match):
 Only folders below the project folder count, at any depth: `db/ddl/tables/users.sql`
 is DDL, but a checkout under `/home/ann/migrations/shop/` stays a query
 project. When a file sits under both names, the folder nearest the file wins
-(`db/migrations/ddl/x.sql` is DDL). A file linked from outside the project
-folder is judged by its immediate parent folder only
-(`../shared/db/migrations/0001.sql` is a migration). A query folder cannot be
-named `ddl` or `migrations`.
+(`db/migrations/ddl/x.sql` is DDL). For a file linked from outside the project
+folder, the folders it shares with the project path never count and the rest
+do (`../shared/db/migrations/2026/0001.sql` is a migration). A query folder
+cannot be named `ddl` or `migrations`.
 
 JauntyQ never applies migrations to a database. The
 [migration tracking contract](migration-tracking-contract.md) says what your

@@ -94,12 +94,12 @@ public partial class JauntyQGenerator : IIncrementalGenerator
     /// snapshot. Keep query entity folders away from both names.
     ///
     /// Only folder names count, never the file name, and the matching folder
-    /// nearest the file wins (db/migrations/ddl/x.sql is DDL). With the
-    /// project folder known (build_property.ProjectDir), only folders below it
-    /// count, so a checkout under an ancestor named "migrations" or "ddl" stays
-    /// a query project; a file outside the project folder is judged by its
-    /// immediate parent folder alone. Without a project folder every folder in
-    /// the path counts.
+    /// nearest the file wins (db/migrations/ddl/x.sql is DDL). With
+    /// build_property.ProjectDir known, folders shared with the project path
+    /// (its ancestors and itself) never count, so a checkout under an ancestor
+    /// named "migrations" or "ddl" stays a query project while shared SQL
+    /// outside the project keeps its subfolders. A relative path, or no
+    /// project folder, counts every folder in the path.
     /// </summary>
     internal static SqlFileKind ClassifySqlPath(string path, string? projectDir)
     {
@@ -109,29 +109,35 @@ public partial class JauntyQGenerator : IIncrementalGenerator
             return SqlFileKind.Query;
 
         string dirPart = normPath.Substring(0, lastSlash);
+        string[] dirSegs = dirPart.Split('/');
 
-        if (!string.IsNullOrWhiteSpace(projectDir))
+        if (string.IsNullOrWhiteSpace(projectDir))
+            return ScanNearestMatch(dirSegs);
+
+        bool isDrivePath = normPath.Length >= 2
+            && normPath[1] == ':'
+            && ((normPath[0] >= 'a' && normPath[0] <= 'z') || (normPath[0] >= 'A' && normPath[0] <= 'Z'));
+        if (normPath[0] != '/' && !isDrivePath)
+            return ScanNearestMatch(dirSegs);
+
+        string[] projSegs = projectDir!.Replace('\\', '/').TrimEnd('/').Split('/');
+
+        int k = 0;
+        while (k < dirSegs.Length && k < projSegs.Length
+            && string.Equals(dirSegs[k], projSegs[k], StringComparison.OrdinalIgnoreCase))
         {
-            string normProj = projectDir!.Replace('\\', '/');
-            if (!normProj.EndsWith("/", StringComparison.Ordinal))
-                normProj += "/";
-
-            if (normPath.StartsWith(normProj, StringComparison.OrdinalIgnoreCase))
-            {
-                string rem = normPath.Substring(normProj.Length);
-                int remLastSlash = rem.LastIndexOf('/');
-                if (remLastSlash <= 0)
-                    return SqlFileKind.Query;
-                string remDirs = rem.Substring(0, remLastSlash);
-                return ScanNearestMatch(remDirs.Split('/'));
-            }
-
-            int parentSlash = dirPart.LastIndexOf('/');
-            string immediateParent = parentSlash >= 0 ? dirPart.Substring(parentSlash + 1) : dirPart;
-            return MatchSegment(immediateParent);
+            k++;
         }
 
-        return ScanNearestMatch(dirPart.Split('/'));
+        int remainingCount = dirSegs.Length - k;
+        if (remainingCount <= 0)
+            return SqlFileKind.Query;
+
+        string[] remaining = new string[remainingCount];
+        for (int i = 0; i < remainingCount; i++)
+            remaining[i] = dirSegs[k + i];
+
+        return ScanNearestMatch(remaining);
     }
 
     private static SqlFileKind ScanNearestMatch(string[] segments)
