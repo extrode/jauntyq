@@ -114,12 +114,8 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         if (string.IsNullOrWhiteSpace(projectDir))
             return ScanNearestMatch(dirSegs);
 
-        bool isDrivePath = normPath.Length >= 2
-            && normPath[1] == ':'
-            && ((normPath[0] >= 'a' && normPath[0] <= 'z') || (normPath[0] >= 'A' && normPath[0] <= 'Z'));
-        if (normPath[0] != '/' && !isDrivePath)
-            return ScanNearestMatch(dirSegs);
-
+        // A relative path shares no leading folder with an absolute project
+        // path, so k stays 0 below and every folder counts.
         string[] projSegs = projectDir!.Replace('\\', '/').TrimEnd('/').Split('/');
 
         int k = 0;
