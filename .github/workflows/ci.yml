@@ -49,8 +49,20 @@ jobs:
         # scripts/test-all.sh locally, not by this CI job itself.
         id: test
         continue-on-error: true
+        #
+        # -m:2 caps how many test assemblies run at once. The default (CPU count,
+        # 4 on this runner) killed the runner on 2026-12-05 (c2c4e35) and
+        # 2026-12-09 (10f3e77): "The hosted runner lost communication with the
+        # server", all output stopping mid-run while both Generator.Tests and
+        # both Schema.Extraction.Tests TFMs ran together (the latter holding 4
+        # engine containers per TFM, two of them SQL Server). The background
+        # loop logs memory and container count so a recurrence shows its peak.
         run: |
-          dotnet test JauntyQ.slnx -c Release --no-build --verbosity normal \
+          (while sleep 30; do
+             echo "runner load: $(free -m | awk '/^Mem/{print $3"/"$2" MB used"}'), $(docker ps -q | wc -l) containers"
+           done) &
+          trap "kill $! 2>/dev/null" EXIT
+          dotnet test JauntyQ.slnx -c Release --no-build --verbosity normal -m:2 \
             --logger trx --results-directory artifacts/test-results
 
       - name: Setup Deno
