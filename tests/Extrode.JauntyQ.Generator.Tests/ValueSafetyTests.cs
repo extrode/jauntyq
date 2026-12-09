@@ -550,6 +550,37 @@ public class ValueSafetyTests
         Assert.DoesNotContain("notes.Length >", source);
     }
 
+    [Theory]
+    [InlineData("mysql")]
+    [InlineData("sqlite")]
+    public void WriteParamGuard_CharacterDialects_CountsCodePoints_SizeNeverTruncatesBelowCodeUnits(string dialect)
+    {
+        var result = RunVarchar(dialect, "insert into notes (body) values (@body)");
+        string source = result.Results[0].GeneratedSources.Single(s => s.HintName == "Notes.TestQuery.g.cs").SourceText.ToString();
+
+        Assert.Contains("if (body.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(body) / 4 > 40)", source);
+        Assert.Contains(".Size = body.Length > 40 ? body.Length : 40;", source);
+    }
+
+    [Fact]
+    public void WriteParamGuard_Postgres_CountsCodePoints()
+    {
+        var result = RunVarchar("postgres", "insert into notes (body) values (@body)");
+        string source = result.Results[0].GeneratedSources.Single(s => s.HintName == "Notes.TestQuery.g.cs").SourceText.ToString();
+
+        Assert.Contains("if (body.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(body) / 4 > 40)", source);
+    }
+
+    [Fact]
+    public void WriteParamGuard_SqlServer_CountsCodeUnits()
+    {
+        var result = RunVarchar("sqlserver", "insert into notes (body) values (@body)");
+        string source = result.Results[0].GeneratedSources.Single(s => s.HintName == "Notes.TestQuery.g.cs").SourceText.ToString();
+
+        Assert.Contains("if (body.Length > 40)\n", source.Replace("\r\n", "\n"));
+        Assert.Contains(".Size = 40;", source);
+    }
+
     [Fact]
     public void NullableWriteParam_GuardIsNullSafe()
     {

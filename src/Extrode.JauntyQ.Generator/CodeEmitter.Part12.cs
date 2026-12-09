@@ -80,7 +80,7 @@ public static partial class CodeEmitter
             // Spec 013: an enum binds as its wire string, so it needs
             // DbType.String -- MapCSharpTypeToAdoDbType has no arm for a
             // snapshot-derived name and would leave the parameter untyped.
-            string? ado = IsEnumParameterType(ct, schema) ? "String" : MapCSharpTypeToAdoDbType(ct);
+            string? ado = IsEnumParameterType(ct, schema) ? "String" : MapCSharpTypeToAdoDbType(ct, dialect, c.DbType);
             if (ado != null)
                 sb.AppendLine($"                    p{i}.DbType = {dbTypeEnum}.{ado};");
             sb.AppendLine($"                    cmd.Parameters.Add(p{i});");

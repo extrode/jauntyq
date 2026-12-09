@@ -427,6 +427,12 @@ public partial class JauntyQGenerator : IIncrementalGenerator
                 problem = "-- @identity requires a dialect in the schema snapshot; re-run 'jaunty schema pull' with the current CLI";
             else if (CodeEmitter.ResolveIdentityInfo(queryModel, schema, directives) == null)
                 problem = $"-- @identity requires exactly one identity column on the target table '{queryModel.TargetTable}'";
+            // SQL Server returns the identity through OUTPUT INSERTED, which the
+            // emitter splices in before VALUES; with no VALUES (INSERT ... SELECT)
+            // the statement would run and then report no identity.
+            else if (string.Equals(schema.Dialect, "sqlserver", StringComparison.OrdinalIgnoreCase)
+                && CodeEmitter.FindValuesKeyword(cleanedSql) < 0)
+                problem = "-- @identity on SQL Server requires INSERT ... VALUES, where OUTPUT INSERTED can be placed";
 
             if (problem != null)
             {

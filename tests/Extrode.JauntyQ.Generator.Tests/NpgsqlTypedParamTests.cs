@@ -223,6 +223,58 @@ public class NpgsqlTypedParamTests
             string.Join("\n", errors.Select(e => e.ToString())));
     }
 
+    private const string PostgresJsonSchemaJson = @"{
+  ""dialect"": ""postgres"",
+  ""tables"": {
+    ""orders"": {
+      ""name"": ""orders"",
+      ""columns"": {
+        ""order_id"": { ""name"": ""order_id"", ""dbType"": ""integer"", ""isNullable"": false, ""isPrimaryKey"": true },
+        ""metadata"": { ""name"": ""metadata"", ""dbType"": ""jsonb"", ""isNullable"": false },
+        ""extra"": { ""name"": ""extra"", ""dbType"": ""json"", ""isNullable"": true }
+      }
+    }
+  }
+}";
+
+    [Fact]
+    public void PostgresJsonColumns_BindAsJsonNotText()
+    {
+        var result = Run(PostgresJsonSchemaJson,
+            "insert into orders (metadata, extra)\nvalues (@metadata, @extra)",
+            "db/Orders/Insert.sql");
+        string source = QuerySource(result, "Orders.Insert.g.cs");
+
+        Assert.Contains(".NpgsqlDbType = NpgsqlDbType.Jsonb;", source);
+        Assert.Contains(".NpgsqlDbType = NpgsqlDbType.Json;", source);
+        Assert.DoesNotContain(".DbType = DbType.String;", source);
+    }
+
+    [Fact]
+    public void SqlServerDateTime2Column_BindsAsDateTime2_LegacyDateTimeColumnKeepsDateTime()
+    {
+        const string sqlServerSchemaJson = @"{
+  ""dialect"": ""sqlserver"",
+  ""tables"": {
+    ""orders"": {
+      ""name"": ""orders"",
+      ""columns"": {
+        ""order_id"": { ""name"": ""order_id"", ""dbType"": ""int"", ""isNullable"": false, ""isPrimaryKey"": true },
+        ""created_at"": { ""name"": ""created_at"", ""dbType"": ""datetime2"", ""isNullable"": false },
+        ""legacy_at"": { ""name"": ""legacy_at"", ""dbType"": ""datetime"", ""isNullable"": true }
+      }
+    }
+  }
+}";
+        var result = Run(sqlServerSchemaJson,
+            "insert into orders (created_at, legacy_at)\nvalues (@created_at, @legacy_at)",
+            "db/Orders/Insert.sql");
+        string source = QuerySource(result, "Orders.Insert.g.cs");
+
+        Assert.Contains("__p0.DbType = DbType.DateTime2;", source);
+        Assert.Contains("__p1.DbType = DbType.DateTime;", source);
+    }
+
     [Fact]
     public void SqlServerDialect_KeepsUntypedPathWithSizing()
     {

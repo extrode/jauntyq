@@ -1095,7 +1095,7 @@ namespace Extrode.JauntyQ.Generated
                         if (row.Prefs is null)
                             __importer.WriteNull();
                         else
-                            __importer.Write(row.Prefs);
+                            __importer.Write(row.Prefs, NpgsqlDbType.Jsonb);
                         __importer.Write(CustomerStatusValues.ToWire(row.Status));
                         if (row.PriorStatus is null)
                             __importer.WriteNull();
@@ -1169,7 +1169,7 @@ namespace Extrode.JauntyQ.Generated
                         if (row.Prefs is null)
                             __importer.WriteNull();
                         else
-                            __importer.Write(row.Prefs);
+                            __importer.Write(row.Prefs, NpgsqlDbType.Jsonb);
                         __importer.Write(CustomerStatusValues.ToWire(row.Status));
                         if (row.PriorStatus is null)
                             __importer.WriteNull();
@@ -1243,7 +1243,7 @@ namespace Extrode.JauntyQ.Generated
                         if (row.Prefs is null)
                             await __importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);
                         else
-                            await __importer.WriteAsync(row.Prefs, cancellationToken).ConfigureAwait(false);
+                            await __importer.WriteAsync(row.Prefs, NpgsqlDbType.Jsonb, cancellationToken).ConfigureAwait(false);
                         await __importer.WriteAsync(CustomerStatusValues.ToWire(row.Status), cancellationToken).ConfigureAwait(false);
                         if (row.PriorStatus is null)
                             await __importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);
@@ -1317,7 +1317,7 @@ namespace Extrode.JauntyQ.Generated
                         if (row.Prefs is null)
                             await __importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);
                         else
-                            await __importer.WriteAsync(row.Prefs, cancellationToken).ConfigureAwait(false);
+                            await __importer.WriteAsync(row.Prefs, NpgsqlDbType.Jsonb, cancellationToken).ConfigureAwait(false);
                         await __importer.WriteAsync(CustomerStatusValues.ToWire(row.Status), cancellationToken).ConfigureAwait(false);
                         if (row.PriorStatus is null)
                             await __importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);
@@ -2906,7 +2906,7 @@ namespace Extrode.JauntyQ.Generated
                 __cmd.Parameters.Add(__p12);
 
                 var __p13 = new NpgsqlParameter { ParameterName = "@prefs" };
-                __p13.DbType = DbType.String;
+                __p13.NpgsqlDbType = NpgsqlDbType.Jsonb;
                 __p13.Value = (object?)prefs ?? DBNull.Value;
                 __cmd.Parameters.Add(__p13);
 
@@ -3012,7 +3012,7 @@ namespace Extrode.JauntyQ.Generated
                 __cmd.Parameters.Add(__p12);
 
                 var __p13 = new NpgsqlParameter { ParameterName = "@prefs" };
-                __p13.DbType = DbType.String;
+                __p13.NpgsqlDbType = NpgsqlDbType.Jsonb;
                 __p13.Value = (object?)prefs ?? DBNull.Value;
                 __cmd.Parameters.Add(__p13);
 
@@ -3118,7 +3118,7 @@ namespace Extrode.JauntyQ.Generated
                 __cmd.Parameters.Add(__p12);
 
                 var __p13 = new NpgsqlParameter { ParameterName = "@prefs" };
-                __p13.DbType = DbType.String;
+                __p13.NpgsqlDbType = NpgsqlDbType.Jsonb;
                 __p13.Value = (object?)prefs ?? DBNull.Value;
                 __cmd.Parameters.Add(__p13);
 
@@ -3224,7 +3224,7 @@ namespace Extrode.JauntyQ.Generated
                 __cmd.Parameters.Add(__p12);
 
                 var __p13 = new NpgsqlParameter { ParameterName = "@prefs" };
-                __p13.DbType = DbType.String;
+                __p13.NpgsqlDbType = NpgsqlDbType.Jsonb;
                 __p13.Value = (object?)prefs ?? DBNull.Value;
                 __cmd.Parameters.Add(__p13);
 
@@ -4472,7 +4472,7 @@ namespace Extrode.JauntyQ.Generated
                 __cmd.Parameters.Add(__p12);
 
                 var __p13 = new NpgsqlParameter { ParameterName = "@prefs" };
-                __p13.DbType = DbType.String;
+                __p13.NpgsqlDbType = NpgsqlDbType.Jsonb;
                 __p13.Value = (object?)prefs ?? DBNull.Value;
                 __cmd.Parameters.Add(__p13);
 
@@ -4578,7 +4578,7 @@ namespace Extrode.JauntyQ.Generated
                 __cmd.Parameters.Add(__p12);
 
                 var __p13 = new NpgsqlParameter { ParameterName = "@prefs" };
-                __p13.DbType = DbType.String;
+                __p13.NpgsqlDbType = NpgsqlDbType.Jsonb;
                 __p13.Value = (object?)prefs ?? DBNull.Value;
                 __cmd.Parameters.Add(__p13);
 
@@ -4684,7 +4684,7 @@ namespace Extrode.JauntyQ.Generated
                 __cmd.Parameters.Add(__p12);
 
                 var __p13 = new NpgsqlParameter { ParameterName = "@prefs" };
-                __p13.DbType = DbType.String;
+                __p13.NpgsqlDbType = NpgsqlDbType.Jsonb;
                 __p13.Value = (object?)prefs ?? DBNull.Value;
                 __cmd.Parameters.Add(__p13);
 
@@ -4790,7 +4790,7 @@ namespace Extrode.JauntyQ.Generated
                 __cmd.Parameters.Add(__p12);
 
                 var __p13 = new NpgsqlParameter { ParameterName = "@prefs" };
-                __p13.DbType = DbType.String;
+                __p13.NpgsqlDbType = NpgsqlDbType.Jsonb;
                 __p13.Value = (object?)prefs ?? DBNull.Value;
                 __cmd.Parameters.Add(__p13);
 
@@ -4916,7 +4916,7 @@ namespace Extrode.JauntyQ.Generated
                 __cmd.Parameters.Add(__p12);
 
                 var __p13 = new NpgsqlParameter { ParameterName = "@prefs" };
-                __p13.DbType = DbType.String;
+                __p13.NpgsqlDbType = NpgsqlDbType.Jsonb;
                 __p13.Value = (object?)prefs ?? DBNull.Value;
                 __cmd.Parameters.Add(__p13);
 
@@ -5019,7 +5019,7 @@ namespace Extrode.JauntyQ.Generated
                 __cmd.Parameters.Add(__p12);
 
                 var __p13 = new NpgsqlParameter { ParameterName = "@prefs" };
-                __p13.DbType = DbType.String;
+                __p13.NpgsqlDbType = NpgsqlDbType.Jsonb;
                 __p13.Value = (object?)prefs ?? DBNull.Value;
                 __cmd.Parameters.Add(__p13);
 
@@ -5122,7 +5122,7 @@ namespace Extrode.JauntyQ.Generated
                 __cmd.Parameters.Add(__p12);
 
                 var __p13 = new NpgsqlParameter { ParameterName = "@prefs" };
-                __p13.DbType = DbType.String;
+                __p13.NpgsqlDbType = NpgsqlDbType.Jsonb;
                 __p13.Value = (object?)prefs ?? DBNull.Value;
                 __cmd.Parameters.Add(__p13);
 
@@ -5225,7 +5225,7 @@ namespace Extrode.JauntyQ.Generated
                 __cmd.Parameters.Add(__p12);
 
                 var __p13 = new NpgsqlParameter { ParameterName = "@prefs" };
-                __p13.DbType = DbType.String;
+                __p13.NpgsqlDbType = NpgsqlDbType.Jsonb;
                 __p13.Value = (object?)prefs ?? DBNull.Value;
                 __cmd.Parameters.Add(__p13);
 

@@ -69,7 +69,9 @@ column) instead of the affected-row count. The emitted SQL is dialect-native:
 or `SELECT LAST_INSERT_ID()` narrowed to the column's type (MySQL).
 
 Requires an INSERT statement, exactly one identity column on the target table,
-and a dialect in the snapshot; violations are `JNT7001`. Cannot combine with a
+and a dialect in the snapshot; on SQL Server the INSERT must use `VALUES`
+(`INSERT ... SELECT` is not supported there). Violations are
+`JNT7001`. Cannot combine with a
 hand-written `RETURNING` clause or `-- @proc`. Auto-CRUD `Insert` applies this
 automatically on tables with a single identity column.
 

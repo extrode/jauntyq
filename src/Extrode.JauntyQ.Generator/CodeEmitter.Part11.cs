@@ -252,7 +252,7 @@ public static partial class CodeEmitter
             string pname = IdentifierGuard.Escape(ToCamelCase(DialectMapper.ToPascalCase(p.Name)));
             sb.AppendLine($"                DbParameter {varName} = __cmd.CreateParameter();");
             sb.AppendLine($"                {varName}.ParameterName = \"@{IdentifierGuard.ToStringLiteral(p.Name)}\";");
-            string? adoDbType = MapCSharpTypeToAdoDbType(ct);
+            string? adoDbType = MapCSharpTypeToAdoDbType(ct, dialect, p.DbType);
             if (adoDbType != null)
                 sb.AppendLine($"                {varName}.DbType = {dbTypeEnum}.{adoDbType};");
             switch (p.Direction)
