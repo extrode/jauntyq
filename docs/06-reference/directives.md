@@ -95,8 +95,8 @@ Declares the result shape explicitly. Three forms:
   lacks one fails as an ordinary C# compile error in the generated file.
 - `-- @result (int Id, string Name)`, inline column list; generates a
   query-specific DTO. Names must match the SELECT aliases after PascalCasing
-  (case-insensitive), in SELECT order, one per column (`JNT3012` otherwise).
-  Each column is read as its declared type.
+  (case-insensitive), one per column (`JNT3012` otherwise). The DTO keeps
+  the declared order; each column is read as its declared type.
 
 ```sql
 -- @result void

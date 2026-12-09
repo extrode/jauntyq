@@ -79,6 +79,8 @@ public class ResultDirectiveTests
     [InlineData("-- @result void\nselect product_id from products")]
     [InlineData("-- @result void\ninsert into products (product_name, price) values (@productName, @price) returning product_id")]
     [InlineData("-- @result void\n-- @identity\ninsert into products (product_name, price) values (@productName, @price)")]
+    [InlineData("-- @result void\n-- @first\nupdate products set product_name = @productName where product_id = @productId")]
+    [InlineData("-- @result void\n-- @stream\nupdate products set product_name = @productName where product_id = @productId")]
     public void Void_OnRowReturningStatement_ReportsJNT3003(string sql)
     {
         var result = Run(("db/Products/Q.sql", sql));
@@ -216,12 +218,19 @@ public class ResultDirectiveTests
     }
 
     [Fact]
-    public void Inline_OutOfSelectOrder_ReportsJNT3012()
+    public void Inline_OutOfSelectOrder_KeepsDeclaredOrderAndReadsSelectOrdinals()
     {
         var result = Run(("db/Products/Order.sql",
-            "-- @result (string ProductName, int ProductId)\nselect product_id, product_name from products"));
+            "-- @result (string ProductName, long ProductId)\nselect product_id, product_name from products"));
 
-        Assert.Contains("'ProductName'", Message(result, "JNT3012"));
+        string source = Source(result, "Products.Order.g.cs")!;
+        Assert.DoesNotContain(result.Results[0].Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        Assert.Contains(
+            "                public required string ProductName { get; set; }\n" +
+            "                public required long ProductId { get; set; }\n", source.Replace("\r\n", "\n"));
+        Assert.Contains("ProductName = reader.IsDBNull(1) ? null! : reader.GetString(1)", source);
+        Assert.Contains("ProductId = reader.GetInt64(0)", source);
+        Assert.Contains("__OrderColumns = { \"product_id\", \"product_name\" };", source);
     }
 
     [Theory]

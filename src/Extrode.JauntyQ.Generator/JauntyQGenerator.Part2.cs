@@ -817,7 +817,7 @@ public partial class JauntyQGenerator : IIncrementalGenerator
     /// Applies <c>-- @result TypeName</c> and <c>-- @result (T1 Name1, ...)</c>
     /// to a SELECT or RETURNING projection. Both forms are emitted verbatim as
     /// C#, so each name is checked first (JNT2004). The inline form must
-    /// declare every projected column, in projection order, under its
+    /// declare every projected column, in any order, under its
     /// PascalCased name compared case-insensitively (JNT3012); the projection
     /// is then replaced by one carrying the declared names and types, which
     /// the DTO and the reader calls are both emitted from. Null when the
@@ -853,17 +853,6 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         }
         if (problems.Count == 0 && declared.Count != projection.Columns.Count)
             problems.Add($"it declares {declared.Count} columns where the query returns {projection.Columns.Count}");
-        if (problems.Count == 0)
-        {
-            for (int i = 0; i < declared.Count; i++)
-            {
-                if (!ResultColumnMatches(projection.Columns[i], declared[i]))
-                {
-                    problems.Add($"it declares '{declared[i].Name}' at position {i + 1}, where the query returns '{projection.Columns[i].SourceName}'; list the columns in the query's order");
-                    break;
-                }
-            }
-        }
         if (problems.Count > 0)
             return DiagnosticInfo.From(JauntyDiagnostics.JNT3012,
                 $"-- @result ({string.Join(", ", declared.ConvertAll(d => $"{d.Type} {d.Name}"))}) does not match the query's columns: " +
@@ -872,7 +861,7 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         var columns = new System.Collections.Generic.List<ProjectionColumn>(declared.Count);
         for (int i = 0; i < declared.Count; i++)
         {
-            var source = projection.Columns[i];
+            var source = projection.Columns.Find(c => ResultColumnMatches(c, declared[i]));
             columns.Add(new ProjectionColumn
             {
                 Name = declared[i].Name,
