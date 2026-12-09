@@ -42,6 +42,15 @@
         "region_id": { "name": "region_id", "dbType": "integer", "isNullable": false, "isPrimaryKey": true, "isIdentity": false, "isRowVersion": false },
         "region_description": { "name": "region_description", "dbType": "varchar", "isNullable": false, "isPrimaryKey": false, "isIdentity": false, "maxLength": 50, "isRowVersion": false }
       }
+    },
+    "documents": {
+      "name": "documents",
+      "columns": {
+        "document_id": { "name": "document_id", "dbType": "integer", "isNullable": false, "isPrimaryKey": true, "isIdentity": true, "isRowVersion": false },
+        "title": { "name": "title", "dbType": "varchar", "isNullable": false, "isPrimaryKey": false, "isIdentity": false, "maxLength": 40, "isRowVersion": false },
+        "payload": { "name": "payload", "dbType": "jsonb", "isNullable": false, "isPrimaryKey": false, "isIdentity": false, "isRowVersion": false },
+        "extra": { "name": "extra", "dbType": "json", "isNullable": true, "isPrimaryKey": false, "isIdentity": false, "isRowVersion": false }
+      }
     }
   },
   "foreignKeys": [

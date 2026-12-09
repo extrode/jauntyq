@@ -34,6 +34,13 @@ CREATE TABLE region (
     region_description VARCHAR(50) NOT NULL
 );
 
+CREATE TABLE documents (
+    document_id SERIAL PRIMARY KEY,
+    title       VARCHAR(40) NOT NULL,
+    payload     JSONB NOT NULL,
+    extra       JSON NULL
+);
+
 INSERT INTO categories (category_name, description) VALUES
     ('Beverages', 'Soft drinks, coffees, teas'),
     ('Condiments', 'Sweet and savory sauces'),
