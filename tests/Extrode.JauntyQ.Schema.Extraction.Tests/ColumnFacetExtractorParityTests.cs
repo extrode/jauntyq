@@ -181,6 +181,18 @@ public sealed class MySqlComputedColumnFixture : IAsyncLifetime
             );";
         await cmd.ExecuteNonQueryAsync();
 
+        await using var posts = conn.CreateCommand();
+        posts.CommandText = @"
+            CREATE TABLE posts (
+                id int AUTO_INCREMENT PRIMARY KEY,
+                title varchar(100) NOT NULL,
+                created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                token varchar(36) NOT NULL DEFAULT (uuid()),
+                slug varchar(100) GENERATED ALWAYS AS (lower(title)) VIRTUAL
+            );";
+        await posts.ExecuteNonQueryAsync();
+
         Available = true;
     }
 
@@ -208,6 +220,20 @@ public class MySqlComputedColumnExtractorTests : IClassFixture<MySqlComputedColu
         // concept per ColumnSchema.IsRowVersion's own doc comment) -- closes
         // that facet's MySql cell as a proven N/A rather than an unexamined gap.
         Assert.False(orders.Columns["qty"].IsRowVersion);
+    }
+
+    [SkippableFact]
+    public async Task ExpressionDefaultColumns_AreNotComputed_VirtualGeneratedIs()
+    {
+        Skip.IfNot(_fx.Available, _fx.SkipReason);
+
+        var schema = await new MySqlExtractor().ExtractAsync(_fx.ConnectionString);
+        var posts = schema.Tables["posts"];
+
+        Assert.False(posts.Columns["created_at"].IsComputed);
+        Assert.False(posts.Columns["updated_at"].IsComputed);
+        Assert.False(posts.Columns["token"].IsComputed);
+        Assert.True(posts.Columns["slug"].IsComputed);
     }
 }
 

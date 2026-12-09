@@ -38,6 +38,20 @@ public sealed class QuotedProcNameFixture : IAsyncLifetime
             END";
         await cmd.ExecuteNonQueryAsync();
 
+        string[] statements =
+        {
+            "CREATE SCHEMA app",
+            "CREATE TABLE app.widgets (id int NOT NULL, name nvarchar(40) NOT NULL)",
+            "CREATE PROCEDURE app.get_widgets AS SELECT id, name FROM app.widgets",
+            "CREATE PROCEDURE dbo.get_widgets AS SELECT CAST(1 AS bit) AS dbo_flag",
+        };
+        foreach (string sql in statements)
+        {
+            await using var stmt = conn.CreateCommand();
+            stmt.CommandText = sql;
+            await stmt.ExecuteNonQueryAsync();
+        }
+
         Available = true;
     }
 
@@ -62,5 +76,18 @@ public class SqlServerProcedureNameQuotingTests : IClassFixture<QuotedProcNameFi
         Assert.Equal(2, proc.Results.Count);
         Assert.Equal("order_id", proc.Results[0].Name);
         Assert.Equal("status", proc.Results[1].Name);
+    }
+
+    [SkippableFact]
+    public async Task ProcedureInNonDefaultSchema_GetsItsOwnResultSetShape()
+    {
+        Skip.IfNot(_fx.Available, _fx.SkipReason);
+
+        var schema = await new SqlServerExtractor("app").ExtractAsync(_fx.ConnectionString);
+        var proc = schema.Procedures["get_widgets"];
+
+        Assert.Equal(2, proc.Results.Count);
+        Assert.Equal("id", proc.Results[0].Name);
+        Assert.Equal("name", proc.Results[1].Name);
     }
 }
