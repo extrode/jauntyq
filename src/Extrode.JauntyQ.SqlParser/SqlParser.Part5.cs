@@ -227,7 +227,7 @@ public static partial class SqlParser
             {
                 switch (token.Value)
                 {
-                    case "FROM":
+                    case "FROM" when StartsFromClause(tokens, pos):
                         pos = ParseFrom(tokens, pos + 1, selectModel);
                         break;
                     case "JOIN":

@@ -55,24 +55,7 @@ public static partial class SqlParser
             else if (depth == 0 && t.Type == TokenType.Keyword && t.Value == "RETURNING")
             {
                 model.HasReturning = true;
-                // Slice the projection tokens up to (but excluding) a top-level
-                // statement terminator ';', so the shared projection parser
-                // sees ';' as end-of-input. The slice carries no End token, which the
-                // projection parser treats as the end of the list.
-                // Without this a trailing ';' is swallowed into the last item,
-                // demoting a plain column to an alias-less expression (JNT3004).
-                var projTokens = new List<Token>();
-                int innerDepth = 0;
-                for (int j = i + 1; j < tokens.Count; j++)
-                {
-                    var pt = tokens[j];
-                    if (pt.Type == TokenType.Symbol && pt.Value == "(") innerDepth++;
-                    else if (pt.Type == TokenType.Symbol && pt.Value == ")") innerDepth--;
-                    else if (innerDepth == 0 && pt.Type == TokenType.Symbol && pt.Value == ";")
-                        break;
-                    projTokens.Add(pt);
-                }
-                ParseProjectionList(projTokens, 0, model, model.Returning);
+                ParseProjectionList(tokens, i + 1, model, model.Returning);
                 return;
             }
         }

@@ -431,6 +431,36 @@ public static partial class SqlParser
         "GROUP" or "ORDER" or "LIMIT" or
         "HAVING" or "UNION" or "RETURNING";
 
+    /// <summary>
+    /// Whether the FROM keyword at <paramref name="pos"/> opens a FROM clause.
+    /// Two FROMs do not: the one in <c>IS [NOT] DISTINCT FROM</c>, and one
+    /// inside a function's argument parens such as <c>EXTRACT(YEAR FROM x)</c>
+    /// or <c>TRIM(LEADING '0' FROM x)</c>. A FROM inside parens is a clause
+    /// only when the innermost open paren holds a SELECT. Read as clauses,
+    /// both added the operand after them as a table (JNT2001).
+    /// </summary>
+    private static bool StartsFromClause(List<Token> tokens, int pos)
+    {
+        if (pos > 0 && tokens[pos - 1].Type == TokenType.Keyword && tokens[pos - 1].Value == "DISTINCT")
+            return false;
+
+        int depth = 0;
+        for (int i = pos - 1; i >= 0; i--)
+        {
+            if (tokens[i].Type != TokenType.Symbol)
+                continue;
+            if (tokens[i].Value == ")")
+                depth++;
+            else if (tokens[i].Value == "(")
+            {
+                if (depth == 0)
+                    return tokens[i + 1].Type == TokenType.Keyword && tokens[i + 1].Value == "SELECT";
+                depth--;
+            }
+        }
+        return true;
+    }
+
     private static readonly HashSet<string> ComparisonOperators = new()
     {
         "=", "!=", "<>", "<", ">", "<=", ">="

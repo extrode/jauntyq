@@ -89,4 +89,61 @@ public class SqlParserAuditFixTests
         Assert.Equal("name", pName1.BoundColumnName);
         Assert.True(pName1.IsWriteTarget);
     }
+    [Theory]
+    [InlineData("SELECT id FROM orders WHERE EXTRACT(YEAR FROM o.created_at) = @y")]
+    [InlineData("SELECT id FROM orders GROUP BY TRIM(LEADING '0' FROM code)")]
+    [InlineData("SELECT id FROM orders o WHERE o.status IS DISTINCT FROM o.prev_status")]
+    public void FromAfterSelectListInsideExpression_DoesNotAddTable(string sql)
+    {
+        var model = ParseSql(sql);
+
+        var table = Assert.Single(model.Tables);
+        Assert.Equal("orders", table.TableName);
+    }
+
+    [Fact]
+    public void IsDistinctFromInSelectList_KeepsAliasAndSingleTable()
+    {
+        var model = ParseSql("SELECT a IS DISTINCT FROM b AS changed FROM t");
+
+        var column = Assert.Single(model.Columns);
+        Assert.Equal("changed", column.OutputAlias);
+        Assert.Empty(model.ExpressionsMissingAlias);
+        var table = Assert.Single(model.Tables);
+        Assert.Equal("t", table.TableName);
+    }
+
+    [Fact]
+    public void InsertSelectWithExtractFrom_DoesNotAddTable()
+    {
+        var model = ParseSql("INSERT INTO archive (id, y) SELECT id, EXTRACT(YEAR FROM o.created_at) AS y FROM orders o WHERE EXTRACT(YEAR FROM o.created_at) = @y");
+
+        Assert.DoesNotContain(model.Tables, t => t.TableName == "created_at");
+    }
+
+    [Theory]
+    [InlineData("SELECT nextval('order_seq') AS id;", "id")]
+    [InlineData("SELECT CURRENT_TIMESTAMP AS now;", "now")]
+    public void SelectWithoutFromEndingInSemicolon_HasOneAliasedColumn(string sql, string alias)
+    {
+        var model = ParseSql(sql);
+
+        var column = Assert.Single(model.Columns);
+        Assert.Equal(alias, column.OutputAlias);
+        Assert.Empty(model.ExpressionsMissingAlias);
+    }
+
+    [Theory]
+    [InlineData("WITH x AS MATERIALIZED (SELECT id FROM orders) SELECT id FROM x")]
+    [InlineData("WITH x AS NOT MATERIALIZED (SELECT id FROM orders) SELECT id FROM x")]
+    public void MaterializedCte_IsRecordedAsCte(string sql)
+    {
+        var model = ParseSql(sql);
+
+        var cte = Assert.Single(model.Ctes);
+        Assert.Equal("x", cte.Name);
+        Assert.Equal("orders", Assert.Single(cte.Body.Tables).TableName);
+        Assert.Equal("x", Assert.Single(model.Tables).TableName);
+        Assert.DoesNotContain("SUBQUERY", model.UnsupportedConstructs);
+    }
 }
