@@ -652,6 +652,12 @@ public static partial class QueryValidator
                         >= '0' and <= '7' => CountDigits(raw, i, 3, hex: false) - 1,
                         _ => 0
                     };
+                    // Postgres joins a \uXXXX surrogate pair into one character
+                    if (e == 'u' && digits == 4 && char.IsHighSurrogate((char)Convert.ToInt32(raw.Substring(i + 1, 4), 16)) &&
+                        i + 10 < raw.Length && raw[i + 5] == '\\' && raw[i + 6] == 'u' &&
+                        CountDigits(raw, i + 7, 4, hex: true) == 4 &&
+                        char.IsLowSurrogate((char)Convert.ToInt32(raw.Substring(i + 7, 4), 16)))
+                        i += 6;
                     i += digits;
                     sb.Append(digits > 0 || (e >= '0' && e <= '7') ? '?' : e);
                 }

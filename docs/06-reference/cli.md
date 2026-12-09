@@ -218,9 +218,11 @@ hand-written query and each auto-CRUD synthetic is classified as exactly one of:
 - **RISKY**, still compiles, but a referenced column changed type, nullability,
   length, or precision (or a referenced table was changed by a statement the
   simulator could not model). Reported at build time as the `JNT9004` warning.
-- **BREAKING**, the migration removes a referenced table or column, so the query
-  no longer compiles. These already fail the build through the existing `JNT2xxx`
-  validation errors; `migrate impact` names and groups them.
+- **BREAKING**, the migration removes a referenced table or column. A query
+  that names the removed object no longer compiles and fails the build through
+  the existing `JNT2xxx` validation errors. A column removed under a `*` inside a
+  subquery still validates, so that query is reported as the `JNT9004` warning
+  instead and the build passes. `migrate impact` names and groups both.
 
 A query already invalid against the baseline snapshot is **not** attributed to
 the migration (reported SAFE, no reasons).

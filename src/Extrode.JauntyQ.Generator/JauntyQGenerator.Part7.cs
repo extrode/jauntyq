@@ -34,7 +34,8 @@ internal sealed class SchemaState
 
     /// <summary>
     /// Baseline→effective delta when pending migrations were applied, else null.
-    /// Drives the build-time JNT9004 RISKY warning. Computed once here so every
+    /// Drives the build-time JNT9004 warning (RISKY, and BREAKING under a
+    /// subquery "*"). Computed once here so every
     /// per-file node shares it (reference-cached with the rest of SchemaState).
     /// </summary>
     public SchemaDelta? MigrationDelta { get; }
