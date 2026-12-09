@@ -632,6 +632,14 @@ public static class JauntyDiagnostics
         DiagnosticSeverity.Warning,
         true);
 
+    public static readonly DiagnosticDescriptor JNT3012 = new(
+        "JNT3012",
+        "Result Shape Mismatch",
+        "{0}",
+        "JauntyQ.Projection",
+        DiagnosticSeverity.Error,
+        true);
+
     // ── 4xxx: Parameter Binding ───────────────────────────
 
     public static readonly DiagnosticDescriptor JNT4003 = new(
@@ -954,5 +962,13 @@ public static class JauntyDiagnostics
         "{0}",
         "JauntyQ.Migrations",
         DiagnosticSeverity.Warning,
+        true);
+
+    public static readonly DiagnosticDescriptor JNT9005 = new(
+        "JNT9005",
+        "Duplicate Migration File Name",
+        "{0}",
+        "JauntyQ.Migrations",
+        DiagnosticSeverity.Error,
         true);
 }

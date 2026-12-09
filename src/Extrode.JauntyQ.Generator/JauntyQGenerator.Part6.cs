@@ -16,11 +16,29 @@ public partial class JauntyQGenerator : IIncrementalGenerator
     /// This identifies the root SQL folder so we can extract entity subfolder names.
     /// Uses the grandparent directory of each file (parent-of-parent) to avoid
     /// swallowing the entity subfolder when all files share the same entity.
+    /// When every path lies under <paramref name="projectDir"/>, the rule runs on
+    /// project-relative paths: an absolute root-level file's grandparent is never
+    /// empty, so without this it would drag the prefix up one folder.
     /// </summary>
-    internal static string ComputeCommonDirectoryPrefix(ImmutableArray<string> paths)
+    internal static string ComputeCommonDirectoryPrefix(ImmutableArray<string> paths, string? projectDir = null)
     {
         if (paths.IsEmpty)
             return "";
+
+        if (!string.IsNullOrWhiteSpace(projectDir))
+        {
+            string root = projectDir!.Replace('\\', '/').TrimEnd('/') + "/";
+            var relative = ImmutableArray.CreateBuilder<string>(paths.Length);
+            foreach (var path in paths)
+            {
+                string normalized = path.Replace('\\', '/');
+                if (!normalized.StartsWith(root, System.StringComparison.OrdinalIgnoreCase))
+                    break;
+                relative.Add(normalized.Substring(root.Length));
+            }
+            if (relative.Count == paths.Length)
+                return root + ComputeCommonDirectoryPrefix(relative.MoveToImmutable());
+        }
 
         // Collect grandparent directories (go up 2 levels from the file).
         // For files like "db/Products/GetAll.sql", grandparent = "db".

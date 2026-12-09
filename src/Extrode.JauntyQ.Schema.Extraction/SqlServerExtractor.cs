@@ -319,7 +319,9 @@ public class SqlServerExtractor : ISchemaExtractor
                 // hyphen or other non-identifier character breaks the EXEC
                 // syntax outright, and the catch below swallows that failure
                 // indistinguishably from the genuinely-undeterminable case.
-                p.Value = "EXEC [" + proc.Name.Replace("]", "]]") + "]";
+                // Schema-qualified: a bare name resolves in the login's
+                // default schema, not the one being extracted.
+                p.Value = "EXEC [" + _schema.Replace("]", "]]") + "].[" + proc.Name.Replace("]", "]]") + "]";
                 cmd.Parameters.Add(p);
 
                 await using var reader = await cmd.ExecuteReaderAsync();

@@ -257,6 +257,20 @@ public class ValueSafetyTests
         Assert.True(HasQuerySource(result));
     }
 
+    [Theory]
+    [InlineData("products.quantity < 40000")]
+    [InlineData("products.quantity >= -40000")]
+    [InlineData("products.unit_price < 123456789.99")]
+    [InlineData("products.product_name < 'ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ'")]
+    [InlineData("products.quantity <> 40000")]
+    public void RangeComparisonOutsideColumnDomain_NoValueSafetyDiagnostics(string predicate)
+    {
+        var result = Run("select product_id\nfrom products\nwhere " + predicate);
+
+        Assert.DoesNotContain(result.Diagnostics, d => d.Id.StartsWith("JNT5"));
+        Assert.True(HasQuerySource(result));
+    }
+
     [Fact]
     public void FittingLiterals_NoValueSafetyDiagnostics()
     {
@@ -296,6 +310,16 @@ public class ValueSafetyTests
 
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out _, out _);
         return driver.GetRunResult();
+    }
+
+    [Theory]
+    [InlineData("update flags f set level = 1 where f.level = 200")]
+    [InlineData("delete from flags f where f.level = 200")]
+    public void LiteralQualifiedWithTheTargetAlias_IsChecked_JNT5002(string sql)
+    {
+        var result = RunTinyint("mysql", "tinyint", sql);
+
+        Assert.Single(result.Diagnostics, d => d.Id == "JNT5002");
     }
 
     [Fact]
@@ -548,6 +572,46 @@ public class ValueSafetyTests
         // nvarchar(max): unbounded, no guard
         Assert.Contains(".Size = -1;", source);
         Assert.DoesNotContain("notes.Length >", source);
+    }
+
+    [Fact]
+    public void WriteParamGuard_Sqlite_CountsCodePoints_SizeNeverTruncatesBelowCodeUnits()
+    {
+        var result = RunVarchar("sqlite", "insert into notes (body) values (@body)");
+        string source = result.Results[0].GeneratedSources.Single(s => s.HintName == "Notes.TestQuery.g.cs").SourceText.ToString();
+
+        Assert.Contains("if (body.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(body) / 4 > 40)", source);
+        Assert.Contains(".Size = body.Length > 40 ? body.Length : 40;", source);
+    }
+
+    // MySqlConnector never truncates input values to Size, so the fixed Size stays.
+    [Fact]
+    public void WriteParamGuard_MySql_CountsCodePoints_KeepsFixedSize()
+    {
+        var result = RunVarchar("mysql", "insert into notes (body) values (@body)");
+        string source = result.Results[0].GeneratedSources.Single(s => s.HintName == "Notes.TestQuery.g.cs").SourceText.ToString();
+
+        Assert.Contains("if (body.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(body) / 4 > 40)", source);
+        Assert.Contains(".Size = 40;", source);
+    }
+
+    [Fact]
+    public void WriteParamGuard_Postgres_CountsCodePoints()
+    {
+        var result = RunVarchar("postgres", "insert into notes (body) values (@body)");
+        string source = result.Results[0].GeneratedSources.Single(s => s.HintName == "Notes.TestQuery.g.cs").SourceText.ToString();
+
+        Assert.Contains("if (body.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(body) / 4 > 40)", source);
+    }
+
+    [Fact]
+    public void WriteParamGuard_SqlServer_CountsCodeUnits()
+    {
+        var result = RunVarchar("sqlserver", "insert into notes (body) values (@body)");
+        string source = result.Results[0].GeneratedSources.Single(s => s.HintName == "Notes.TestQuery.g.cs").SourceText.ToString();
+
+        Assert.Contains("if (body.Length > 40)\n", source.Replace("\r\n", "\n"));
+        Assert.Contains(".Size = 40;", source);
     }
 
     [Fact]

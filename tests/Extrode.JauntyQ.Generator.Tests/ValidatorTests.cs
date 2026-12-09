@@ -154,6 +154,20 @@ join categories c on p.category_id = c.category_id");
     }
 
     [Fact]
+    public void UnqualifiedUsingColumn_NotAmbiguous()
+    {
+        var query = ParseSql(@"
+select category_id, c.category_name
+from products p
+join categories c using (category_id)");
+
+        var errors = QueryValidator.Validate(query, CreateTestSchema());
+
+        Assert.DoesNotContain(errors, e => e.Code == "JNT2003");
+        Assert.Empty(errors);
+    }
+
+    [Fact]
     public void EmptyQuery_JNT3001()
     {
         var query = new QueryModel { Name = "EmptyQuery" };

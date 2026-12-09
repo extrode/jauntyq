@@ -32,10 +32,12 @@ public partial class JauntyQGenerator : IIncrementalGenerator
             .Select(static (x, _) => x.File);
 
         // Migration files: db/migrations/NNNN_name.sql, applied to the
-        // snapshot in filename order to form the effective schema.
+        // snapshot in filename order to form the effective schema. The full
+        // path is kept so a file name repeated across subfolders (JNT9005)
+        // can name both files.
         var migrationFiles = classifiedSqlFiles
             .Where(static x => x.Kind == SqlFileKind.Migration)
-            .Select(static (x, ct) => (Name: System.IO.Path.GetFileName(x.File.Path), Text: x.File.GetText(ct)?.ToString() ?? ""))
+            .Select(static (x, ct) => (Path: x.File.Path, Text: x.File.GetText(ct)?.ToString() ?? ""))
             .Collect();
 
         // DDL files: db/ddl/*.sql, CREATE TABLE / ALTER TABLE statements that
@@ -193,7 +195,8 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         var commonPrefix = sqlFiles
             .Select(static (f, _) => f.Path)
             .Collect()
-            .Select(static (paths, _) => ComputeCommonDirectoryPrefix(paths))
+            .Combine(projectDir)
+            .Select(static (pair, _) => ComputeCommonDirectoryPrefix(pair.Left, pair.Right))
             .WithTrackingName("JauntyQ_CommonPrefix");
 
         // Per-file pipeline: editing one .sql re-parses and re-emits only that file.

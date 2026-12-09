@@ -153,7 +153,7 @@ public class SqlParserCoreSliceBMutationCoverageTests
         var col = Single(ParseSql("SELECT (a = 1) AS b FROM t"));
 
         Assert.Equal("boolean", col.InferredDbType);
-        Assert.True(col.InferredNotNull);
+        Assert.False(col.InferredNotNull);
     }
 
     [Fact]

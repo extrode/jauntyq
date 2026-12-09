@@ -126,11 +126,7 @@ public static partial class QueryValidator
             foreach (var kv in parentAliasToTable)
                 aliasToTable[kv.Key] = kv.Value;
         }
-        foreach (var table in query.Tables)
-        {
-            string key = !string.IsNullOrEmpty(table.Alias) ? table.Alias : table.TableName;
-            aliasToTable[key] = table.TableName;
-        }
+        AddTableAliases(query, aliasToTable);
 
         // JNT2001: Table exists. A CTE name in scope is a virtual table and
         // never errors here; but a CTE that exposes NO columns (a body without
@@ -228,6 +224,11 @@ public static partial class QueryValidator
                 var matchingTables = new List<string>();
                 foreach (var table in query.Tables)
                 {
+                    // A USING column is merged into the preceding table's
+                    // column of the same name: one output column, not two.
+                    if (Contains(table.UsingColumns, col.ColumnName, StringComparer.OrdinalIgnoreCase))
+                        continue;
+
                     if (virtualTables.TryGetValue(table.TableName, out var vcols))
                     {
                         if (Contains(vcols, col.ColumnName, StringComparer.OrdinalIgnoreCase))

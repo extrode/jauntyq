@@ -29,7 +29,7 @@ internal sealed class SchemaState
     /// </summary>
     public string? InternalError { get; }
 
-    /// <summary>JNT9001/JNT9002 from parsing and simulating pending migrations.</summary>
+    /// <summary>JNT9001/JNT9002 from parsing and simulating pending migrations, and JNT9005 for a repeated migration file name.</summary>
     public ImmutableArray<DiagnosticInfo> MigrationDiagnostics { get; }
 
     /// <summary>
@@ -79,13 +79,38 @@ internal sealed class SchemaState
 
     public static SchemaState Load(
         string? json,
-        ImmutableArray<(string Name, string Text)> migrations,
+        ImmutableArray<(string Path, string Text)> migrations,
         ImmutableArray<(string Name, string Text)> ddlFiles,
         string? dialectOverride,
         string? scopePath = null,
         string? scopeJson = null)
     {
-        var state = LoadSchema(json, migrations, ddlFiles, dialectOverride);
+        var migrationsByName = migrations.IsDefault
+            ? default
+            : ImmutableArray.CreateRange(migrations, static m => (Name: System.IO.Path.GetFileName(m.Path), m.Text));
+        var state = LoadSchema(json, migrationsByName, ddlFiles, dialectOverride);
+
+        // Migrations order and track by bare file name, so the same name in two
+        // subfolders has no defined order. Paths are sorted so the message is
+        // the same whatever order AdditionalFiles arrive in.
+        if (!migrations.IsDefaultOrEmpty)
+        {
+            var paths = new List<string>(migrations.Length);
+            foreach (var m in migrations)
+                paths.Add(m.Path);
+            paths.Sort(StringComparer.Ordinal);
+            var duplicates = MigrationFileNames.FindDuplicates(paths);
+            if (duplicates.Count > 0)
+            {
+                var withDuplicates = ImmutableArray.CreateBuilder<DiagnosticInfo>();
+                foreach (var (name, first, second) in duplicates)
+                    withDuplicates.Add(DiagnosticInfo.From(JauntyDiagnostics.JNT9005,
+                        $"Migration file name '{name}' is used by both '{first}' and '{second}'; names must be unique across subdirectories of db/migrations."));
+                withDuplicates.AddRange(state.MigrationDiagnostics);
+                state = new SchemaState(state.Schema, state.ParseFailed, withDuplicates.ToImmutable(), state.MigrationDelta,
+                    state.InternalError);
+            }
+        }
         if (scopeJson == null || state.Schema == null)
             return state;
 

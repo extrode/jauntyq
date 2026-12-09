@@ -11,6 +11,7 @@ enum Extrode.JauntyQ.Analysis.AnalysisSeverity
     field Warning:AnalysisSeverity
 class Extrode.JauntyQ.Analysis.AutoCrud
     method DescribeUnusableTable(TableSchema,String):String
+    method IsBareIdentifier(String,String,SqlIdentifierPosition):Boolean
     method ScopeFirst(List<ColumnSchema>,List<ColumnSchema>):List<ColumnSchema>
     method Synthesize(DatabaseSchema):List<SyntheticQuery>
     method Synthesize(DatabaseSchema,IReadOnlyList<ScopeColumn>):List<SyntheticQuery>
@@ -132,6 +133,8 @@ class Extrode.JauntyQ.Analysis.Impact.ReferencedObjects
     method Resolve(QueryModel):ReferencedObjects
     prop Columns:IReadOnlyCollection<ReferencedColumn>
     prop Tables:IReadOnlyCollection<String>
+class Extrode.JauntyQ.Analysis.Migrations.MigrationFileNames
+    method FindDuplicates(IEnumerable<String>):List<ValueTuple<String,String,String>>
 class Extrode.JauntyQ.Analysis.Migrations.MigrationOrder
     method Compare(String,String):Int32
 class Extrode.JauntyQ.Analysis.Migrations.MigrationParser
@@ -140,12 +143,15 @@ class Extrode.JauntyQ.Analysis.Migrations.MigrationStatement
     ctor .ctor()
     prop CharsetIsUnicode:Dictionary<String,Boolean>
     prop ColumnNames:List<String>
+    prop ColumnPositions:Dictionary<String,String>
     prop Columns:List<ColumnSchema>
     prop EnumMembers:Dictionary<String,List<String>>
     prop ForeignKeys:List<ForeignKeySchema>
     prop IfExists:Boolean
+    prop IfNotExists:Boolean
     prop Kind:MigrationStatementKind
     prop NullableAfter:Boolean
+    prop PrimaryKeyIsNotRowid:Boolean
     prop RawText:String
     prop TableName:String
     prop TableNameQuoted:Boolean
@@ -157,6 +163,7 @@ enum Extrode.JauntyQ.Analysis.Migrations.MigrationStatementKind
     field AlterColumnNullability:MigrationStatementKind
     field CreateTable:MigrationStatementKind
     field DropColumn:MigrationStatementKind
+    field DropIndex:MigrationStatementKind
     field DropTable:MigrationStatementKind
     field Ignored:MigrationStatementKind
     field Unsupported:MigrationStatementKind
@@ -292,6 +299,7 @@ class Extrode.JauntyQ.Generator.JauntyDiagnostics
     field JNT3009:DiagnosticDescriptor
     field JNT3010:DiagnosticDescriptor
     field JNT3011:DiagnosticDescriptor
+    field JNT3012:DiagnosticDescriptor
     field JNT4003:DiagnosticDescriptor
     field JNT4004:DiagnosticDescriptor
     field JNT4005:DiagnosticDescriptor
@@ -325,6 +333,7 @@ class Extrode.JauntyQ.Generator.JauntyDiagnostics
     field JNT9002:DiagnosticDescriptor
     field JNT9003:DiagnosticDescriptor
     field JNT9004:DiagnosticDescriptor
+    field JNT9005:DiagnosticDescriptor
 class Extrode.JauntyQ.Generator.JauntyQGenerator
     ctor .ctor()
     method Initialize(IncrementalGeneratorInitializationContext):Void
@@ -626,6 +635,7 @@ class Extrode.JauntyQ.SqlParser.IR.TableRef
     prop Join:JoinKind
     prop OnAtoms:List<PredicateAtom>
     prop TableName:String
+    prop UsingColumns:List<String>
 enum Extrode.JauntyQ.SqlParser.IR.UpsertKind
     field None:UpsertKind
     field OnConflictUpdate:UpsertKind

@@ -48,7 +48,10 @@ public class MySqlExtractor : ISchemaExtractor
                     CASE WHEN c.DATA_TYPE IN ('decimal','numeric') THEN c.NUMERIC_SCALE END AS num_scale,
                     CASE WHEN c.CHARACTER_SET_NAME IS NULL THEN NULL
                          WHEN c.CHARACTER_SET_NAME LIKE 'utf%' THEN 1 ELSE 0 END AS is_unicode,
-                    CASE WHEN c.EXTRA LIKE '%GENERATED%' THEN 1 ELSE 0 END AS is_computed,
+                    -- MySQL 8.0.13+ reports an expression default as
+                    -- EXTRA='DEFAULT_GENERATED'; only VIRTUAL/STORED GENERATED
+                    -- is a computed column.
+                    CASE WHEN c.EXTRA LIKE '%VIRTUAL GENERATED%' OR c.EXTRA LIKE '%STORED GENERATED%' THEN 1 ELSE 0 END AS is_computed,
                     -- TINYINT's NUMERIC_PRECISION is always 3 regardless of
                     -- declared display width (confirmed empirically: tinyint,
                     -- tinyint(1), and tinyint(4) all report 3) -- the width

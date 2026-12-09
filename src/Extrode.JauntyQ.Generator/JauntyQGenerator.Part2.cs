@@ -227,7 +227,7 @@ public partial class JauntyQGenerator : IIncrementalGenerator
 
             string callSource = CodeEmitter.EmitProcCall(entityName, methodName, procedure, schema.Dialect, schema);
             return new FileResult(
-                $"{entityName}.{methodName}.g.cs",
+                PerFileHintName(entityName, methodName),
                 callSource,
                 callDiagnostics.ToImmutable(),
                 new FileSummary(entityName, methodName, claims: true, emitted: true, canonicalTable: null, emitsResultType: procedure.Results.Count > 0),
@@ -411,6 +411,27 @@ public partial class JauntyQGenerator : IIncrementalGenerator
                 $"(Stated reason: {directives.AllowSortReason})"));
         }
 
+        // -- @result void (JNT3003): the method returns rows affected, so a
+        // statement that produces rows would have them silently discarded.
+        if (directives.ResultIsVoid)
+        {
+            string? rowSource =
+                queryModel.StatementType == StatementType.Select ? "a SELECT" :
+                queryModel.HasReturning ? "a RETURNING clause" :
+                HasOutputClause(tokens) ? "an OUTPUT clause" :
+                directives.ReturnsIdentity ? "-- @identity" :
+                directives.IsFirst ? "-- @first" :
+                directives.IsStream ? "-- @stream" :
+                null;
+            if (rowSource != null)
+            {
+                diagnostics.Add(DiagnosticInfo.From(JauntyDiagnostics.JNT3003,
+                    $"-- @result void cannot be combined with {rowSource}: it returns rows, and -- @result void " +
+                    "returns the rows-affected count instead, so they would be silently discarded. Remove one."));
+                return FileResult.WithDiagnostics(entityName, methodName, diagnostics.ToImmutable());
+            }
+        }
+
         // -- @identity preconditions (JNT7001). Synthetic auto-CRUD SQL
         // only carries the directive when resolvable; this gate catches
         // user files.
@@ -427,6 +448,12 @@ public partial class JauntyQGenerator : IIncrementalGenerator
                 problem = "-- @identity requires a dialect in the schema snapshot; re-run 'jaunty schema pull' with the current CLI";
             else if (CodeEmitter.ResolveIdentityInfo(queryModel, schema, directives) == null)
                 problem = $"-- @identity requires exactly one identity column on the target table '{queryModel.TargetTable}'";
+            // SQL Server returns the identity through OUTPUT INSERTED, which the
+            // emitter splices in before VALUES; with no VALUES (INSERT ... SELECT)
+            // the statement would run and then report no identity.
+            else if (string.Equals(schema.Dialect, "sqlserver", StringComparison.OrdinalIgnoreCase)
+                && CodeEmitter.FindValuesKeyword(cleanedSql) < 0)
+                problem = "-- @identity on SQL Server requires INSERT ... VALUES, where OUTPUT INSERTED can be placed";
 
             if (problem != null)
             {
@@ -604,13 +631,14 @@ public partial class JauntyQGenerator : IIncrementalGenerator
                 // JNT3009: duplicate emitted property name in the RETURNING row
                 // type (same rule as the SELECT projection below).
                 var dupReturningCol = FindDuplicateResultColumn(returningProjection)
-                    ?? FindResultColumnNamedLikeItsType(returningProjection);
+                    ?? ApplyResultDirective(ref returningProjection, directives)
+                    ?? (directives.ResultTypeName == null ? FindResultColumnNamedLikeItsType(returningProjection) : null);
                 if (dupReturningCol != null)
                 {
                     diagnostics.Add(dupReturningCol);
                     return FileResult.WithDiagnostics(entityName, methodName, diagnostics.ToImmutable());
                 }
-                emitsResultType = true;
+                emitsResultType = directives.ResultTypeName == null;
 
                 source = CodeEmitter.EmitCrudReturning(queryModel, returningProjection, cleanedSql, entityName, schema, directives);
             }
@@ -658,6 +686,15 @@ public partial class JauntyQGenerator : IIncrementalGenerator
                 return FileResult.WithDiagnostics(entityName, methodName, diagnostics.ToImmutable());
             }
 
+            // -- @result TypeName / (T1 Name1, ...): validated against the
+            // projection, which the inline form then renames and retypes.
+            dupResultCol = ApplyResultDirective(ref projection, directives);
+            if (dupResultCol != null)
+            {
+                diagnostics.Add(dupResultCol);
+                return FileResult.WithDiagnostics(entityName, methodName, diagnostics.ToImmutable());
+            }
+
             // JNT2004 (H2): parameter names are emitted as C# parameter identifiers.
             var selectParamDiag = ValidateParameterNames(queryModel, entityName, methodName);
             if (selectParamDiag != null)
@@ -686,7 +723,7 @@ public partial class JauntyQGenerator : IIncrementalGenerator
             string? canonicalRowType = ResolveCanonicalRowType(queryModel, projection, schema, directives);
             if (canonicalRowType != null)
                 canonicalTable = queryModel.Tables[0].TableName;
-            else
+            else if (directives.ResultTypeName == null)
             {
                 var aliasNamedLikeType = FindResultColumnNamedLikeItsType(projection);
                 if (aliasNamedLikeType != null)
@@ -701,9 +738,11 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         }
 
         // Build-time RISKY impact (JNT9004): this file passed validation against
-        // the effective (post-migration) schema, so it is SAFE or RISKY — a
-        // breaking migration already failed above via the JNT2xxx validation
-        // errors. Flag the RISKY tier as a non-fatal warning without changing
+        // the effective (post-migration) schema, so a named column the migration
+        // removed already failed above via the JNT2xxx validation errors. A
+        // column removed under a subquery "*" (a top-level "*" is JNT3002)
+        // passes validation but classifies BREAKING, so
+        // flag RISKY and BREAKING alike as a non-fatal warning without changing
         // what fails the build.
         if (schemaState.MigrationDelta != null)
         {
@@ -711,7 +750,7 @@ public partial class JauntyQGenerator : IIncrementalGenerator
             var impactInput = new QueryImpactInput(sqlFile.Path, $"{entityName}.{methodName}",
                 ReferencedObjects.Resolve(queryModel));
             var impact = ImpactClassifier.ClassifySingle(schemaState.MigrationDelta, impactInput);
-            if (impact.Classification == Classification.Risky)
+            if (impact.Classification != Classification.Safe)
             {
                 var reasonTexts = new System.Collections.Generic.List<string>(impact.Reasons.Count);
                 foreach (var r in impact.Reasons)
@@ -723,7 +762,7 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         }
 
         return new FileResult(
-            $"{entityName}.{methodName}.g.cs",
+            PerFileHintName(entityName, methodName),
             source,
             diagnostics.ToImmutable(),
             new FileSummary(entityName, methodName, claims: true, emitted: true, canonicalTable, emitsResultType, emitsProcType: directives.IsProc),
@@ -773,6 +812,132 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         }
         return null;
     }
+
+    /// <summary>
+    /// Applies <c>-- @result TypeName</c> and <c>-- @result (T1 Name1, ...)</c>
+    /// to a SELECT or RETURNING projection. Both forms are emitted verbatim as
+    /// C#, so each name is checked first (JNT2004). The inline form must
+    /// declare every projected column, in any order, under its
+    /// PascalCased name compared case-insensitively (JNT3012); the projection
+    /// is then replaced by one carrying the declared names and types, which
+    /// the DTO and the reader calls are both emitted from. Null when the
+    /// directive is absent or applies cleanly.
+    /// </summary>
+    private static DiagnosticInfo? ApplyResultDirective(ref ProjectionModel projection, Directives.DirectiveModel directives)
+    {
+        if (directives.ResultTypeName != null && !IsResultTypeName(directives.ResultTypeName))
+            return DiagnosticInfo.From(JauntyDiagnostics.JNT2004,
+                $"-- @result type '{directives.ResultTypeName}' is not a C# type name. Use a class name, optionally namespace-qualified (MyApp.Dto.ProductCard).");
+
+        var declared = directives.InlineColumns;
+        if (declared == null)
+            return null;
+
+        foreach (var d in declared)
+        {
+            if (!IdentifierGuard.IsValidIdentifier(d.Name) || !IsResultTypeName(d.Type))
+                return DiagnosticInfo.From(JauntyDiagnostics.JNT2004,
+                    $"-- @result column '{d.Type} {d.Name}' is not a C# type followed by a valid identifier. Write each column as '<type> <Name>'.");
+        }
+
+        var problems = new System.Collections.Generic.List<string>();
+        foreach (var d in declared)
+        {
+            if (!projection.Columns.Exists(c => ResultColumnMatches(c, d)))
+                problems.Add($"it declares '{d.Name}', which no column of the query maps to");
+        }
+        foreach (var c in projection.Columns)
+        {
+            if (!declared.Exists(d => ResultColumnMatches(c, d)))
+                problems.Add($"the query returns '{c.SourceName}', which it does not declare");
+        }
+        if (problems.Count == 0 && declared.Count != projection.Columns.Count)
+            problems.Add($"it declares {declared.Count} columns where the query returns {projection.Columns.Count}");
+        if (problems.Count > 0)
+            return DiagnosticInfo.From(JauntyDiagnostics.JNT3012,
+                $"-- @result ({string.Join(", ", declared.ConvertAll(d => $"{d.Type} {d.Name}"))}) does not match the query's columns: " +
+                string.Join("; ", problems) + ". Declare exactly the query's columns, named after their aliases.");
+
+        var columns = new System.Collections.Generic.List<ProjectionColumn>(declared.Count);
+        for (int i = 0; i < declared.Count; i++)
+        {
+            var source = projection.Columns.Find(c => ResultColumnMatches(c, declared[i]));
+            columns.Add(new ProjectionColumn
+            {
+                Name = declared[i].Name,
+                Type = NormalizeResultType(declared[i].Type),
+                Ordinal = source.Ordinal,
+                SourceName = source.SourceName,
+                IsExpression = source.IsExpression,
+            });
+        }
+        projection = new ProjectionModel { Name = projection.Name, Columns = columns };
+        return null;
+    }
+
+    private static bool ResultColumnMatches(ProjectionColumn column, Directives.InlineColumn declared)
+        => string.Equals(DialectMapper.ToPascalCase(declared.Name), column.Name, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A type name that is safe to emit verbatim: dotted identifiers, an
+    /// optional <c>global::</c> prefix, then optionally <c>[]</c> and <c>?</c>.
+    /// </summary>
+    private static bool IsResultTypeName(string type)
+    {
+        string name = type.StartsWith("global::", StringComparison.Ordinal) ? type.Substring(8) : type;
+        if (name.EndsWith("?", StringComparison.Ordinal))
+            name = name.Substring(0, name.Length - 1);
+        if (name.EndsWith("[]", StringComparison.Ordinal))
+            name = name.Substring(0, name.Length - 2);
+        foreach (var segment in name.Split('.'))
+        {
+            if (!IdentifierGuard.IsValidIdentifier(segment))
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// The emitter keys reader calls on the System-qualified names
+    /// DialectMapper produces; a declared short name gets the same call.
+    /// </summary>
+    private static string NormalizeResultType(string type)
+    {
+        bool nullable = type.EndsWith("?", StringComparison.Ordinal);
+        string baseType = nullable ? type.Substring(0, type.Length - 1) : type;
+        if (baseType is "DateTime" or "DateTimeOffset" or "TimeSpan" or "Guid")
+            baseType = "System." + baseType;
+        return nullable ? baseType + "?" : baseType;
+    }
+
+    /// <summary>
+    /// SQL Server's row-returning form of INSERT/UPDATE/DELETE: a top-level
+    /// <c>OUTPUT inserted.x</c> / <c>OUTPUT deleted.x</c>. The parser records
+    /// RETURNING but not OUTPUT.
+    /// </summary>
+    private static bool HasOutputClause(System.Collections.Generic.List<Token> tokens)
+    {
+        int depth = 0;
+        for (int i = 0; i + 1 < tokens.Count; i++)
+        {
+            var t = tokens[i];
+            if (t.Type == TokenType.Symbol && t.Value == "(") depth++;
+            else if (t.Type == TokenType.Symbol && t.Value == ")") depth--;
+            else if (depth == 0
+                && string.Equals(t.Value, "OUTPUT", StringComparison.OrdinalIgnoreCase)
+                && IsOutputPseudoTable(tokens[i + 1].Value))
+                return true;
+        }
+        return false;
+    }
+
+    // The tokenizer reads "inserted.x" as one identifier; a quoted
+    // [inserted].[x] arrives as "inserted" followed by ".".
+    private static bool IsOutputPseudoTable(string value)
+        => string.Equals(value, "inserted", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(value, "deleted", StringComparison.OrdinalIgnoreCase)
+            || value.StartsWith("inserted.", StringComparison.OrdinalIgnoreCase)
+            || value.StartsWith("deleted.", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Mirrors QueryValidator.Part2's own precondition for running the index

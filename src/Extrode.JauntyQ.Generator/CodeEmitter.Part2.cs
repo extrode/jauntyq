@@ -69,7 +69,7 @@ public static partial class CodeEmitter
             return new EmittedParam(name, csharpType, isNullable, isEach: isEach);
         return new EmittedParam(name, csharpType, isNullable,
             column.MaxLength, column.Precision, column.Scale, isWriteTarget,
-            $"{tableName}.{column.Name}", isEach);
+            $"{tableName}.{column.Name}", isEach, column.DbType);
     }
 
     /// <summary>
@@ -112,11 +112,21 @@ public static partial class CodeEmitter
             if (!isText && !isBinary)
                 continue;
             string unit = isText ? "characters" : "bytes";
-            string condition = param.CSharpType is "string" or "byte[]"
-                ? $"{param.CSharpName}.Length > {max}"
-                : $"{param.CSharpName} != null && {param.CSharpName}.Length > {max}";
+            // Postgres, MySQL and SQLite measure varchar(n) in characters: a
+            // surrogate pair is one. Length bounds the code-point count from
+            // above, so the count only runs when Length is already over.
+            string measured = $"{param.CSharpName}.Length";
+            string condition = $"{param.CSharpName}.Length > {max}";
+            if (isText && !QueryValidator.MeasuresLengthInCodeUnits(schema?.Dialect))
+            {
+                string codePoints = $"global::System.Text.Encoding.UTF32.GetByteCount({param.CSharpName}) / 4";
+                condition += $" && {codePoints} > {max}";
+                measured = $"({codePoints})";
+            }
+            if (param.CSharpType is not ("string" or "byte[]"))
+                condition = $"{param.CSharpName} != null && {condition}";
             sb.AppendLine($"            if ({condition})");
-            sb.AppendLine($"                throw new {argExType}($\"Value ({{{param.CSharpName}.Length}} {unit}) exceeds {param.ColumnDisplay} max length ({max}).\", nameof({param.CSharpName}));");
+            sb.AppendLine($"                throw new {argExType}($\"Value ({{{measured}}} {unit}) exceeds {param.ColumnDisplay} max length ({max}).\", nameof({param.CSharpName}));");
             any = true;
         }
         if (any)
@@ -130,8 +140,16 @@ public static partial class CodeEmitter
     /// so the fixed Size can never truncate; comparison parameters size
     /// dynamically because a truncated key could match the wrong row.
     /// </summary>
-    private static void EmitParameterSizing(System.Text.StringBuilder sb, EmittedParam param, string varName) =>
-        EmitParameterSizing(sb, param.CSharpType, param.MaxLength, param.Precision, param.Scale, param.IsWriteTarget, varName, param.CSharpName);
+    // A fixed Size is only safe where the guard counted in the provider's own
+    // unit (UTF-16 code units, SQL Server) or the provider never truncates
+    // input values to Size (MySqlConnector); elsewhere a value the character
+    // guard passed can be longer in code units and would be truncated.
+    private static void EmitParameterSizing(System.Text.StringBuilder sb, EmittedParam param, string varName, string? dialect = null) =>
+        EmitParameterSizing(sb, param.CSharpType, param.MaxLength, param.Precision, param.Scale,
+            param.IsWriteTarget && (QueryValidator.MeasuresLengthInCodeUnits(dialect)
+                || string.Equals(dialect, "mysql", System.StringComparison.OrdinalIgnoreCase)
+                || param.CSharpType is not ("string" or "string?")),
+            varName, param.CSharpName);
 
     /// <summary>
     /// Same DbParameter.Size / Precision / Scale sizing, but for a value
@@ -179,9 +197,13 @@ public static partial class CodeEmitter
     internal static void EmitColumnNames(System.Text.StringBuilder sb, string methodName, ProjectionModel projection)
     {
         sb.Append($"        private static readonly string[] __{methodName}Columns = {{ ");
-        for (int i = 0; i < projection.Columns.Count; i++)
+        // Ordered by reader ordinal: an inline -- @result list keeps its own
+        // declared order but each column still reads its SELECT position.
+        var ordered = new System.Collections.Generic.List<ProjectionColumn>(projection.Columns);
+        ordered.Sort((a, b) => a.Ordinal.CompareTo(b.Ordinal));
+        for (int i = 0; i < ordered.Count; i++)
         {
-            var col = projection.Columns[i];
+            var col = ordered[i];
             string sourceName = string.IsNullOrEmpty(col.SourceName) ? col.Name : col.SourceName;
             if (i > 0) sb.Append(", ");
             // JNT2004 (C3): sourceName comes from a SQL alias/column and is

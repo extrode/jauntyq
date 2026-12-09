@@ -35,7 +35,9 @@ public class Round2AuditTests
   }
 }";
 
-    private static GeneratorDriverRunResult Run(params (string path, string sql)[] files)
+    private static GeneratorDriverRunResult Run(params (string path, string sql)[] files) => Run(false, files);
+
+    private static GeneratorDriverRunResult Run(bool autoCrud, params (string path, string sql)[] files)
     {
         var compilation = CSharpCompilation.Create("Round2TestAssembly",
             new[] { CSharpSyntaxTree.ParseText("") },
@@ -47,7 +49,7 @@ public class Round2AuditTests
 
         var driver = CSharpGeneratorDriver.Create(new JauntyQGenerator())
             .AddAdditionalTexts(ImmutableArray.CreateRange(texts))
-            .WithUpdatedAnalyzerConfigOptions(new TestAnalyzerConfigOptionsProvider(autoCrud: false));
+            .WithUpdatedAnalyzerConfigOptions(new TestAnalyzerConfigOptionsProvider(autoCrud));
 
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out _, out _);
         return driver.GetRunResult();
@@ -96,6 +98,44 @@ public class Round2AuditTests
         Assert.DoesNotContain(Diags(result), d => d.Id == "JNT2008");
         Assert.True(Emitted(result, "A.GetUsers.g.cs"));
         Assert.True(Emitted(result, "B.GetUsers.g.cs"));
+    }
+
+    [Theory]
+    [InlineData(false, "queries/Users/Core.sql", "Users.Core.g.cs")]
+    [InlineData(false, "queries/Users/core.sql", "Users.Core.g.cs")]
+    [InlineData(true, "queries/Users/Row.sql", "Users.Row.g.cs")]
+    public void QueryFileNamedLikeAggregateOutput_ReportsJNT2006_DoesNotCrashGenerator(bool autoCrud, string path, string hint)
+    {
+        var result = Run(autoCrud, (path, "select id from users;"));
+
+        Assert.DoesNotContain(Diags(result), d => d.Id == "CS8785");
+        Assert.Contains(Diags(result), d => d.Id == "JNT2006" && d.GetMessage().Contains(System.IO.Path.GetFileName(path)));
+        Assert.Equal(1, result.Results[0].GeneratedSources.Count(s => string.Equals(s.HintName, hint, System.StringComparison.OrdinalIgnoreCase)));
+    }
+
+    // ── JNT9005: duplicate migration file name ────────────────────────────
+
+    [Fact]
+    public void SameMigrationFileNameInTwoSubfolders_ReportsJNT9005NamingBothPaths()
+    {
+        var result = Run(
+            ("db/migrations/b/0001_x.sql", "alter table users drop column level;"),
+            ("db/migrations/a/0001_x.sql", "alter table users add c int;"));
+
+        var diag = Assert.Single(Diags(result), d => d.Id == "JNT9005");
+        Assert.Equal(DiagnosticSeverity.Error, diag.Severity);
+        Assert.Contains("db/migrations/a/0001_x.sql", diag.GetMessage());
+        Assert.Contains("db/migrations/b/0001_x.sql", diag.GetMessage());
+    }
+
+    [Fact]
+    public void DistinctMigrationFileNamesInSubfolders_ReportNoJNT9005()
+    {
+        var result = Run(
+            ("db/migrations/a/0001_x.sql", "alter table users add c int;"),
+            ("db/migrations/b/0002_y.sql", "alter table users add d int;"));
+
+        Assert.DoesNotContain(Diags(result), d => d.Id == "JNT9005");
     }
 
     // ── JNT2004: keyword filename ─────────────────────────────────────────

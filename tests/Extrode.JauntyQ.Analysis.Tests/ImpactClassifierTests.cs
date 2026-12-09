@@ -76,6 +76,32 @@ public class ImpactClassifierTests
     }
 
     [Fact]
+    public void SelectStar_IsRisky_WhenAColumnOfItsTableChangesType()
+    {
+        var baseline = Schema(Table("orders", Col("id"), Col("total", "int")));
+        var effective = Schema(Table("orders", Col("id"), Col("total", "bigint")));
+
+        var report = Run(Delta(baseline, effective), Input("Order.Get", Select("orders", "*")));
+
+        var entry = Assert.Single(report.Entries);
+        Assert.Equal(Classification.Risky, entry.Classification);
+        Assert.Single(entry.Reasons, r => r.SchemaObject == "orders.total" && r.ChangeKind == "type");
+    }
+
+    [Fact]
+    public void SelectStar_IsBreaking_WhenAColumnOfItsTableIsDropped()
+    {
+        var baseline = Schema(Table("orders", Col("id"), Col("total", "int")));
+        var effective = Schema(Table("orders", Col("id")));
+
+        var report = Run(Delta(baseline, effective), Input("Order.Get", Select("orders", "*")));
+
+        var entry = Assert.Single(report.Entries);
+        Assert.Equal(Classification.Breaking, entry.Classification);
+        Assert.Single(entry.Reasons, r => r.SchemaObject == "orders.total" && r.ChangeKind == "removed");
+    }
+
+    [Fact]
     public void Breaking_WhenReferencedTableRemoved()
     {
         var baseline = Schema(Table("users", Col("id")), Table("legacy", Col("id")));

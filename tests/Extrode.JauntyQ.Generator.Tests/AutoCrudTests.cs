@@ -189,7 +189,6 @@ public class AutoCrudTests
     [Theory]
     [InlineData("-- @result CategoryCard\n")]
     [InlineData("-- @result (int CategoryId, string CategoryName)\n")]
-    [InlineData("-- @result void\n")]
     public void FullRowQuery_WithAnyResultDirective_DoesNotUseTheCanonicalRowType(string directive)
     {
         var (result, _) = RunAutoCrud(autoCrud: false,
@@ -973,6 +972,18 @@ public class AutoCrudTests
         var diag = Assert.Single(result.Diagnostics, d => d.Id == "JNT7001");
         Assert.Contains("requires exactly one identity column on the target table 'customers'", diag.GetMessage());
         Assert.Null(TryGetSource(result, "Customers.Insert.g.cs"));
+    }
+
+    [Fact]
+    public void IdentityDirective_SqlServerInsertSelect_ReportsJNT7001()
+    {
+        var (result, _) = RunAutoCrud(autoCrud: false,
+            ("db/Products/Copy.sql",
+             "-- @identity\ninsert into products (product_name) select product_name from products where product_id = @product_id"));
+
+        var diag = Assert.Single(result.Diagnostics, d => d.Id == "JNT7001");
+        Assert.Contains("INSERT ... VALUES", diag.GetMessage());
+        Assert.Null(TryGetSource(result, "Products.Copy.g.cs"));
     }
 
     [Fact]

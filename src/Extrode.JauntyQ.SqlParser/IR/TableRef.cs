@@ -37,4 +37,11 @@ public class TableRef
     /// filtered in its own ON clause.
     /// </summary>
     public List<PredicateAtom> OnAtoms { get; } = new();
+
+    /// <summary>
+    /// The columns this join named in <c>USING (...)</c>. Each is merged with
+    /// the same-named column of the preceding table into one output column,
+    /// so an unqualified reference to it is not ambiguous.
+    /// </summary>
+    public List<string> UsingColumns { get; } = new();
 }

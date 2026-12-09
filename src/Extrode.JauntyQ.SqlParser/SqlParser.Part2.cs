@@ -48,6 +48,16 @@ public static partial class SqlParser
         string.Equals(token.Value, "NATURAL", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// True when the token at <paramref name="pos"/> is a bare alias after a
+    /// FROM or JOIN table: an Identifier that is neither NATURAL nor the start
+    /// of a trailing clause (FOR, FETCH, OPTION, WINDOW), which also arrive as
+    /// Identifiers.
+    /// </summary>
+    private static bool IsBareAlias(List<Token> tokens, int pos) =>
+        pos < tokens.Count && tokens[pos].Type == TokenType.Identifier &&
+        !IsNaturalKeyword(tokens[pos]) && !IsTrailingClause(tokens, pos);
+
+    /// <summary>
     /// Records an unmodeled relation construct and consumes its keyword,
     /// deliberately without adding a TableRef: inventing one is the bug.
     /// </summary>
@@ -75,7 +85,7 @@ public static partial class SqlParser
             pos++;
 
             // Check for alias
-            if (pos < tokens.Count && tokens[pos].Type == TokenType.Identifier && !IsNaturalKeyword(tokens[pos]))
+            if (IsBareAlias(tokens, pos))
             {
                 alias = tokens[pos].Value;
                 pos++;
@@ -171,8 +181,7 @@ public static partial class SqlParser
             // and left the "(customer_id)" column list to be silently
             // skipped token-by-token by ParseStatement's main loop with no
             // join key ever recorded.
-            if (pos < tokens.Count && tokens[pos].Type == TokenType.Identifier &&
-                !IsNaturalKeyword(tokens[pos]) &&
+            if (IsBareAlias(tokens, pos) &&
                 !string.Equals(tokens[pos].Value, "USING", StringComparison.OrdinalIgnoreCase))
             {
                 alias = tokens[pos].Value;
@@ -235,6 +244,7 @@ public static partial class SqlParser
             if (tokens[pos].Type == TokenType.Identifier)
             {
                 string col = StripQualifier(tokens[pos].Value);
+                right.UsingColumns.Add(col);
                 model.Joins.Add(new JoinRef
                 {
                     LeftTable = leftKey,
@@ -256,7 +266,8 @@ public static partial class SqlParser
     /// runs to the end, where <see cref="SplitIntoAtoms"/> stops at the End
     /// sentinel. <c>left(...)</c> and <c>right(...)</c> are the string
     /// functions, not joins. An upsert's <c>ON CONFLICT</c> or <c>ON DUPLICATE
-    /// KEY</c> also ends it.
+    /// KEY</c> also ends it, as does a trailing clause (see
+    /// <see cref="IsTrailingClause"/>).
     /// </summary>
     private static int FindOnClauseEnd(List<Token> tokens, int pos)
     {
@@ -280,6 +291,8 @@ public static partial class SqlParser
             if (t.Type == TokenType.Keyword && OnClauseTerminators.Contains(t.Value) && !IsFunctionCall(tokens, i))
                 return i;
             if (IsNaturalKeyword(t))
+                return i;
+            if (IsTrailingClause(tokens, i))
                 return i;
             if (IsUpsertOn(tokens, i))
                 return i;
@@ -417,6 +430,36 @@ public static partial class SqlParser
         "OUTER" or "CROSS" or "FULL" or
         "GROUP" or "ORDER" or "LIMIT" or
         "HAVING" or "UNION" or "RETURNING";
+
+    /// <summary>
+    /// Whether the FROM keyword at <paramref name="pos"/> opens a FROM clause.
+    /// Two FROMs do not: the one in <c>IS [NOT] DISTINCT FROM</c>, and one
+    /// inside a function's argument parens such as <c>EXTRACT(YEAR FROM x)</c>
+    /// or <c>TRIM(LEADING '0' FROM x)</c>. A FROM inside parens is a clause
+    /// only when the innermost open paren holds a SELECT. Read as clauses,
+    /// both added the operand after them as a table (JNT2001).
+    /// </summary>
+    private static bool StartsFromClause(List<Token> tokens, int pos)
+    {
+        if (pos > 0 && tokens[pos - 1].Type == TokenType.Keyword && tokens[pos - 1].Value == "DISTINCT")
+            return false;
+
+        int depth = 0;
+        for (int i = pos - 1; i >= 0; i--)
+        {
+            if (tokens[i].Type != TokenType.Symbol)
+                continue;
+            if (tokens[i].Value == ")")
+                depth++;
+            else if (tokens[i].Value == "(")
+            {
+                if (depth == 0)
+                    return tokens[i + 1].Type == TokenType.Keyword && tokens[i + 1].Value == "SELECT";
+                depth--;
+            }
+        }
+        return true;
+    }
 
     private static readonly HashSet<string> ComparisonOperators = new()
     {

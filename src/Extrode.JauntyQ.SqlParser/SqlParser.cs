@@ -92,7 +92,7 @@ public static partial class SqlParser
                     case "SELECT":
                         pos = ParseSelect(tokens, pos + 1, model);
                         break;
-                    case "FROM":
+                    case "FROM" when StartsFromClause(tokens, pos):
                         pos = ParseFrom(tokens, pos + 1, model);
                         break;
                     case "JOIN":
@@ -130,6 +130,11 @@ public static partial class SqlParser
                         break;
                 }
             }
+            else if (IsTrailingClause(tokens, pos) &&
+                     string.Equals(token.Value, "WINDOW", StringComparison.OrdinalIgnoreCase))
+            {
+                pos = SkipWindowClause(tokens, pos + 1);
+            }
             else
             {
                 pos++;
@@ -162,7 +167,7 @@ public static partial class SqlParser
         {
             var token = tokens[pos];
 
-            if (IsOrderByTerminator(token))
+            if (IsOrderByTerminator(tokens, pos))
                 break;
 
             // commas between items and per-item direction keywords carry no column
@@ -222,10 +227,18 @@ public static partial class SqlParser
         return pos;
     }
 
-    /// <summary>A token that ends the ORDER BY item list (a following clause or End).</summary>
-    private static bool IsOrderByTerminator(Token token) =>
-        token.Type == TokenType.End ||
-        (token.Type == TokenType.Keyword && (IsClauseKeyword(token.Value) || token.Value == "OFFSET"));
+    /// <summary>
+    /// A token that ends the ORDER BY item list: a following clause, OFFSET, a
+    /// trailing clause (see <see cref="IsTrailingClause"/>), a `;`, or End.
+    /// </summary>
+    private static bool IsOrderByTerminator(List<Token> tokens, int pos)
+    {
+        var token = tokens[pos];
+        return token.Type == TokenType.End ||
+            (token.Type == TokenType.Keyword && (IsClauseKeyword(token.Value) || token.Value == "OFFSET")) ||
+            (token.Type == TokenType.Symbol && token.Value == ";") ||
+            IsTrailingClause(tokens, pos);
+    }
 
     /// <summary>
     /// True when the identifier at <paramref name="pos"/> is a complete ORDER BY
@@ -246,7 +259,7 @@ public static partial class SqlParser
             return true;
         if (IsNullsOrdering(tokens, pos + 1))
             return true;
-        return IsOrderByTerminator(next);
+        return IsOrderByTerminator(tokens, pos + 1);
     }
 
     /// <summary>True at the NULLS of an ORDER BY item's NULLS FIRST / NULLS LAST modifier.</summary>
@@ -255,6 +268,29 @@ public static partial class SqlParser
         string.Equals(tokens[pos].Value, "NULLS", StringComparison.OrdinalIgnoreCase) &&
         (string.Equals(tokens[pos + 1].Value, "FIRST", StringComparison.OrdinalIgnoreCase) ||
          string.Equals(tokens[pos + 1].Value, "LAST", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Consumes a WINDOW clause's definitions (<c>w AS (...) [, ...]</c>) to the
+    /// next top-level keyword other than AS, so the ORDER BY inside a window
+    /// definition is not taken as the statement's own.
+    /// </summary>
+    private static int SkipWindowClause(List<Token> tokens, int pos)
+    {
+        int depth = 0;
+        while (pos < tokens.Count && tokens[pos].Type != TokenType.End)
+        {
+            var t = tokens[pos];
+            if (t.Type == TokenType.Symbol && t.Value == "(")
+                depth++;
+            else if (t.Type == TokenType.Symbol && t.Value == ")")
+                depth--;
+            else if (depth == 0 && t.Type == TokenType.Keyword && t.Value != "AS")
+                break;
+
+            pos++;
+        }
+        return pos;
+    }
 
     /// <summary>Consumes an expression ORDER BY item to the next top-level comma or terminator.</summary>
     private static int SkipOrderByExpression(List<Token> tokens, int pos)
@@ -269,7 +305,7 @@ public static partial class SqlParser
                 depth--;
             else if (depth == 0 && t.Type == TokenType.Symbol && t.Value == ",")
                 break;
-            else if (depth == 0 && (IsOrderByTerminator(t) || IsNullsOrdering(tokens, pos)))
+            else if (depth == 0 && (IsOrderByTerminator(tokens, pos) || IsNullsOrdering(tokens, pos)))
                 break;
 
             pos++;
@@ -511,6 +547,9 @@ public static partial class SqlParser
             if (token.Type == TokenType.Keyword && IsClauseKeyword(token.Value))
                 break;
 
+            if (IsStatementTerminator(token))
+                break;
+
             // SELECT ... INTO <target>. Refused rather than skipped, and not
             // added to IsClauseKeyword, because the two would say different
             // things: a clause keyword ends the select list silently, which is
@@ -646,7 +685,15 @@ public static partial class SqlParser
     private static bool EndsAnAliasedItem(Token token) =>
         (token.Type == TokenType.Symbol && token.Value == ",") ||
         (token.Type == TokenType.Keyword && EndsASelectListItem(token.Value)) ||
-        token.Type == TokenType.End;
+        token.Type == TokenType.End ||
+        IsStatementTerminator(token);
+
+    /// <summary>
+    /// A top-level ';' ends the projection list the way End does, so a
+    /// trailing ';' is never read as part of the last item (JNT3004).
+    /// </summary>
+    private static bool IsStatementTerminator(Token token) =>
+        token.Type == TokenType.Symbol && token.Value == ";";
 
     private static bool EndsASelectListItem(string keyword) =>
         IsClauseKeyword(keyword) || string.Equals(keyword, "INTO", StringComparison.OrdinalIgnoreCase);
@@ -700,11 +747,9 @@ public static partial class SqlParser
             return true; // lone identifier at end of list
 
         var next = tokens[pos + 1];
-        if (next.Type == TokenType.End)
+        if (EndsAnAliasedItem(next))
             return true;
-        if (next.Type == TokenType.Symbol && next.Value == ",")
-            return true;
-        if (next.Type == TokenType.Keyword && (next.Value == "AS" || EndsASelectListItem(next.Value)))
+        if (next.Type == TokenType.Keyword && next.Value == "AS")
             return true;
         // implicit alias: identifier followed by a non-clause identifier
         if (next.Type == TokenType.Identifier && !IsClauseKeyword(next.Value))
@@ -726,7 +771,10 @@ public static partial class SqlParser
                 depth--;
             else if (depth == 0 && t.Type == TokenType.Symbol && t.Value == ",")
                 break;
-            else if (depth == 0 && t.Type == TokenType.Keyword && EndsASelectListItem(t.Value))
+            else if (depth == 0 && IsStatementTerminator(t))
+                break;
+            else if (depth == 0 && t.Type == TokenType.Keyword && EndsASelectListItem(t.Value) &&
+                     (t.Value != "FROM" || StartsFromClause(tokens, pos)))
                 break;
 
             run.Add(t);
@@ -831,7 +879,7 @@ public static partial class SqlParser
     ///   count(...)                -> bigint  NOT NULL
     ///   EXISTS(...)               -> boolean NOT NULL
     ///   top-level IS [NOT] NULL   -> boolean NOT NULL
-    ///   top-level comparison op   -> boolean NOT NULL
+    ///   top-level comparison op   -> boolean (NOT NULL only when every operand is count(...) or a literal)
     /// No match leaves InferredDbType empty; the generator then requires -- @type.
     /// </summary>
     private static void InferExpressionType(List<Token> run, int count, ColumnRef col)
@@ -866,8 +914,11 @@ public static partial class SqlParser
         // END") is not mistaken for the enclosing expression's own top-level
         // operator — a CASE's result type is its THEN/ELSE branch type, not
         // boolean, and can't be inferred from shape at all.
+        // A top-level IS only claims NOT NULL when no top-level comparison sits
+        // beside it: "y IS NULL AND x > 1" is NULL when x is NULL.
         int depth = 0;
         int caseDepth = 0;
+        bool sawIs = false;
         for (int i = lo; i < hi; i++)
         {
             var t = run[i];
@@ -894,19 +945,28 @@ public static partial class SqlParser
 
                 if (t.Type == TokenType.Keyword && t.Value == "IS")
                 {
-                    col.InferredDbType = "boolean";
-                    col.InferredNotNull = true;
-                    // Stryker disable once Statement : falling through instead reaches only a later top-level IS/comparison (writes these same two values) or the count/EXISTS/SUM checks below, and none of those can claim a run with a top-level IS: count needs every token outside its call/OVER parens to be the head or OVER, EXISTS writes these same two values, and SUM needs exactly sum ( ident )
-                    return;
+                    sawIs = true;
+                    continue;
                 }
                 if (t.Type == TokenType.Symbol && ComparisonOperators.Contains(t.Value))
                 {
+                    // A comparison is NULL when either operand is NULL, so it is
+                    // NOT NULL only when every operand is a count(...) call or a
+                    // literal (e.g. "count(*) > 0").
                     col.InferredDbType = "boolean";
-                    col.InferredNotNull = true;
-                    // Stryker disable once Statement : same fall-through argument as the IS arm above; a top-level comparison symbol is neither a count head, OVER, EXISTS, nor part of sum ( ident ), whose only symbols are its own parens
+                    col.InferredNotNull = ComparisonOperandsNeverNull(run, lo, hi);
+                    // Stryker disable once Statement : falling through reaches only a later top-level comparison (writes these same two values), the IS check below, or the count/EXISTS/SUM checks, none of which can claim a run with a top-level comparison symbol: it is neither a count head, OVER, EXISTS, nor part of sum ( ident ), whose only symbols are its own parens
                     return;
                 }
             }
+        }
+
+        if (sawIs)
+        {
+            col.InferredDbType = "boolean";
+            col.InferredNotNull = true;
+            // Stryker disable once Statement : falling through instead reaches only the count/EXISTS/SUM checks below, and none of those can claim a run with a top-level IS: count needs every token outside its call/OVER parens to be the head or OVER, EXISTS writes these same two values, and SUM needs exactly sum ( ident )
+            return;
         }
 
         // count(...) as the *entire* (unwrapped) expression body -> bigint NOT
@@ -933,13 +993,8 @@ public static partial class SqlParser
         // COUNT there) would be wrong for them. MySQL returns BIGINT UNSIGNED,
         // whose top of range does not fit long at all. They stay unresolved and
         // still require -- @type until there is a per-dialect width table.
-        // The shortest count call that can consume the run is "count ( )", so
-        // the span guard is 3, not the 2 the two indexed tokens alone need.
         int span = hi - lo;
-        if (span >= 3 &&
-            IsCountHead(run[lo]) &&
-            run[lo + 1].Type == TokenType.Symbol && run[lo + 1].Value == "(" &&
-            ConsumesRun(run, FindMatchingClose(run, lo + 1, hi), hi))
+        if (IsCountCall(run, lo, hi))
         {
             col.InferredDbType = "bigint";
             col.InferredNotNull = true;
@@ -1053,6 +1108,49 @@ public static partial class SqlParser
     private static bool IsOverKeyword(Token t) =>
         (t.Type == TokenType.Keyword || t.Type == TokenType.Identifier) &&
         string.Equals(t.Value, "OVER", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// True when <c>count(...)</c> (optionally with an OVER clause) is the whole
+    /// of [lo, hi). The shortest such call is "count ( )", so the span guard is 3.
+    /// </summary>
+    private static bool IsCountCall(List<Token> run, int lo, int hi) =>
+        hi - lo >= 3 &&
+        IsCountHead(run[lo]) &&
+        run[lo + 1].Type == TokenType.Symbol && run[lo + 1].Value == "(" &&
+        ConsumesRun(run, FindMatchingClose(run, lo + 1, hi), hi);
+
+    /// <summary>
+    /// True when every operand of the top-level comparison(s) in [lo, hi) is a
+    /// count(...) call or a single string/numeric literal, none of which is NULL.
+    /// </summary>
+    private static bool ComparisonOperandsNeverNull(List<Token> run, int lo, int hi)
+    {
+        int depth = 0;
+        int caseDepth = 0;
+        int start = lo;
+        for (int i = lo; i <= hi; i++)
+        {
+            if (i < hi)
+            {
+                var t = run[i];
+                if (t.Type == TokenType.Symbol && t.Value == "(") depth++;
+                else if (t.Type == TokenType.Symbol && t.Value == ")") depth--;
+                else if (t.Type == TokenType.Keyword && t.Value == "CASE") caseDepth++;
+                else if (t.Type == TokenType.Keyword && t.Value == "END") caseDepth--;
+
+                if (depth != 0 || caseDepth != 0 ||
+                    t.Type != TokenType.Symbol || !ComparisonOperators.Contains(t.Value))
+                    continue;
+            }
+
+            bool literal = i - start == 1 &&
+                (run[start].Type == TokenType.Number || run[start].Type == TokenType.Literal);
+            if (!literal && !IsCountCall(run, start, i))
+                return false;
+            start = i + 1;
+        }
+        return true;
+    }
 
     private static bool IsCountHead(Token t) =>
         (t.Type == TokenType.Keyword && t.Value == "COUNT") ||

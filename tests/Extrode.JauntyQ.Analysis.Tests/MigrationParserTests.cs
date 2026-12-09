@@ -10,6 +10,33 @@ namespace Extrode.JauntyQ.Analysis.Tests;
 [Trait("Category", "AuditRegression")]
 public class MigrationParserTests
 {
+    [Theory]
+    [InlineData("count")]
+    [InlineData("sum")]
+    [InlineData("avg")]
+    [InlineData("min")]
+    [InlineData("max")]
+    public void CreateTable_ColumnNamedLikeAnAggregate_IsKept(string name)
+    {
+        var stmt = Assert.Single(MigrationParser.Parse($"create table page_stats (id int primary key, {name} int not null)"));
+
+        Assert.Equal(new[] { "id", name }, stmt.Columns.Select(c => c.Name).ToArray());
+        Assert.Equal("int", stmt.Columns[1].DbType);
+        Assert.False(stmt.Columns[1].IsNullable);
+    }
+
+    [Theory]
+    [InlineData("alter table orders add column shipped_at timestamptz","timestamp with time zone", "System.DateTime?")]
+    [InlineData("alter table orders add column shipped_at timestamptz(3) not null", "timestamp with time zone", "System.DateTime")]
+    [InlineData("alter table orders add column shipped_at timetz", "time with time zone", "System.DateTimeOffset?")]
+    public void PostgresTimeZoneAbbreviation_ParsesAsTheLivePullSpelling(string sql, string dbType, string csharpType)
+    {
+        var col = Assert.Single(Assert.Single(MigrationParser.Parse(sql)).Columns);
+
+        Assert.Equal(dbType, col.DbType);
+        Assert.Equal(csharpType, DialectMapper.MapDbTypeToCSharp(col.DbType, col.IsNullable));
+    }
+
     [Fact]
     public void CreateTable_ColumnsFacetsFlags()
     {
@@ -541,8 +568,6 @@ exec sp_rename 'products.old_name', 'new_name', 'COLUMN';
     [Theory]
     [InlineData("create index ix_products_name on products (product_name)")]
     [InlineData("create unique index ix_products_sku on products (sku)")]
-    [InlineData("drop index ix_products_name")]
-    [InlineData("drop index ix_products_name on products")]
     [InlineData("set foreign_key_checks = 0")]
     [InlineData("use jauntyqdb")]
     [InlineData("begin transaction")]
@@ -1147,6 +1172,68 @@ alter table products add supplier_note nvarchar(50) null;
         // unrelated index is untouched
         var untouched = Assert.Single(indexes, ix => ix.Name == "ix_name");
         Assert.Equal(new[] { "product_name" }, untouched.Columns);
+    }
+
+    [Theory]
+    [InlineData("alter table products add column age int not null after product_id", new[] { "product_id", "age", "product_name", "unit_price" })]
+    [InlineData("alter table products add column age int first", new[] { "age", "product_id", "product_name", "unit_price" })]
+    [InlineData("alter table products add column age int", new[] { "product_id", "product_name", "unit_price", "age" })]
+    public void AddColumn_MySql_HonoursAfterAndFirst(string sql, string[] expected)
+    {
+        var snapshot = BaseSchema();
+        snapshot.Dialect = "mysql";
+
+        var (schema, errors) = Apply(snapshot, sql);
+
+        Assert.Empty(errors);
+        Assert.Equal(expected, schema.Tables["products"].Columns.Values.Select(c => c.Name).ToArray());
+        Assert.Equal("int", schema.Tables["products"].Columns["age"].DbType);
+    }
+
+    [Theory]
+    [InlineData("drop table products, old_b")]
+    [InlineData("drop table if exists products, old_b, missing")]
+    public void DropTable_DropsEveryListedTable(string sql)
+    {
+        var snapshot = BaseSchema();
+        snapshot.Tables["old_b"] = new TableSchema { Name = "old_b", Columns = new Dictionary<string, ColumnSchema> { ["id"] = new() { Name = "id", DbType = "int" } } };
+
+        var (schema, errors) = Apply(snapshot, sql);
+
+        Assert.Empty(errors);
+        Assert.Empty(schema.Tables);
+    }
+
+    [Fact]
+    public void DropColumn_Postgres_RemovesWholeCompositeIndex()
+    {
+        var snapshot = BaseSchema();
+        snapshot.Dialect = "postgres";
+        snapshot.Tables["products"].Indexes.Add(new IndexSchema { Name = "ix_name_price", Columns = new List<string> { "product_name", "unit_price" }, IsUnique = true });
+
+        var (schema, errors) = Apply(snapshot, "alter table products drop column unit_price");
+
+        Assert.Empty(errors);
+        Assert.Empty(schema.Tables["products"].Indexes);
+    }
+
+    [Theory]
+    [InlineData("postgres", "drop index ux_name")]
+    [InlineData("postgres", "drop index if exists public.ux_name")]
+    [InlineData("mysql", "drop index ux_name on products")]
+    [InlineData("sqlserver", "drop index products.ux_name")]
+    public void DropIndex_RemovesTheIndexFromTheEffectiveSchema(string dialect, string sql)
+    {
+        var snapshot = BaseSchema();
+        snapshot.Dialect = dialect;
+        snapshot.Tables["products"].Indexes.Add(new IndexSchema { Name = "ux_name", Columns = new List<string> { "product_name" }, IsUnique = true });
+        snapshot.Tables["products"].Indexes.Add(new IndexSchema { Name = "ix_price", Columns = new List<string> { "unit_price" } });
+
+        var (schema, errors) = Apply(snapshot, sql);
+
+        Assert.Empty(errors);
+        var remaining = Assert.Single(schema.Tables["products"].Indexes);
+        Assert.Equal("ix_price", remaining.Name);
     }
 
     [Fact]

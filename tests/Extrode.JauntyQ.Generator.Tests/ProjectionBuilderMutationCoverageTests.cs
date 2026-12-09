@@ -60,6 +60,17 @@ public class ProjectionBuilderMutationCoverageTests
         Assert.False(column.IsExpression);
     }
 
+    [Theory]
+    [InlineData("update t o set name = @n where o.id = @id returning o.id, o.name")]
+    [InlineData("delete from t o where o.id = @id returning o.id, o.name")]
+    public void ReturningQualifiedWithTheTargetAlias_ResolvesToTheTargetColumns(string sql)
+    {
+        var query = SqlParser.SqlParser.Parse(SqlTokenizer.Tokenize(sql), "Q");
+        var columns = ProjectionBuilder.Build(query, query.Returning, Schema()).Columns;
+
+        Assert.Equal(new[] { "int", "string" }, columns.Select(c => c.Type));
+    }
+
     [Fact]
     public void SourceName_IsTheOutputAliasWhenThereIsOne()
     {

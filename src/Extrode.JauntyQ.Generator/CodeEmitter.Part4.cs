@@ -58,6 +58,11 @@ public static partial class CodeEmitter
         // class's own PascalCase name) must not silently fall through to
         // default here. ToLowerInvariant matches OrdinalIgnoreCase semantics
         // for these ASCII-only case labels.
+        // The identity column never appears in the user's SQL, so a name that
+        // cannot be written bare (mixed case on Postgres, a space, a reserved
+        // word) is quoted here by the same rule AutoCrud applies to its own.
+        bool bare = Extrode.JauntyQ.Analysis.AutoCrud.IsBareIdentifier(
+            identityColumn, dialect, Extrode.JauntyQ.Analysis.SqlIdentifierPosition.Column);
         switch (dialect.ToLowerInvariant())
         {
             case "sqlserver":
@@ -65,11 +70,15 @@ public static partial class CodeEmitter
                     int idx = FindValuesKeyword(trimmed);
                     if (idx < 0)
                         return trimmed; // generator validated the shape; defensive only
-                    return trimmed.Substring(0, idx) + $"OUTPUT INSERTED.{identityColumn}\n" + trimmed.Substring(idx);
+                    string col = bare ? identityColumn : "[" + identityColumn.Replace("]", "]]") + "]";
+                    return trimmed.Substring(0, idx) + $"OUTPUT INSERTED.{col}\n" + trimmed.Substring(idx);
                 }
             case "postgres":
             case "sqlite":
-                return trimmed + $"\nRETURNING {identityColumn}";
+                {
+                    string col = bare ? identityColumn : "\"" + identityColumn.Replace("\"", "\"\"") + "\"";
+                    return trimmed + $"\nRETURNING {col}";
+                }
             case "mysql":
                 return trimmed + ";\nSELECT last_insert_id()";
             default:
@@ -79,7 +88,7 @@ public static partial class CodeEmitter
         }
     }
 
-    private static int FindValuesKeyword(string sql)
+    internal static int FindValuesKeyword(string sql)
     {
         // Quoted regions and comments are skipped: a column literally named
         // [values] or "values" in the INSERT column list must not match the
@@ -231,10 +240,19 @@ public static partial class CodeEmitter
     /// <summary>
     /// Maps an emitted C# parameter type to System.Data.DbType so providers skip
     /// runtime type inference. Returns null when no static mapping exists.
+    ///
+    /// On SQL Server, DbType.DateTime is the legacy datetime type (1/300 s), so
+    /// a DateTime bound to anything but a datetime/smalldatetime column is sent
+    /// as DateTime2, matching CSharpToSqlTypeMapper's datetime2; a legacy
+    /// column keeps DateTime so an equality against it is not widened.
     /// </summary>
-    private static string? MapCSharpTypeToAdoDbType(string csharpType)
+    private static string? MapCSharpTypeToAdoDbType(string csharpType, string? dialect = null, string? columnDbType = null)
     {
         string baseType = csharpType.EndsWith("?") ? csharpType.Substring(0, csharpType.Length - 1) : csharpType;
+        if (baseType == "System.DateTime"
+            && string.Equals(dialect, "sqlserver", StringComparison.OrdinalIgnoreCase)
+            && columnDbType?.Trim().ToLowerInvariant() is not ("datetime" or "smalldatetime"))
+            return "DateTime2";
         return baseType switch
         {
             "int" => "Int32",
@@ -256,6 +274,22 @@ public static partial class CodeEmitter
             "byte[]" => "Binary",
             _ => null
         };
+    }
+
+    /// <summary>
+    /// NpgsqlDbType member for a json/jsonb column, null otherwise. Both map to
+    /// string, but text-to-json(b) is an explicit-only cast: a parameter typed
+    /// text fails with 42804, and binary COPY of untyped text is rejected by
+    /// jsonb_recv. Shared by parameter binding and the bulk COPY path.
+    /// </summary>
+    private static string? PostgresJsonNpgsqlDbType(string? columnDbType)
+    {
+        string? t = columnDbType?.Trim();
+        if (string.Equals(t, "jsonb", StringComparison.OrdinalIgnoreCase))
+            return "Jsonb";
+        if (string.Equals(t, "json", StringComparison.OrdinalIgnoreCase))
+            return "Json";
+        return null;
     }
 
     internal static bool IsBoundColumnNullable(ParameterRef param, QueryModel query, DatabaseSchema? schema)

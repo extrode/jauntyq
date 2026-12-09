@@ -351,10 +351,10 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(Code));
             if (Name is null)
                 throw new ArgumentNullException(nameof(Name));
-            if (Code.Length > 5)
-                throw new ArgumentException($"Value ({Code.Length} characters) exceeds customers.code max length (5).", nameof(Code));
-            if (Name.Length > 100)
-                throw new ArgumentException($"Value ({Name.Length} characters) exceeds customers.name max length (100).", nameof(Name));
+            if (Code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4)} characters) exceeds customers.code max length (5).", nameof(Code));
+            if (Name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4)} characters) exceeds customers.name max length (100).", nameof(Name));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) this._conn.Open();
@@ -423,10 +423,10 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(Code));
             if (Name is null)
                 throw new ArgumentNullException(nameof(Name));
-            if (Code.Length > 5)
-                throw new ArgumentException($"Value ({Code.Length} characters) exceeds customers.code max length (5).", nameof(Code));
-            if (Name.Length > 100)
-                throw new ArgumentException($"Value ({Name.Length} characters) exceeds customers.name max length (100).", nameof(Name));
+            if (Code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4)} characters) exceeds customers.code max length (5).", nameof(Code));
+            if (Name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4)} characters) exceeds customers.name max length (100).", nameof(Name));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) conn.Open();
@@ -495,10 +495,10 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(Code));
             if (Name is null)
                 throw new ArgumentNullException(nameof(Name));
-            if (Code.Length > 5)
-                throw new ArgumentException($"Value ({Code.Length} characters) exceeds customers.code max length (5).", nameof(Code));
-            if (Name.Length > 100)
-                throw new ArgumentException($"Value ({Name.Length} characters) exceeds customers.name max length (100).", nameof(Name));
+            if (Code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4)} characters) exceeds customers.code max length (5).", nameof(Code));
+            if (Name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4)} characters) exceeds customers.name max length (100).", nameof(Name));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) await this._conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -567,10 +567,10 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(Code));
             if (Name is null)
                 throw new ArgumentNullException(nameof(Name));
-            if (Code.Length > 5)
-                throw new ArgumentException($"Value ({Code.Length} characters) exceeds customers.code max length (5).", nameof(Code));
-            if (Name.Length > 100)
-                throw new ArgumentException($"Value ({Name.Length} characters) exceeds customers.name max length (100).", nameof(Name));
+            if (Code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4)} characters) exceeds customers.code max length (5).", nameof(Code));
+            if (Name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4)} characters) exceeds customers.name max length (100).", nameof(Name));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -657,10 +657,10 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(Code));
             if (Name is null)
                 throw new ArgumentNullException(nameof(Name));
-            if (Code.Length > 5)
-                throw new ArgumentException($"Value ({Code.Length} characters) exceeds customers.code max length (5).", nameof(Code));
-            if (Name.Length > 100)
-                throw new ArgumentException($"Value ({Name.Length} characters) exceeds customers.name max length (100).", nameof(Name));
+            if (Code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4)} characters) exceeds customers.code max length (5).", nameof(Code));
+            if (Name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4)} characters) exceeds customers.name max length (100).", nameof(Name));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) this._conn.Open();
@@ -730,10 +730,10 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(Code));
             if (Name is null)
                 throw new ArgumentNullException(nameof(Name));
-            if (Code.Length > 5)
-                throw new ArgumentException($"Value ({Code.Length} characters) exceeds customers.code max length (5).", nameof(Code));
-            if (Name.Length > 100)
-                throw new ArgumentException($"Value ({Name.Length} characters) exceeds customers.name max length (100).", nameof(Name));
+            if (Code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4)} characters) exceeds customers.code max length (5).", nameof(Code));
+            if (Name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4)} characters) exceeds customers.name max length (100).", nameof(Name));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) conn.Open();
@@ -803,10 +803,10 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(Code));
             if (Name is null)
                 throw new ArgumentNullException(nameof(Name));
-            if (Code.Length > 5)
-                throw new ArgumentException($"Value ({Code.Length} characters) exceeds customers.code max length (5).", nameof(Code));
-            if (Name.Length > 100)
-                throw new ArgumentException($"Value ({Name.Length} characters) exceeds customers.name max length (100).", nameof(Name));
+            if (Code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4)} characters) exceeds customers.code max length (5).", nameof(Code));
+            if (Name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4)} characters) exceeds customers.name max length (100).", nameof(Name));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) await this._conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -876,10 +876,10 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(Code));
             if (Name is null)
                 throw new ArgumentNullException(nameof(Name));
-            if (Code.Length > 5)
-                throw new ArgumentException($"Value ({Code.Length} characters) exceeds customers.code max length (5).", nameof(Code));
-            if (Name.Length > 100)
-                throw new ArgumentException($"Value ({Name.Length} characters) exceeds customers.name max length (100).", nameof(Name));
+            if (Code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Code) / 4)} characters) exceeds customers.code max length (5).", nameof(Code));
+            if (Name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4)} characters) exceeds customers.name max length (100).", nameof(Name));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -3100,12 +3100,12 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(code));
             if (name is null)
                 throw new ArgumentNullException(nameof(name));
-            if (code.Length > 5)
-                throw new ArgumentException($"Value ({code.Length} characters) exceeds customers.code max length (5).", nameof(code));
-            if (name.Length > 100)
-                throw new ArgumentException($"Value ({name.Length} characters) exceeds customers.name max length (100).", nameof(name));
-            if (email != null && email.Length > 200)
-                throw new ArgumentException($"Value ({email.Length} characters) exceeds customers.email max length (200).", nameof(email));
+            if (code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(code) / 4)} characters) exceeds customers.code max length (5).", nameof(code));
+            if (name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(name) / 4)} characters) exceeds customers.name max length (100).", nameof(name));
+            if (email != null && email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(email) / 4)} characters) exceeds customers.email max length (200).", nameof(email));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) this._conn.Open();
@@ -3223,12 +3223,12 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(code));
             if (name is null)
                 throw new ArgumentNullException(nameof(name));
-            if (code.Length > 5)
-                throw new ArgumentException($"Value ({code.Length} characters) exceeds customers.code max length (5).", nameof(code));
-            if (name.Length > 100)
-                throw new ArgumentException($"Value ({name.Length} characters) exceeds customers.name max length (100).", nameof(name));
-            if (email != null && email.Length > 200)
-                throw new ArgumentException($"Value ({email.Length} characters) exceeds customers.email max length (200).", nameof(email));
+            if (code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(code) / 4)} characters) exceeds customers.code max length (5).", nameof(code));
+            if (name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(name) / 4)} characters) exceeds customers.name max length (100).", nameof(name));
+            if (email != null && email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(email) / 4)} characters) exceeds customers.email max length (200).", nameof(email));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) conn.Open();
@@ -3346,12 +3346,12 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(code));
             if (name is null)
                 throw new ArgumentNullException(nameof(name));
-            if (code.Length > 5)
-                throw new ArgumentException($"Value ({code.Length} characters) exceeds customers.code max length (5).", nameof(code));
-            if (name.Length > 100)
-                throw new ArgumentException($"Value ({name.Length} characters) exceeds customers.name max length (100).", nameof(name));
-            if (email != null && email.Length > 200)
-                throw new ArgumentException($"Value ({email.Length} characters) exceeds customers.email max length (200).", nameof(email));
+            if (code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(code) / 4)} characters) exceeds customers.code max length (5).", nameof(code));
+            if (name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(name) / 4)} characters) exceeds customers.name max length (100).", nameof(name));
+            if (email != null && email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(email) / 4)} characters) exceeds customers.email max length (200).", nameof(email));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) await this._conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -3469,12 +3469,12 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(code));
             if (name is null)
                 throw new ArgumentNullException(nameof(name));
-            if (code.Length > 5)
-                throw new ArgumentException($"Value ({code.Length} characters) exceeds customers.code max length (5).", nameof(code));
-            if (name.Length > 100)
-                throw new ArgumentException($"Value ({name.Length} characters) exceeds customers.name max length (100).", nameof(name));
-            if (email != null && email.Length > 200)
-                throw new ArgumentException($"Value ({email.Length} characters) exceeds customers.email max length (200).", nameof(email));
+            if (code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(code) / 4)} characters) exceeds customers.code max length (5).", nameof(code));
+            if (name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(name) / 4)} characters) exceeds customers.name max length (100).", nameof(name));
+            if (email != null && email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(email) / 4)} characters) exceeds customers.email max length (200).", nameof(email));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -3858,10 +3858,10 @@ namespace Extrode.JauntyQ.Generated
         {
             if (Name is null)
                 throw new ArgumentNullException(nameof(Name));
-            if (Name.Length > 100)
-                throw new ArgumentException($"Value ({Name.Length} characters) exceeds customers.name max length (100).", nameof(Name));
-            if (Email != null && Email.Length > 200)
-                throw new ArgumentException($"Value ({Email.Length} characters) exceeds customers.email max length (200).", nameof(Email));
+            if (Name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4)} characters) exceeds customers.name max length (100).", nameof(Name));
+            if (Email != null && Email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(Email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Email) / 4)} characters) exceeds customers.email max length (200).", nameof(Email));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) this._conn.Open();
@@ -3905,10 +3905,10 @@ namespace Extrode.JauntyQ.Generated
         {
             if (Name is null)
                 throw new ArgumentNullException(nameof(Name));
-            if (Name.Length > 100)
-                throw new ArgumentException($"Value ({Name.Length} characters) exceeds customers.name max length (100).", nameof(Name));
-            if (Email != null && Email.Length > 200)
-                throw new ArgumentException($"Value ({Email.Length} characters) exceeds customers.email max length (200).", nameof(Email));
+            if (Name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4)} characters) exceeds customers.name max length (100).", nameof(Name));
+            if (Email != null && Email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(Email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Email) / 4)} characters) exceeds customers.email max length (200).", nameof(Email));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) conn.Open();
@@ -3952,10 +3952,10 @@ namespace Extrode.JauntyQ.Generated
         {
             if (Name is null)
                 throw new ArgumentNullException(nameof(Name));
-            if (Name.Length > 100)
-                throw new ArgumentException($"Value ({Name.Length} characters) exceeds customers.name max length (100).", nameof(Name));
-            if (Email != null && Email.Length > 200)
-                throw new ArgumentException($"Value ({Email.Length} characters) exceeds customers.email max length (200).", nameof(Email));
+            if (Name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4)} characters) exceeds customers.name max length (100).", nameof(Name));
+            if (Email != null && Email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(Email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Email) / 4)} characters) exceeds customers.email max length (200).", nameof(Email));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) await this._conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -3999,10 +3999,10 @@ namespace Extrode.JauntyQ.Generated
         {
             if (Name is null)
                 throw new ArgumentNullException(nameof(Name));
-            if (Name.Length > 100)
-                throw new ArgumentException($"Value ({Name.Length} characters) exceeds customers.name max length (100).", nameof(Name));
-            if (Email != null && Email.Length > 200)
-                throw new ArgumentException($"Value ({Email.Length} characters) exceeds customers.email max length (200).", nameof(Email));
+            if (Name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Name) / 4)} characters) exceeds customers.name max length (100).", nameof(Name));
+            if (Email != null && Email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(Email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(Email) / 4)} characters) exceeds customers.email max length (200).", nameof(Email));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -4502,27 +4502,17 @@ namespace Extrode.JauntyQ.Generated
 {
     public partial class Customers
     {
-        public static partial class Result
-        {
-            public class Summary
-            {
-                public required int Id { get; set; }
-                public required string Name { get; set; }
-                public required decimal Balance { get; set; }
-            }
-        }
-
         private static readonly string[] __SummaryColumns = { "id", "name", "balance" };
         private static int __SummaryValidated;
 
-        private static Result.Summary __MapSummary(DbDataReader reader) => new Result.Summary
+        private static CustomerSummary __MapSummary(DbDataReader reader) => new CustomerSummary
         {
             Id = reader.GetInt32(0),
             Name = reader.IsDBNull(1) ? null! : reader.GetString(1),
             Balance = reader.GetDecimal(2)
         };
 
-        public List<Result.Summary> Summary(int Id)
+        public List<CustomerSummary> Summary(int Id)
         {
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) this._conn.Open();
@@ -4546,7 +4536,7 @@ namespace Extrode.JauntyQ.Generated
                     JauntyQShapeGuard.Validate(__reader, __SummaryColumns, "Customers.Summary");
                     Volatile.Write(ref __SummaryValidated, 1);
                 }
-                var __results = new List<Result.Summary>();
+                var __results = new List<CustomerSummary>();
                 while (__reader.Read())
                 {
                     __results.Add(__MapSummary(__reader));
@@ -4559,7 +4549,7 @@ namespace Extrode.JauntyQ.Generated
             }
         }
 
-        public static List<Result.Summary> Summary(DbConnection conn, int Id, DbTransaction? transaction = null)
+        public static List<CustomerSummary> Summary(DbConnection conn, int Id, DbTransaction? transaction = null)
         {
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) conn.Open();
@@ -4583,7 +4573,7 @@ namespace Extrode.JauntyQ.Generated
                     JauntyQShapeGuard.Validate(__reader, __SummaryColumns, "Customers.Summary");
                     Volatile.Write(ref __SummaryValidated, 1);
                 }
-                var __results = new List<Result.Summary>();
+                var __results = new List<CustomerSummary>();
                 while (__reader.Read())
                 {
                     __results.Add(__MapSummary(__reader));
@@ -4596,7 +4586,7 @@ namespace Extrode.JauntyQ.Generated
             }
         }
 
-        public async Task<List<Result.Summary>> SummaryAsync(int Id, CancellationToken cancellationToken = default)
+        public async Task<List<CustomerSummary>> SummaryAsync(int Id, CancellationToken cancellationToken = default)
         {
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) await this._conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -4620,7 +4610,7 @@ namespace Extrode.JauntyQ.Generated
                     JauntyQShapeGuard.Validate(__reader, __SummaryColumns, "Customers.Summary");
                     Volatile.Write(ref __SummaryValidated, 1);
                 }
-                var __results = new List<Result.Summary>();
+                var __results = new List<CustomerSummary>();
                 while (await __reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 {
                     __results.Add(__MapSummary(__reader));
@@ -4633,7 +4623,7 @@ namespace Extrode.JauntyQ.Generated
             }
         }
 
-        public static async Task<List<Result.Summary>> SummaryAsync(DbConnection conn, int Id, DbTransaction? transaction = null, CancellationToken cancellationToken = default)
+        public static async Task<List<CustomerSummary>> SummaryAsync(DbConnection conn, int Id, DbTransaction? transaction = null, CancellationToken cancellationToken = default)
         {
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -4657,7 +4647,7 @@ namespace Extrode.JauntyQ.Generated
                     JauntyQShapeGuard.Validate(__reader, __SummaryColumns, "Customers.Summary");
                     Volatile.Write(ref __SummaryValidated, 1);
                 }
-                var __results = new List<Result.Summary>();
+                var __results = new List<CustomerSummary>();
                 while (await __reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 {
                     __results.Add(__MapSummary(__reader));
@@ -4808,12 +4798,12 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(code));
             if (name is null)
                 throw new ArgumentNullException(nameof(name));
-            if (code.Length > 5)
-                throw new ArgumentException($"Value ({code.Length} characters) exceeds customers.code max length (5).", nameof(code));
-            if (name.Length > 100)
-                throw new ArgumentException($"Value ({name.Length} characters) exceeds customers.name max length (100).", nameof(name));
-            if (email != null && email.Length > 200)
-                throw new ArgumentException($"Value ({email.Length} characters) exceeds customers.email max length (200).", nameof(email));
+            if (code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(code) / 4)} characters) exceeds customers.code max length (5).", nameof(code));
+            if (name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(name) / 4)} characters) exceeds customers.name max length (100).", nameof(name));
+            if (email != null && email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(email) / 4)} characters) exceeds customers.email max length (200).", nameof(email));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) this._conn.Open();
@@ -4934,12 +4924,12 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(code));
             if (name is null)
                 throw new ArgumentNullException(nameof(name));
-            if (code.Length > 5)
-                throw new ArgumentException($"Value ({code.Length} characters) exceeds customers.code max length (5).", nameof(code));
-            if (name.Length > 100)
-                throw new ArgumentException($"Value ({name.Length} characters) exceeds customers.name max length (100).", nameof(name));
-            if (email != null && email.Length > 200)
-                throw new ArgumentException($"Value ({email.Length} characters) exceeds customers.email max length (200).", nameof(email));
+            if (code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(code) / 4)} characters) exceeds customers.code max length (5).", nameof(code));
+            if (name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(name) / 4)} characters) exceeds customers.name max length (100).", nameof(name));
+            if (email != null && email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(email) / 4)} characters) exceeds customers.email max length (200).", nameof(email));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) conn.Open();
@@ -5060,12 +5050,12 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(code));
             if (name is null)
                 throw new ArgumentNullException(nameof(name));
-            if (code.Length > 5)
-                throw new ArgumentException($"Value ({code.Length} characters) exceeds customers.code max length (5).", nameof(code));
-            if (name.Length > 100)
-                throw new ArgumentException($"Value ({name.Length} characters) exceeds customers.name max length (100).", nameof(name));
-            if (email != null && email.Length > 200)
-                throw new ArgumentException($"Value ({email.Length} characters) exceeds customers.email max length (200).", nameof(email));
+            if (code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(code) / 4)} characters) exceeds customers.code max length (5).", nameof(code));
+            if (name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(name) / 4)} characters) exceeds customers.name max length (100).", nameof(name));
+            if (email != null && email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(email) / 4)} characters) exceeds customers.email max length (200).", nameof(email));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) await this._conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -5186,12 +5176,12 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(code));
             if (name is null)
                 throw new ArgumentNullException(nameof(name));
-            if (code.Length > 5)
-                throw new ArgumentException($"Value ({code.Length} characters) exceeds customers.code max length (5).", nameof(code));
-            if (name.Length > 100)
-                throw new ArgumentException($"Value ({name.Length} characters) exceeds customers.name max length (100).", nameof(name));
-            if (email != null && email.Length > 200)
-                throw new ArgumentException($"Value ({email.Length} characters) exceeds customers.email max length (200).", nameof(email));
+            if (code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(code) / 4)} characters) exceeds customers.code max length (5).", nameof(code));
+            if (name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(name) / 4)} characters) exceeds customers.name max length (100).", nameof(name));
+            if (email != null && email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(email) / 4)} characters) exceeds customers.email max length (200).", nameof(email));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -5330,12 +5320,12 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(code));
             if (name is null)
                 throw new ArgumentNullException(nameof(name));
-            if (code.Length > 5)
-                throw new ArgumentException($"Value ({code.Length} characters) exceeds customers.code max length (5).", nameof(code));
-            if (name.Length > 100)
-                throw new ArgumentException($"Value ({name.Length} characters) exceeds customers.name max length (100).", nameof(name));
-            if (email != null && email.Length > 200)
-                throw new ArgumentException($"Value ({email.Length} characters) exceeds customers.email max length (200).", nameof(email));
+            if (code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(code) / 4)} characters) exceeds customers.code max length (5).", nameof(code));
+            if (name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(name) / 4)} characters) exceeds customers.name max length (100).", nameof(name));
+            if (email != null && email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(email) / 4)} characters) exceeds customers.email max length (200).", nameof(email));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) this._conn.Open();
@@ -5451,12 +5441,12 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(code));
             if (name is null)
                 throw new ArgumentNullException(nameof(name));
-            if (code.Length > 5)
-                throw new ArgumentException($"Value ({code.Length} characters) exceeds customers.code max length (5).", nameof(code));
-            if (name.Length > 100)
-                throw new ArgumentException($"Value ({name.Length} characters) exceeds customers.name max length (100).", nameof(name));
-            if (email != null && email.Length > 200)
-                throw new ArgumentException($"Value ({email.Length} characters) exceeds customers.email max length (200).", nameof(email));
+            if (code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(code) / 4)} characters) exceeds customers.code max length (5).", nameof(code));
+            if (name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(name) / 4)} characters) exceeds customers.name max length (100).", nameof(name));
+            if (email != null && email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(email) / 4)} characters) exceeds customers.email max length (200).", nameof(email));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) conn.Open();
@@ -5572,12 +5562,12 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(code));
             if (name is null)
                 throw new ArgumentNullException(nameof(name));
-            if (code.Length > 5)
-                throw new ArgumentException($"Value ({code.Length} characters) exceeds customers.code max length (5).", nameof(code));
-            if (name.Length > 100)
-                throw new ArgumentException($"Value ({name.Length} characters) exceeds customers.name max length (100).", nameof(name));
-            if (email != null && email.Length > 200)
-                throw new ArgumentException($"Value ({email.Length} characters) exceeds customers.email max length (200).", nameof(email));
+            if (code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(code) / 4)} characters) exceeds customers.code max length (5).", nameof(code));
+            if (name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(name) / 4)} characters) exceeds customers.name max length (100).", nameof(name));
+            if (email != null && email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(email) / 4)} characters) exceeds customers.email max length (200).", nameof(email));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) await this._conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -5693,12 +5683,12 @@ namespace Extrode.JauntyQ.Generated
                 throw new ArgumentNullException(nameof(code));
             if (name is null)
                 throw new ArgumentNullException(nameof(name));
-            if (code.Length > 5)
-                throw new ArgumentException($"Value ({code.Length} characters) exceeds customers.code max length (5).", nameof(code));
-            if (name.Length > 100)
-                throw new ArgumentException($"Value ({name.Length} characters) exceeds customers.name max length (100).", nameof(name));
-            if (email != null && email.Length > 200)
-                throw new ArgumentException($"Value ({email.Length} characters) exceeds customers.email max length (200).", nameof(email));
+            if (code.Length > 5 && global::System.Text.Encoding.UTF32.GetByteCount(code) / 4 > 5)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(code) / 4)} characters) exceeds customers.code max length (5).", nameof(code));
+            if (name.Length > 100 && global::System.Text.Encoding.UTF32.GetByteCount(name) / 4 > 100)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(name) / 4)} characters) exceeds customers.name max length (100).", nameof(name));
+            if (email != null && email.Length > 200 && global::System.Text.Encoding.UTF32.GetByteCount(email) / 4 > 200)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(email) / 4)} characters) exceeds customers.email max length (200).", nameof(email));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -7418,8 +7408,8 @@ namespace Extrode.JauntyQ.Generated
         {
             if (tag is null)
                 throw new ArgumentNullException(nameof(tag));
-            if (tag.Length > 40)
-                throw new ArgumentException($"Value ({tag.Length} characters) exceeds order_tags.tag max length (40).", nameof(tag));
+            if (tag.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4 > 40)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4)} characters) exceeds order_tags.tag max length (40).", nameof(tag));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) this._conn.Open();
@@ -7461,8 +7451,8 @@ namespace Extrode.JauntyQ.Generated
         {
             if (tag is null)
                 throw new ArgumentNullException(nameof(tag));
-            if (tag.Length > 40)
-                throw new ArgumentException($"Value ({tag.Length} characters) exceeds order_tags.tag max length (40).", nameof(tag));
+            if (tag.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4 > 40)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4)} characters) exceeds order_tags.tag max length (40).", nameof(tag));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) conn.Open();
@@ -7504,8 +7494,8 @@ namespace Extrode.JauntyQ.Generated
         {
             if (tag is null)
                 throw new ArgumentNullException(nameof(tag));
-            if (tag.Length > 40)
-                throw new ArgumentException($"Value ({tag.Length} characters) exceeds order_tags.tag max length (40).", nameof(tag));
+            if (tag.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4 > 40)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4)} characters) exceeds order_tags.tag max length (40).", nameof(tag));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) await this._conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -7547,8 +7537,8 @@ namespace Extrode.JauntyQ.Generated
         {
             if (tag is null)
                 throw new ArgumentNullException(nameof(tag));
-            if (tag.Length > 40)
-                throw new ArgumentException($"Value ({tag.Length} characters) exceeds order_tags.tag max length (40).", nameof(tag));
+            if (tag.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4 > 40)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4)} characters) exceeds order_tags.tag max length (40).", nameof(tag));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -7855,8 +7845,8 @@ namespace Extrode.JauntyQ.Generated
         {
             if (tag is null)
                 throw new ArgumentNullException(nameof(tag));
-            if (tag.Length > 40)
-                throw new ArgumentException($"Value ({tag.Length} characters) exceeds order_tags.tag max length (40).", nameof(tag));
+            if (tag.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4 > 40)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4)} characters) exceeds order_tags.tag max length (40).", nameof(tag));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) this._conn.Open();
@@ -7899,8 +7889,8 @@ namespace Extrode.JauntyQ.Generated
         {
             if (tag is null)
                 throw new ArgumentNullException(nameof(tag));
-            if (tag.Length > 40)
-                throw new ArgumentException($"Value ({tag.Length} characters) exceeds order_tags.tag max length (40).", nameof(tag));
+            if (tag.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4 > 40)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4)} characters) exceeds order_tags.tag max length (40).", nameof(tag));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) conn.Open();
@@ -7943,8 +7933,8 @@ namespace Extrode.JauntyQ.Generated
         {
             if (tag is null)
                 throw new ArgumentNullException(nameof(tag));
-            if (tag.Length > 40)
-                throw new ArgumentException($"Value ({tag.Length} characters) exceeds order_tags.tag max length (40).", nameof(tag));
+            if (tag.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4 > 40)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4)} characters) exceeds order_tags.tag max length (40).", nameof(tag));
 
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) await this._conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -7987,8 +7977,8 @@ namespace Extrode.JauntyQ.Generated
         {
             if (tag is null)
                 throw new ArgumentNullException(nameof(tag));
-            if (tag.Length > 40)
-                throw new ArgumentException($"Value ({tag.Length} characters) exceeds order_tags.tag max length (40).", nameof(tag));
+            if (tag.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4 > 40)
+                throw new ArgumentException($"Value ({(global::System.Text.Encoding.UTF32.GetByteCount(tag) / 4)} characters) exceeds order_tags.tag max length (40).", nameof(tag));
 
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) await conn.OpenAsync(cancellationToken).ConfigureAwait(false);

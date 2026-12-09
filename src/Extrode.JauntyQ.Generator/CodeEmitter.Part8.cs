@@ -18,7 +18,7 @@ public static partial class CodeEmitter
         string? canonicalRowType = null,
         bool isStream = false)
     {
-        string returnType = canonicalRowType ?? $"Result.{projection.Name}";
+        string returnType = canonicalRowType ?? directives?.ResultTypeName ?? $"Result.{projection.Name}";
 
         var paramInfos = new System.Collections.Generic.List<EmittedParam>();
         foreach (var param in OrderedParameters(query, directives))

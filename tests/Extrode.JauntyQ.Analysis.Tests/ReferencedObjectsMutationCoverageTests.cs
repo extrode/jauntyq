@@ -140,7 +140,7 @@ public class ReferencedObjectsMutationCoverageTests
     }
 
     [Fact]
-    public void Resolve_StarColumnName_ContributesNoColumn()
+    public void Resolve_StarColumnName_ContributesTheTableStar()
     {
         var m = Model();
         m.Tables.Add(new TableRef { TableName = "users" });
@@ -148,7 +148,9 @@ public class ReferencedObjectsMutationCoverageTests
 
         var refs = ReferencedObjects.Resolve(m);
 
-        Assert.Empty(refs.Columns);
+        var col = Assert.Single(refs.Columns);
+        Assert.Equal("users", col.Table);
+        Assert.Equal("*", col.Column);
     }
 
     [Fact]

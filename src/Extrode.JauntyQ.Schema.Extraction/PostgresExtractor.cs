@@ -204,7 +204,12 @@ public class PostgresExtractor : ISchemaExtractor
                     -- reads it as a change. Reporting 'ARRAY' here routes both
                     -- passes through the same ResolveDbType branch, so they
                     -- agree by construction rather than by coincidence.
+                    -- Same for a non-domain type outside pg_catalog (an enum,
+                    -- citext): information_schema reports 'USER-DEFINED', and
+                    -- format_type would quote ('""OrderState""') or
+                    -- schema-qualify ('app.mood') the name, missing the Enums key.
                     CASE WHEN t.typcategory = 'A' THEN 'ARRAY'
+                         WHEN t.typtype <> 'd' AND tn.nspname <> 'pg_catalog' THEN 'USER-DEFINED'
                          ELSE format_type(a.atttypid, NULL) END AS data_type,
                     t.typname AS udt_name,
                     CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
@@ -237,6 +242,7 @@ public class PostgresExtractor : ISchemaExtractor
                 JOIN pg_namespace n ON n.oid = c.relnamespace
                 JOIN pg_attribute a ON a.attrelid = c.oid
                 JOIN pg_type t ON t.oid = a.atttypid
+                JOIN pg_namespace tn ON tn.oid = t.typnamespace
                 WHERE c.relkind = 'm'
                   AND n.nspname = @schema
                   -- attnum > 0 skips the system columns; NOT attisdropped
@@ -341,6 +347,9 @@ public class PostgresExtractor : ISchemaExtractor
                 JOIN LATERAL unnest(ix.indkey) WITH ORDINALITY AS k(attnum, ord) ON true
                 LEFT JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum AND a.attnum <> 0
                 WHERE n.nspname = @schema
+                  -- indkey lists INCLUDE (non-key) columns after the key
+                  -- columns; indnkeyatts is the key column count.
+                  AND k.ord <= ix.indnkeyatts
                 ORDER BY t.relname, i.relname, k.ord";
             AddSchemaParam(cmd);
 

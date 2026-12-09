@@ -594,7 +594,7 @@ public static partial class QueryValidator
 
             if (lit.Kind == LiteralKind.String)
             {
-                if (column.MaxLength is int max && max > 0)
+                if (lit.IsEquality && column.MaxLength is int max && max > 0)
                 {
                     // '' in the raw token is one escaped quote character
                     int length = MeasureLiteralLength(lit.Value.Replace("''", "'"), schema.Dialect);
@@ -614,6 +614,15 @@ public static partial class QueryValidator
     }
 
     /// <summary>
+    /// True when <paramref name="dialect"/> measures a text column's
+    /// <c>MaxLength</c> in UTF-16 code units (SQL Server), false when in
+    /// characters. Shared by the JNT5001 literal check below and the runtime
+    /// write guard CodeEmitter emits, so the two cannot disagree.
+    /// </summary>
+    internal static bool MeasuresLengthInCodeUnits(string? dialect) =>
+        string.Equals(dialect, "sqlserver", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// The length of a decoded string literal in the unit the target engine
     /// measures <c>MaxLength</c> in.
     ///
@@ -631,7 +640,7 @@ public static partial class QueryValidator
     /// </summary>
     private static int MeasureLiteralLength(string decoded, string dialect)
     {
-        if (string.Equals(dialect, "sqlserver", StringComparison.OrdinalIgnoreCase))
+        if (MeasuresLengthInCodeUnits(dialect))
             return decoded.Length;
 
         int characters = 0;
@@ -712,7 +721,7 @@ public static partial class QueryValidator
         (decimal Min, decimal Max)? integerRange = ResolveIntegerRange(column.DbType, dialect, column.Precision);
         if (integerRange.HasValue)
         {
-            if (value < integerRange.Value.Min || value > integerRange.Value.Max)
+            if (lit.IsEquality && (value < integerRange.Value.Min || value > integerRange.Value.Max))
             {
                 errors.Add(new ValidationError(JauntyDiagnostics.JNT5002,
                     $"Numeric literal {lit.Value} is out of range for {tableName}.{column.Name} ({column.DbType}). It would overflow at runtime."));
@@ -734,7 +743,7 @@ public static partial class QueryValidator
             int intDigits = integerPart == 0
                 ? 0
                 : integerPart.ToString(System.Globalization.CultureInfo.InvariantCulture).Length;
-            if (intDigits > precision - scale)
+            if (lit.IsEquality && intDigits > precision - scale)
             {
                 errors.Add(new ValidationError(JauntyDiagnostics.JNT5002,
                     $"Numeric literal {lit.Value} does not fit {tableName}.{column.Name} ({column.DbType}, precision {precision}, scale {scale}): " +
