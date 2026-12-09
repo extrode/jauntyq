@@ -227,7 +227,7 @@ public partial class JauntyQGenerator : IIncrementalGenerator
 
             string callSource = CodeEmitter.EmitProcCall(entityName, methodName, procedure, schema.Dialect, schema);
             return new FileResult(
-                $"{entityName}.{methodName}.g.cs",
+                PerFileHintName(entityName, methodName),
                 callSource,
                 callDiagnostics.ToImmutable(),
                 new FileSummary(entityName, methodName, claims: true, emitted: true, canonicalTable: null, emitsResultType: procedure.Results.Count > 0),
@@ -725,7 +725,7 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         }
 
         return new FileResult(
-            $"{entityName}.{methodName}.g.cs",
+            PerFileHintName(entityName, methodName),
             source,
             diagnostics.ToImmutable(),
             new FileSummary(entityName, methodName, claims: true, emitted: true, canonicalTable, emitsResultType, emitsProcType: directives.IsProc),

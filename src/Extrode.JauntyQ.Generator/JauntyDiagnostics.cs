@@ -955,4 +955,12 @@ public static class JauntyDiagnostics
         "JauntyQ.Migrations",
         DiagnosticSeverity.Warning,
         true);
+
+    public static readonly DiagnosticDescriptor JNT9005 = new(
+        "JNT9005",
+        "Duplicate Migration File Name",
+        "{0}",
+        "JauntyQ.Migrations",
+        DiagnosticSeverity.Error,
+        true);
 }

@@ -105,6 +105,48 @@ public class SqlPathClassificationTests
         Assert.DoesNotContain(result.GeneratedSources, s => s.SourceText.ToString().Contains("GetProducts", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("/p/shop/")]
+    [InlineData(@"C:\p\shop\")]
+    public void Generator_WithProjectDir_AbsoluteRootLevelFileBesideEntityFolders_KeepsEntityNames(string projectDir)
+    {
+        const string schemaJson = """
+            { "dialect": "sqlserver", "tables": { "products": { "name": "products", "columns": {
+              "product_id": { "name": "product_id", "dbType": "int", "isNullable": false } } } }, "foreignKeys": [] }
+            """;
+        string root = projectDir.Replace('\\', '/');
+
+        GeneratorRunResult result = RunGenerator(
+            ImmutableArray.Create<AdditionalText>(
+                new InMemoryAdditionalText(root + "db/Products/GetAll.sql", "SELECT product_id FROM products"),
+                new InMemoryAdditionalText(root + "db/Orders/GetAll.sql", "SELECT product_id FROM products"),
+                new InMemoryAdditionalText(root + "db/Ping.sql", "SELECT product_id FROM products"),
+                new InMemoryAdditionalText(root + "db/schema/jaunty.schema.json", schemaJson)),
+            new FixedProjectDirOptionsProvider(projectDir));
+
+        var hints = result.GeneratedSources.Select(s => s.HintName).ToList();
+        Assert.Contains("Products.GetAll.g.cs", hints);
+        Assert.Contains("Orders.GetAll.g.cs", hints);
+        Assert.Contains("Queries.Ping.g.cs", hints);
+    }
+
+    [Fact]
+    public void Generator_WithProjectDir_AbsoluteFilesAllAtRoot_UseQueriesCatchAll()
+    {
+        const string schemaJson = """
+            { "dialect": "sqlserver", "tables": { "products": { "name": "products", "columns": {
+              "product_id": { "name": "product_id", "dbType": "int", "isNullable": false } } } }, "foreignKeys": [] }
+            """;
+
+        GeneratorRunResult result = RunGenerator(
+            ImmutableArray.Create<AdditionalText>(
+                new InMemoryAdditionalText("/p/shop/db/A.sql", "SELECT product_id FROM products"),
+                new InMemoryAdditionalText("/p/shop/schema/jaunty.schema.json", schemaJson)),
+            new FixedProjectDirOptionsProvider("/p/shop/"));
+
+        Assert.Contains("Queries.A.g.cs", result.GeneratedSources.Select(s => s.HintName));
+    }
+
     private static GeneratorRunResult RunGenerator(
         ImmutableArray<AdditionalText> additionalTexts,
         AnalyzerConfigOptionsProvider optionsProvider)
