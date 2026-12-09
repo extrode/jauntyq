@@ -19,6 +19,9 @@ public class LiteralBinding
     /// <summary>Raw token text: string literals keep doubled '' escapes; numbers keep their digits.</summary>
     public string Value { get; set; } = string.Empty;
 
+    /// <summary>True when the string literal's backslashes are escapes (Postgres <c>E'...'</c>, any MySQL string).</summary>
+    public bool BackslashEscapes { get; set; }
+
     public string BoundTableAlias { get; set; } = string.Empty;
     public string BoundColumnName { get; set; } = string.Empty;
 

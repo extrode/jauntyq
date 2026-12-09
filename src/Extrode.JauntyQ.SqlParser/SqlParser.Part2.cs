@@ -436,7 +436,7 @@ public static partial class SqlParser
     /// Two FROMs do not: the one in <c>IS [NOT] DISTINCT FROM</c>, and one
     /// inside a function's argument parens such as <c>EXTRACT(YEAR FROM x)</c>
     /// or <c>TRIM(LEADING '0' FROM x)</c>. A FROM inside parens is a clause
-    /// only when the innermost open paren holds a SELECT. Read as clauses,
+    /// only when the innermost open paren holds a SELECT (or a WITH ... SELECT). Read as clauses,
     /// both added the operand after them as a table (JNT2001).
     /// </summary>
     private static bool StartsFromClause(List<Token> tokens, int pos)
@@ -454,7 +454,7 @@ public static partial class SqlParser
             else if (tokens[i].Value == "(")
             {
                 if (depth == 0)
-                    return tokens[i + 1].Type == TokenType.Keyword && tokens[i + 1].Value == "SELECT";
+                    return tokens[i + 1].Type == TokenType.Keyword && tokens[i + 1].Value is "SELECT" or "WITH";
                 depth--;
             }
         }

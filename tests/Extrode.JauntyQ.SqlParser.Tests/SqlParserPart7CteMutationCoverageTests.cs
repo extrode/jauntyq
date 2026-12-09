@@ -358,7 +358,8 @@ public class SqlParserPart7CteMutationCoverageTests
         var model = ParseSql("with c , as (select 1) select 1");
 
         Assert.Empty(model.Ctes);
-        Assert.Single(model.Columns);
+        Assert.Equal(2, model.Columns.Count);
+        Assert.All(model.Columns, c => Assert.Equal("1", c.ExpressionSql));
     }
 
     [Fact]

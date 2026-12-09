@@ -260,6 +260,7 @@ public static class SchemaSimulator
             // differently-cased spelling), since that is the real key
             // present in the dictionary.
             string? enumName = table.Columns[actualKey].EnumName;
+            bool droppedKey = table.Columns[actualKey].IsPrimaryKey;
             var rebuilt = new Dictionary<string, ColumnSchema>();
             foreach (var kvp in table.Columns)
             {
@@ -269,6 +270,12 @@ public static class SchemaSimulator
             table.Columns = rebuilt;
 
             RemoveColumnFromIndexes(table, actualKey, schema.Dialect);
+            // Postgres drops the primary-key constraint with any of its columns.
+            if (droppedKey && string.Equals(schema.Dialect, "postgres", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (var column in table.Columns.Values)
+                    column.IsPrimaryKey = false;
+            }
             if (enumName != null)
                 RemoveUnusedMySqlEnum(schema, enumName);
         }
@@ -385,18 +392,33 @@ public static class SchemaSimulator
     }
 
     /// <summary>
-    /// Removes each named index from its table (the ON table when given,
-    /// otherwise any table). A name the schema does not hold is not an
-    /// error: CREATE INDEX is not simulated, so an index a prior migration
-    /// created is legitimately absent here.
+    /// Removes each named index from its table (the ON table, or the
+    /// "table.name" qualifier, when given; otherwise any table). Postgres and
+    /// SQLite qualify an index by schema, not table, and Postgres matches the
+    /// (already folded or quoted) name exactly. A name the schema does not
+    /// hold is not an error: CREATE INDEX is not simulated, so an index a
+    /// prior migration created is legitimately absent here.
     /// </summary>
     private static void ApplyDropIndex(DatabaseSchema schema, MigrationStatement stmt)
     {
+        bool postgres = string.Equals(schema.Dialect, "postgres", StringComparison.OrdinalIgnoreCase);
+        bool schemaQualified = postgres || string.Equals(schema.Dialect, "sqlite", StringComparison.OrdinalIgnoreCase);
+        var nameComparison = postgres ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         foreach (var table in schema.Tables.Values)
         {
             if (stmt.TableName.Length > 0 && !string.Equals(table.Name, stmt.TableName, StringComparison.OrdinalIgnoreCase))
                 continue;
-            table.Indexes.RemoveAll(ix => stmt.ColumnNames.Exists(n => string.Equals(ix.Name, n, StringComparison.OrdinalIgnoreCase)));
+            table.Indexes.RemoveAll(ix => stmt.ColumnNames.Exists(n =>
+            {
+                int dot = n.LastIndexOf('.');
+                if (dot >= 0 && !schemaQualified)
+                {
+                    string qualifier = n.Substring(0, dot);
+                    if (!string.Equals(table.Name, qualifier.Substring(qualifier.LastIndexOf('.') + 1), StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+                return string.Equals(ix.Name, n.Substring(dot + 1), nameComparison);
+            }));
         }
     }
 

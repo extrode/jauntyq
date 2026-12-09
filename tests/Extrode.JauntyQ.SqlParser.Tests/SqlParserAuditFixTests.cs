@@ -102,6 +102,16 @@ public class SqlParserAuditFixTests
     }
 
     [Fact]
+    public void FromInsideDerivedTableWithCte_StartsFromClause()
+    {
+        var model = ParseSql("SELECT * FROM (WITH c AS (SELECT 1 x) SELECT x FROM t2) s");
+
+        Assert.Contains(model.Tables, t => t.TableName == "t2");
+        Assert.DoesNotContain(model.Columns, c => c.ExpressionSql.Contains("SELECT", StringComparison.Ordinal));
+        Assert.DoesNotContain(model.ExpressionsMissingAlias, e => e.Contains(")", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void IsDistinctFromInSelectList_KeepsAliasAndSingleTable()
     {
         var model = ParseSql("SELECT a IS DISTINCT FROM b AS changed FROM t");

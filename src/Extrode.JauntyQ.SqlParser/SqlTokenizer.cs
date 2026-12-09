@@ -305,7 +305,7 @@ public static class SqlTokenizer
                     tokens.Add(Token.End);
                     return tokens;
                 }
-                tokens.Add(new Token(TokenType.Literal, sql.Substring(start, pos - start)));
+                tokens.Add(new Token(TokenType.Literal, sql.Substring(start, pos - start), false, backslashEscapes || escapeString));
                 pos++; // skip closing quote
                 continue;
             }

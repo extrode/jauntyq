@@ -958,7 +958,7 @@ public static class JauntyDiagnostics
 
     public static readonly DiagnosticDescriptor JNT9004 = new(
         "JNT9004",
-        "Migration Risky Impact",
+        "Migration Risky or Breaking Impact",
         "{0}",
         "JauntyQ.Migrations",
         DiagnosticSeverity.Warning,

@@ -1218,6 +1218,31 @@ alter table products add supplier_note nvarchar(50) null;
     }
 
     [Theory]
+    [InlineData("postgres", false)]
+    [InlineData("sqlserver", true)]
+    public void DropColumn_OfCompositePrimaryKey_DropsTheKeyOnlyOnPostgres(string dialect, bool aStaysKey)
+    {
+        var snapshot = new DatabaseSchema { Dialect = dialect };
+        snapshot.Tables["t"] = new TableSchema
+        {
+            Name = "t",
+            Columns = new Dictionary<string, ColumnSchema>
+            {
+                ["a"] = new() { Name = "a", DbType = "int", IsPrimaryKey = true },
+                ["b"] = new() { Name = "b", DbType = "int", IsPrimaryKey = true },
+                ["x"] = new() { Name = "x", DbType = "int" }
+            }
+        };
+        snapshot.Tables["t"].Indexes.Add(new IndexSchema { Name = "t_pkey", Columns = new List<string> { "a", "b" }, IsUnique = true });
+
+        var (schema, errors) = Apply(snapshot, "ALTER TABLE t DROP COLUMN b;");
+
+        Assert.Empty(errors);
+        Assert.Equal(aStaysKey, schema.Tables["t"].Columns["a"].IsPrimaryKey);
+        Assert.Equal(aStaysKey ? 1 : 0, CrudColumnRules.PrimaryKeyColumns(schema.Tables["t"].Columns.Values).Count);
+    }
+
+    [Theory]
     [InlineData("postgres", "drop index ux_name")]
     [InlineData("postgres", "drop index if exists public.ux_name")]
     [InlineData("mysql", "drop index ux_name on products")]
@@ -1234,6 +1259,42 @@ alter table products add supplier_note nvarchar(50) null;
         Assert.Empty(errors);
         var remaining = Assert.Single(schema.Tables["products"].Indexes);
         Assert.Equal("ix_price", remaining.Name);
+    }
+
+    [Theory]
+    [InlineData("DROP INDEX Orders.IX_Status;")]
+    [InlineData("DROP INDEX dbo.Orders.IX_Status;")]
+    [InlineData("DROP INDEX IX_Status ON Orders")]
+    public void DropIndex_SqlServer_RemovesOnlyTheNamedTablesIndex(string sql)
+    {
+        var snapshot = new DatabaseSchema { Dialect = "sqlserver" };
+        snapshot.Tables["Orders"] = new TableSchema { Name = "Orders" };
+        snapshot.Tables["Orders"].Indexes.Add(new IndexSchema { Name = "IX_Status", Columns = new List<string> { "Status" } });
+        snapshot.Tables["Customers"] = new TableSchema { Name = "Customers" };
+        snapshot.Tables["Customers"].Indexes.Add(new IndexSchema { Name = "IX_Status", Columns = new List<string> { "Status" } });
+
+        var (schema, errors) = Apply(snapshot, sql);
+
+        Assert.Empty(errors);
+        Assert.Empty(schema.Tables["Orders"].Indexes);
+        Assert.Equal("IX_Status", Assert.Single(schema.Tables["Customers"].Indexes).Name);
+    }
+
+    [Theory]
+    [InlineData("DROP INDEX \"IxA\";", "ixa")]
+    [InlineData("DROP INDEX IxA;", "IxA")]
+    [InlineData("DROP INDEX public.\"IxA\";", "ixa")]
+    public void DropIndex_Postgres_MatchesTheFoldedOrQuotedNameExactly(string sql, string survivor)
+    {
+        var snapshot = new DatabaseSchema { Dialect = "postgres" };
+        snapshot.Tables["t"] = new TableSchema { Name = "t" };
+        snapshot.Tables["t"].Indexes.Add(new IndexSchema { Name = "IxA", Columns = new List<string> { "a" } });
+        snapshot.Tables["t"].Indexes.Add(new IndexSchema { Name = "ixa", Columns = new List<string> { "b" } });
+
+        var (schema, errors) = Apply(snapshot, sql);
+
+        Assert.Empty(errors);
+        Assert.Equal(survivor, Assert.Single(schema.Tables["t"].Indexes).Name);
     }
 
     [Fact]

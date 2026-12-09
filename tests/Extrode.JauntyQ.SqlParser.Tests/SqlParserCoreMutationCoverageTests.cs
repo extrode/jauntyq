@@ -128,6 +128,20 @@ public class SqlParserCoreMutationCoverageTests
         Assert.False(col.InferredNotNull);
     }
 
+    [Theory]
+    [InlineData("SELECT y IS NULL AND flag AS b FROM t", false)]
+    [InlineData("SELECT y IS NULL AND name LIKE 'x%' AS b FROM t", false)]
+    [InlineData("SELECT flag OR y IS NOT NULL AS b FROM t", false)]
+    [InlineData("SELECT y IS NULL AND (x > 1) AS b FROM t", false)]
+    [InlineData("SELECT y IS NULL AND NOT (z IS NULL) AS b FROM t", true)]
+    [InlineData("SELECT y IS NULL OR NOT EXISTS (SELECT 1 FROM u) AS b FROM t", true)]
+    public void IsNullCombinedByAndOr_IsNotNullOnlyWhenEveryOperandIs(string sql, bool notNull)
+    {
+        var col = Expr(ParseSql(sql), "b");
+        Assert.Equal("boolean", col.InferredDbType);
+        Assert.Equal(notNull, col.InferredNotNull);
+    }
+
     [Fact]
     public void ComparisonInsideCase_DoesNotLeakAsTopLevelBoolean()
     {

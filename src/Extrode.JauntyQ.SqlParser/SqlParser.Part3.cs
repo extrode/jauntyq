@@ -137,6 +137,7 @@ public static partial class SqlParser
 
             TokenType literalType;
             string literalValue;
+            bool backslashEscapes = false;
             string tableAlias;
             string columnName;
 
@@ -145,6 +146,7 @@ public static partial class SqlParser
             {
                 literalType = right.Type;
                 literalValue = right.Value;
+                backslashEscapes = right.BackslashEscapes;
                 (tableAlias, columnName) = SplitQualifiedName(left.Value);
             }
             else if (left.Type == TokenType.Identifier &&
@@ -162,6 +164,7 @@ public static partial class SqlParser
             {
                 literalType = left.Type;
                 literalValue = left.Value;
+                backslashEscapes = left.BackslashEscapes;
                 (tableAlias, columnName) = SplitQualifiedName(right.Value);
             }
             else
@@ -171,6 +174,7 @@ public static partial class SqlParser
             {
                 Kind = literalType == TokenType.Literal ? LiteralKind.String : LiteralKind.Number,
                 Value = literalValue,
+                BackslashEscapes = backslashEscapes,
                 BoundTableAlias = tableAlias,
                 BoundColumnName = columnName,
                 IsEquality = tokens[i].Value == "="
@@ -210,6 +214,7 @@ public static partial class SqlParser
                         {
                             Kind = tokens[j].Type == TokenType.Literal ? LiteralKind.String : LiteralKind.Number,
                             Value = tokens[j].Value,
+                            BackslashEscapes = tokens[j].BackslashEscapes,
                             BoundTableAlias = tableAlias,
                             BoundColumnName = columnName,
                             IsEquality = true

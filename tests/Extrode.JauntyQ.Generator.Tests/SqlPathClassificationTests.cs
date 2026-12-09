@@ -147,6 +147,29 @@ public class SqlPathClassificationTests
         Assert.Contains("Queries.A.g.cs", result.GeneratedSources.Select(s => s.HintName));
     }
 
+    [Fact]
+    public void Generator_WithProjectDir_EntityFoldersDirectlyUnderProjectDir_KeepsEntityNames()
+    {
+        const string schemaJson = """
+            { "dialect": "sqlserver", "tables": { "products": { "name": "products", "columns": {
+              "product_id": { "name": "product_id", "dbType": "int", "isNullable": false } } } }, "foreignKeys": [] }
+            """;
+
+        GeneratorRunResult result = RunGenerator(
+            ImmutableArray.Create<AdditionalText>(
+                new InMemoryAdditionalText("/p/shop/Products/GetAll.sql", "SELECT product_id FROM products"),
+                new InMemoryAdditionalText("/p/shop/Orders/GetAll.sql", "SELECT product_id FROM products"),
+                new InMemoryAdditionalText("/p/shop/Orders/GetById.sql", "SELECT product_id FROM products"),
+                new InMemoryAdditionalText("/p/shop/schema/jaunty.schema.json", schemaJson)),
+            new FixedProjectDirOptionsProvider("/p/shop/"));
+
+        var hints = result.GeneratedSources.Select(s => s.HintName).ToList();
+        Assert.Contains("Products.GetAll.g.cs", hints);
+        Assert.Contains("Orders.GetAll.g.cs", hints);
+        Assert.Contains("Orders.GetById.g.cs", hints);
+        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "JNT2008");
+    }
+
     private static GeneratorRunResult RunGenerator(
         ImmutableArray<AdditionalText> additionalTexts,
         AnalyzerConfigOptionsProvider optionsProvider)

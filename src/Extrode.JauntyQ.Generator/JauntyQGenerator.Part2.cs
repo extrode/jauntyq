@@ -757,7 +757,10 @@ public partial class JauntyQGenerator : IIncrementalGenerator
                     reasonTexts.Add($"{r.SchemaObject} {r.Effect}");
                 var reasons = string.Join("; ", reasonTexts);
                 diagnostics.Add(DiagnosticInfo.From(JauntyDiagnostics.JNT9004,
-                    $"{entityName}.{methodName}: {reasons}"));
+                    $"{entityName}.{methodName}: {reasons} " +
+                    (impact.Classification == Classification.Breaking
+                        ? "(BREAKING: a pending migration removed what this query reads)"
+                        : "(RISKY: a pending migration changed what this query reads)")));
             }
         }
 
