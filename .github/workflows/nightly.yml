@@ -35,7 +35,7 @@ jobs:
 
       - name: Test
         run: |
-          dotnet test JauntyQ.slnx -c Release --no-build --verbosity normal \
+          dotnet test JauntyQ.slnx -c Release --no-build --verbosity normal -m:2 \
             --logger trx --results-directory artifacts/test-results
 
       - name: Setup Deno
