@@ -701,9 +701,11 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         }
 
         // Build-time RISKY impact (JNT9004): this file passed validation against
-        // the effective (post-migration) schema, so it is SAFE or RISKY — a
-        // breaking migration already failed above via the JNT2xxx validation
-        // errors. Flag the RISKY tier as a non-fatal warning without changing
+        // the effective (post-migration) schema, so a named column the migration
+        // removed already failed above via the JNT2xxx validation errors. A
+        // column removed under a subquery "*" (a top-level "*" is JNT3002)
+        // passes validation but classifies BREAKING, so
+        // flag RISKY and BREAKING alike as a non-fatal warning without changing
         // what fails the build.
         if (schemaState.MigrationDelta != null)
         {
@@ -711,7 +713,7 @@ public partial class JauntyQGenerator : IIncrementalGenerator
             var impactInput = new QueryImpactInput(sqlFile.Path, $"{entityName}.{methodName}",
                 ReferencedObjects.Resolve(queryModel));
             var impact = ImpactClassifier.ClassifySingle(schemaState.MigrationDelta, impactInput);
-            if (impact.Classification == Classification.Risky)
+            if (impact.Classification != Classification.Safe)
             {
                 var reasonTexts = new System.Collections.Generic.List<string>(impact.Reasons.Count);
                 foreach (var r in impact.Reasons)

@@ -21,8 +21,13 @@ public enum MigrationStatementKind
     /// them. See <see cref="MigrationStatement.ColumnNames"/>.</summary>
     AddPrimaryKey,
 
-    /// <summary>Statement that cannot change the table/column model (indexes,
-    /// transactions, SET options): skipped without a diagnostic.</summary>
+    /// <summary>DROP INDEX: removes the named index(es) from the effective
+    /// schema, so Upsert and the unique-key checks stop resolving to it.
+    /// See <see cref="MigrationStatement.ColumnNames"/>.</summary>
+    DropIndex,
+
+    /// <summary>Statement that cannot change the table/column model (index
+    /// creation, transactions, SET options): skipped without a diagnostic.</summary>
     Ignored,
 
     /// <summary>Statement the simulator cannot model (renames, arbitrary DDL):
@@ -50,11 +55,15 @@ public class MigrationStatement
     public List<ColumnSchema> Columns { get; } = new();
 
     /// <summary>DropColumn: the column names to remove. AddPrimaryKey: the
-    /// existing column(s) to mark primary-key/non-nullable.</summary>
+    /// existing column(s) to mark primary-key/non-nullable. DropIndex: the
+    /// index names to remove (TableName is set only by an ON table clause).</summary>
     public List<string> ColumnNames { get; } = new();
 
     /// <summary>DROP TABLE / DROP COLUMN IF EXISTS: a missing table or column is not an error.</summary>
     public bool IfExists { get; set; }
+
+    /// <summary>CREATE TABLE / ADD COLUMN IF NOT EXISTS: an existing table or column makes the statement a no-op, not an error.</summary>
+    public bool IfNotExists { get; set; }
 
     /// <summary>AlterColumnNullability: the column's nullability after the
     /// statement (true for DROP NOT NULL, false for SET NOT NULL). The
@@ -86,6 +95,11 @@ public class MigrationStatement
     /// target's primary key. The simulator adds them to the effective schema
     /// for every dialect but MySQL, which parses and ignores the inline form.</summary>
     public List<ForeignKeySchema> ForeignKeys { get; } = new();
+
+    /// <summary>MySQL <c>FIRST</c> / <c>AFTER c</c> column positions, keyed by
+    /// column name: the column it follows, or empty for FIRST. The simulator
+    /// places an added column there, since generated readers read by ordinal.</summary>
+    public Dictionary<string, string> ColumnPositions { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Original SQL text, for diagnostics.</summary>
     public string RawText { get; set; } = string.Empty;

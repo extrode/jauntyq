@@ -69,6 +69,18 @@ public class SchemaSimulatorInvalidOperationTests
         Assert.False(result.Tables["orders"].Columns.ContainsKey("something_else"));
     }
 
+    [Theory]
+    [InlineData("create table if not exists orders (something_else int)")]
+    [InlineData("alter table orders add column if not exists total int")]
+    public void IfNotExists_OnAnExistingObject_IsANoOp(string sql)
+    {
+        var (result, errors) = Simulate(sql);
+
+        Assert.Empty(errors);
+        Assert.Equal(2, result.Tables["orders"].Columns.Count);
+        Assert.Equal("decimal", result.Tables["orders"].Columns["total"].DbType);
+    }
+
     [Fact]
     public void AddColumn_ToATableThatDoesNotExist_IsReportedAndCreatesNothing()
     {

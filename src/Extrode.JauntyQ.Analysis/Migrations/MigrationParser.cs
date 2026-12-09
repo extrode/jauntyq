@@ -69,7 +69,7 @@ public static class MigrationParser
             return ParseCreateTable(tokens, raw);
 
         if (Is(tokens, 0, "DROP") && Is(tokens, 1, "TABLE"))
-            return new List<MigrationStatement> { ParseDropTable(tokens, raw) };
+            return ParseDropTable(tokens, raw);
 
         // A single ALTER TABLE can carry several comma-separated actions
         // (ALTER TABLE t ADD a int, DROP COLUMN b, ADD c varchar(10)), each
@@ -79,9 +79,11 @@ public static class MigrationParser
         if (Is(tokens, 0, "ALTER") && Is(tokens, 1, "TABLE"))
             return ParseAlterTable(tokens, raw);
 
+        if (Is(tokens, 0, "DROP") && Is(tokens, 1, "INDEX"))
+            return new List<MigrationStatement> { ParseDropIndex(tokens, raw) };
+
         // Statements that cannot change the table/column model.
         if ((Is(tokens, 0, "CREATE") && (Is(tokens, 1, "INDEX") || Is(tokens, 1, "UNIQUE"))) ||
-            (Is(tokens, 0, "DROP") && Is(tokens, 1, "INDEX")) ||
             Is(tokens, 0, "SET") || Is(tokens, 0, "USE") ||
             Is(tokens, 0, "BEGIN") || Is(tokens, 0, "COMMIT") || Is(tokens, 0, "ROLLBACK") ||
             Is(tokens, 0, "GRANT") || Is(tokens, 0, "REVOKE") || Is(tokens, 0, "DENY"))
@@ -97,7 +99,10 @@ public static class MigrationParser
         var stmt = new MigrationStatement { Kind = MigrationStatementKind.CreateTable, RawText = raw };
         int pos = 2;
         if (Is(tokens, pos, "IF") && Is(tokens, pos + 1, "NOT") && Is(tokens, pos + 2, "EXISTS"))
+        {
+            stmt.IfNotExists = true;
             pos += 3;
+        }
         stmt.TableName = ReadObjectName(tokens, ref pos);
         stmt.TableNameQuoted = tokens[pos - 1].IsQuoted;
         if (stmt.TableName.Length == 0 || !IsSymbol(tokens, pos, "("))
@@ -178,7 +183,8 @@ public static class MigrationParser
         return results;
     }
 
-    private static MigrationStatement ParseDropTable(List<Token> tokens, string raw)
+    // DROP TABLE [IF EXISTS] a [, b ...]: one DropTable statement per table.
+    private static List<MigrationStatement> ParseDropTable(List<Token> tokens, string raw)
     {
         int pos = 2;
         bool ifExists = false;
@@ -187,16 +193,51 @@ public static class MigrationParser
             ifExists = true;
             pos += 2;
         }
-        string name = ReadObjectName(tokens, ref pos);
-        if (name.Length == 0)
-            return Unsupported(raw);
-        return new MigrationStatement
+        var results = new List<MigrationStatement>();
+        while (true)
         {
-            Kind = MigrationStatementKind.DropTable,
-            TableName = name,
-            IfExists = ifExists,
-            RawText = raw
-        };
+            string name = ReadObjectName(tokens, ref pos);
+            if (name.Length == 0)
+                return new List<MigrationStatement> { Unsupported(raw) };
+            results.Add(new MigrationStatement
+            {
+                Kind = MigrationStatementKind.DropTable,
+                TableName = name,
+                IfExists = ifExists,
+                RawText = raw
+            });
+            if (!IsSymbol(tokens, pos, ","))
+                return results;
+            pos++;
+        }
+    }
+
+    // DROP INDEX [CONCURRENTLY] [IF EXISTS] name [, name ...] [ON table] [CASCADE|RESTRICT]
+    // SQL Server's "DROP INDEX table.name" reads as name through ReadObjectName.
+    private static MigrationStatement ParseDropIndex(List<Token> tokens, string raw)
+    {
+        var stmt = new MigrationStatement { Kind = MigrationStatementKind.DropIndex, RawText = raw };
+        int pos = 2;
+        if (Is(tokens, pos, "CONCURRENTLY"))
+            pos++;
+        if (Is(tokens, pos, "IF") && Is(tokens, pos + 1, "EXISTS"))
+            pos += 2;
+        while (true)
+        {
+            string name = ReadObjectName(tokens, ref pos);
+            if (name.Length == 0)
+                return Unsupported(raw);
+            stmt.ColumnNames.Add(name);
+            if (!IsSymbol(tokens, pos, ","))
+                break;
+            pos++;
+        }
+        if (Is(tokens, pos, "ON"))
+        {
+            pos++;
+            stmt.TableName = ReadObjectName(tokens, ref pos);
+        }
+        return stmt;
     }
 
     /// <summary>One comma-separated action clause within an ALTER TABLE
@@ -288,8 +329,12 @@ public static class MigrationParser
         int p = 0;
         if (Is(first, p, "COLUMN"))
             p++;
+        bool ifNotExists = false;
         if (Is(first, p, "IF") && Is(first, p + 1, "NOT") && Is(first, p + 2, "EXISTS"))
+        {
+            ifNotExists = true;
             p += 3;
+        }
 
         if (Is(first, p, "CONSTRAINT") || Is(first, p, "PRIMARY") ||
             Is(first, p, "UNIQUE") || Is(first, p, "FOREIGN") || Is(first, p, "CHECK"))
@@ -329,7 +374,7 @@ public static class MigrationParser
             return Unsupported(raw);
         }
 
-        var stmt = new MigrationStatement { Kind = MigrationStatementKind.AddColumn, TableName = tableName, RawText = raw };
+        var stmt = new MigrationStatement { Kind = MigrationStatementKind.AddColumn, TableName = tableName, RawText = raw, IfNotExists = ifNotExists };
         var defs = new List<List<Token>> { first.GetRange(p, first.Count - p) };
         for (int i = 1; i < bodies.Count; i++)
             defs.Add(bodies[i]);
@@ -509,7 +554,7 @@ public static class MigrationParser
     /// </summary>
     private static ColumnSchema? ParseColumnDef(List<Token> def, MigrationStatement stmt)
     {
-        var column = ParseColumnDef(def, out var enumMembers, out var reference, out var charset);
+        var column = ParseColumnDef(def, out var enumMembers, out var reference, out var charset, out var after);
         if (column != null && enumMembers != null)
             stmt.EnumMembers[column.Name] = enumMembers;
         if (column != null && charset != null)
@@ -520,15 +565,18 @@ public static class MigrationParser
             reference.FromColumn = column.Name;
             stmt.ForeignKeys.Add(reference);
         }
+        if (column != null && after != null)
+            stmt.ColumnPositions[column.Name] = after;
         return column;
     }
 
-    private static ColumnSchema? ParseColumnDef(List<Token> def, out List<string>? enumMembers, out ForeignKeySchema? reference, out string? charset)
+    private static ColumnSchema? ParseColumnDef(List<Token> def, out List<string>? enumMembers, out ForeignKeySchema? reference, out string? charset, out string? after)
     {
         enumMembers = null;
         reference = null;
         charset = null;
-        if (def.Count < 2 || def[0].Type != TokenType.Identifier)
+        after = null;
+        if (def.Count < 2 || !IsColumnName(def[0]))
             return null;
 
         // SQL Server computed column shorthand has no declared type: "Total
@@ -555,7 +603,7 @@ public static class MigrationParser
         {
             var computed = new ColumnSchema
             {
-                Name = BareName(def[0].Value),
+                Name = ColumnName(def[0]),
                 DbType = string.Empty, // expression type isn't declared; DialectMapper falls back to "object"
                 IsComputed = true,
                 IsNullable = true
@@ -589,7 +637,7 @@ public static class MigrationParser
 
         var column = new ColumnSchema
         {
-            Name = BareName(def[0].Value),
+            Name = ColumnName(def[0]),
             DbType = def[1].Value.ToLowerInvariant(),
             IsNullable = true
         };
@@ -709,6 +757,12 @@ public static class MigrationParser
                 pos += 3;
             }
         }
+        // Postgres's own abbreviations, spelled out as a live pull's
+        // data_type reports them, so the mapper and the diff see one type.
+        else if (column.DbType == "timestamptz")
+            column.DbType = "timestamp with time zone";
+        else if (column.DbType == "timetz")
+            column.DbType = "time with time zone";
 
         ApplyFacets(column, first, second, isMax);
 
@@ -852,11 +906,34 @@ public static class MigrationParser
                 }
                 continue;
             }
+            // MySQL column position: FIRST, or AFTER <column>.
+            if (Is(def, pos, "FIRST"))
+            {
+                after = string.Empty;
+                pos++;
+                continue;
+            }
+            if (Is(def, pos, "AFTER") && pos + 1 < def.Count && def[pos + 1].Type == TokenType.Identifier)
+            {
+                after = BareName(def[pos + 1].Value);
+                pos += 2;
+                continue;
+            }
             pos++; // unknown flag (COLLATE x, CONSTRAINT inline, ...) — skip token
         }
 
         return column;
     }
+
+    // The tokenizer makes the aggregate names keywords, but every dialect
+    // accepts them as unquoted column names. A keyword token is upper-cased,
+    // so its written case is lost; lower case is what Postgres folds it to.
+    private static bool IsColumnName(Token t) =>
+        t.Type == TokenType.Identifier ||
+        (t.Type == TokenType.Keyword && t.Value is "COUNT" or "SUM" or "AVG" or "MIN" or "MAX");
+
+    private static string ColumnName(Token t) =>
+        t.Type == TokenType.Keyword ? t.Value.ToLowerInvariant() : BareName(t.Value);
 
     /// <summary>
     /// Advances <paramref name="pos"/> past a balanced "(...)" group starting
