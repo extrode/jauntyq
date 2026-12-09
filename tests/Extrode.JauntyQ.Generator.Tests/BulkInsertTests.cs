@@ -189,10 +189,7 @@ public class BulkInsertTests
   }
 }";
 
-    [Fact]
-    public void Postgres_JsonColumns_BulkInsert_WritesWithJsonNpgsqlDbType()
-    {
-        var src = AllSources(Run(@"{
+    private const string PostgresJsonSchemaJson = @"{
   ""dialect"": ""postgres"",
   ""tables"": {
     ""widgets"": {
@@ -204,7 +201,12 @@ public class BulkInsertTests
       }
     }
   }
-}"));
+}";
+
+    [Fact]
+    public void Postgres_JsonColumns_BulkInsert_WritesWithJsonNpgsqlDbType()
+    {
+        var src = AllSources(Run(PostgresJsonSchemaJson));
 
         Assert.Contains("__importer.Write(row.Metadata, NpgsqlDbType.Jsonb);", src);
         Assert.Contains("__importer.Write(row.Extra, NpgsqlDbType.Json);", src);
@@ -224,10 +226,25 @@ public class BulkInsertTests
     }
 
     [Fact]
+    public void Postgres_JsonColumns_BulkInsert_CompilesCleanAgainstRealNpgsql()
+    {
+        var errors = CompileErrorsAgainstNpgsql(Run(PostgresJsonSchemaJson));
+        Assert.True(errors.Count == 0,
+            "generated bulk insert code with json/jsonb columns failed to compile:\n" +
+            string.Join("\n", errors.Select(e => e.ToString())));
+    }
+
+    [Fact]
     public void Postgres_NonNullableDateTimeOffsetColumn_BulkInsert_CompilesCleanAgainstRealNpgsql()
     {
-        var result = Run(PostgresDateTimeOffsetSchemaJson);
+        var errors = CompileErrorsAgainstNpgsql(Run(PostgresDateTimeOffsetSchemaJson));
+        Assert.True(errors.Count == 0,
+            "generated bulk insert code with a non-nullable DateTimeOffset column failed to compile:\n" +
+            string.Join("\n", errors.Select(e => e.ToString())));
+    }
 
+    private static List<Diagnostic> CompileErrorsAgainstNpgsql(GeneratorDriverRunResult result)
+    {
         var allTrees = result.Results[0].GeneratedSources
             .Select(s => CSharpSyntaxTree.ParseText(s.SourceText.ToString()))
             .ToList();
@@ -251,10 +268,7 @@ public class BulkInsertTests
             references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
-        var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
-        Assert.True(errors.Count == 0,
-            "generated bulk insert code with a non-nullable DateTimeOffset column failed to compile:\n" +
-            string.Join("\n", errors.Select(e => e.ToString())));
+        return compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
     }
 
     // SQL Server tinyint is provider storage type byte (DialectMapper maps it

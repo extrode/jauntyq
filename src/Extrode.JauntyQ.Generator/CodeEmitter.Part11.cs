@@ -503,7 +503,11 @@ public static partial class CodeEmitter
         sb.AppendLine("using System.Threading;");
         sb.AppendLine("using System.Threading.Tasks;");
         if (isPostgres)
+        {
             sb.AppendLine("using Npgsql;");
+            // json/jsonb columns write with NpgsqlDbType, which lives in NpgsqlTypes.
+            sb.AppendLine("using NpgsqlTypes;");
+        }
         else if (isSqlServer)
             sb.AppendLine("using Microsoft.Data.SqlClient;");
         else if (isMySql)
