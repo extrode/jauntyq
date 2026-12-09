@@ -1292,6 +1292,18 @@ alter table products add supplier_note nvarchar(50) null;
         Assert.False(effective.Tables["widgets"].Columns["id"].IsIdentity);
     }
 
+    [Theory]
+    [InlineData("create table kv (id INTEGER primary key, v text) without rowid", false)]
+    [InlineData("create table kv (id INTEGER primary key desc, v text)", false)]
+    [InlineData("create table kv (id INTEGER, v text, primary key (id desc))", true)]
+    public void CreateTable_Sqlite_IntegerPrimaryKey_IsIdentityOnlyWhenItIsTheRowid(string ddl, bool expected)
+    {
+        var schema = new DatabaseSchema { Dialect = "sqlite" };
+        var (effective, _) = Apply(schema, ddl);
+
+        Assert.Equal(expected, effective.Tables["kv"].Columns["id"].IsIdentity);
+    }
+
     [Fact]
     public void CreateTable_Sqlite_CompositeIntegerPrimaryKey_IsNotIdentity()
     {

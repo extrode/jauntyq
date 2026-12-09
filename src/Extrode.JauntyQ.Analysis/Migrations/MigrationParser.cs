@@ -172,7 +172,20 @@ public static class MigrationParser
 
             var column = ParseColumnDef(def, stmt);
             if (column != null)
+            {
                 stmt.Columns.Add(column);
+                for (int k = 0; k + 2 < def.Count; k++)
+                {
+                    if (Is(def, k, "PRIMARY") && Is(def, k + 1, "KEY") && Is(def, k + 2, "DESC"))
+                        stmt.PrimaryKeyIsNotRowid = true;
+                }
+            }
+        }
+
+        for (int k = pos + 1; k + 1 < tokens.Count; k++)
+        {
+            if (Is(tokens, k, "WITHOUT") && Is(tokens, k + 1, "ROWID"))
+                stmt.PrimaryKeyIsNotRowid = true;
         }
 
         if (stmt.Columns.Count == 0)

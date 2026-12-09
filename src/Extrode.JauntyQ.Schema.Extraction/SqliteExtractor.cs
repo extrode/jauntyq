@@ -197,30 +197,49 @@ public class SqliteExtractor : ISchemaExtractor
             }
 
             // Extract foreign keys via PRAGMA
+            var fkRows = new List<(int Id, string ToTable, string From, string? To)>();
             await using (var cmd = conn.CreateCommand())
             {
                 cmd.CommandText = $"PRAGMA foreign_key_list(\"{tableName.Replace("\"", "\"\"")}\")";
                 await using var reader = await cmd.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
                 {
-                    int seq = reader.GetInt32(1);              // seq: position within a composite FK
-                    string toTable = reader.GetString(2);      // table
-                    string fromColumn = reader.GetString(3);   // from
-                    // "to" is NULL when the FK names only the parent table
-                    // (REFERENCES parent): it then targets the parent's
-                    // primary key, column seq of it in key order.
-                    string? toColumn = await reader.IsDBNullAsync(4)
-                        ? await ParentPrimaryKeyColumnAsync(conn, toTable, seq)
-                        : reader.GetString(4);
-                    if (toColumn is null)
-                        continue;
-
+                    // (id, seq, table, from, to, ...): rows of one FK share id and arrive in seq order
+                    fkRows.Add((reader.GetInt32(0), reader.GetString(2), reader.GetString(3),
+                        await reader.IsDBNullAsync(4) ? null : reader.GetString(4)));
+                }
+            }
+            for (int start = 0; start < fkRows.Count;)
+            {
+                int end = start;
+                bool anyImplicit = false;
+                while (end < fkRows.Count && fkRows[end].Id == fkRows[start].Id)
+                {
+                    anyImplicit |= fkRows[end].To is null;
+                    end++;
+                }
+                var rows = fkRows.GetRange(start, end - start);
+                start = end;
+                // "to" is NULL when the FK names only the parent table
+                // (REFERENCES parent): it then targets the parent's primary
+                // key, column by column in key order. A parent that is missing,
+                // has no primary key, or whose key width differs from the FK's
+                // makes SQLite reject every write to the child ("foreign key
+                // mismatch"), so the whole FK is left out rather than captured
+                // as a partial or invented key.
+                List<string>? parentKey = anyImplicit
+                    ? await ParentPrimaryKeyAsync(conn, rows[0].ToTable)
+                    : null;
+                if (parentKey is not null && parentKey.Count != rows.Count)
+                    continue;
+                for (int i = 0; i < rows.Count; i++)
+                {
                     schema.ForeignKeys.Add(new ForeignKeySchema
                     {
                         FromTable = tableName,
-                        FromColumn = fromColumn,
-                        ToTable = toTable,
-                        ToColumn = toColumn
+                        FromColumn = rows[i].From,
+                        ToTable = rows[i].ToTable,
+                        ToColumn = rows[i].To ?? parentKey![i]
                     });
                 }
             }
@@ -229,7 +248,7 @@ public class SqliteExtractor : ISchemaExtractor
         return schema;
     }
 
-    private static async Task<string?> ParentPrimaryKeyColumnAsync(SqliteConnection conn, string parentTable, int seq)
+    private static async Task<List<string>> ParentPrimaryKeyAsync(SqliteConnection conn, string parentTable)
     {
         var keyColumns = new SortedList<int, string>();
         await using var cmd = conn.CreateCommand();
@@ -241,7 +260,7 @@ public class SqliteExtractor : ISchemaExtractor
             if (pkPosition > 0)
                 keyColumns[pkPosition] = reader.GetString(1);
         }
-        return seq < keyColumns.Count ? keyColumns.Values[seq] : null;
+        return new List<string>(keyColumns.Values);
     }
 
     /// <summary>Parses "(a)" or "(a,b)" facets from a declared type.</summary>

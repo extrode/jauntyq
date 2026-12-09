@@ -110,7 +110,7 @@ public static class SchemaSimulator
             table.Columns[col.Name] = Finalize(col, schema, stmt);
             ApplyInlineEnum(schema, stmt, stmt.TableName, col);
         }
-        ApplySqliteRowidAliasing(table, schema.Dialect);
+        ApplySqliteRowidAliasing(table, schema.Dialect, stmt.PrimaryKeyIsNotRowid);
         schema.Tables[stmt.TableName] = table;
         ApplyInlineForeignKeys(schema, stmt, fileName, errors);
     }
@@ -731,9 +731,9 @@ public static class SchemaSimulator
     /// instead of single-column-scoped, hence its own pass rather than living
     /// inside Finalize.
     /// </summary>
-    private static void ApplySqliteRowidAliasing(TableSchema table, string dialect)
+    private static void ApplySqliteRowidAliasing(TableSchema table, string dialect, bool primaryKeyIsNotRowid)
     {
-        if (!string.Equals(dialect, "sqlite", StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(dialect, "sqlite", StringComparison.OrdinalIgnoreCase) || primaryKeyIsNotRowid)
             return;
 
         ColumnSchema? solePk = null;

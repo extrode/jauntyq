@@ -65,6 +65,10 @@ public class MigrationStatement
     /// <summary>CREATE TABLE / ADD COLUMN IF NOT EXISTS: an existing table or column makes the statement a no-op, not an error.</summary>
     public bool IfNotExists { get; set; }
 
+    /// <summary>CreateTable on SQLite: the table's INTEGER PRIMARY KEY is not the rowid
+    /// (WITHOUT ROWID, or a column-level PRIMARY KEY DESC), so it is not an identity.</summary>
+    public bool PrimaryKeyIsNotRowid { get; set; }
+
     /// <summary>AlterColumnNullability: the column's nullability after the
     /// statement (true for DROP NOT NULL, false for SET NOT NULL). The
     /// target column name is ColumnNames[0].</summary>
