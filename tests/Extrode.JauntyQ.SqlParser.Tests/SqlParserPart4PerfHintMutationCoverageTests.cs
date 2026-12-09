@@ -27,6 +27,16 @@ public class SqlParserPart4PerfHintMutationCoverageTests
     }
 
     [Fact]
+    public void UpsertSetAfterInsertSelectWhere_IsNotScanned()
+    {
+        var model = ParseSql(
+            "INSERT INTO profiles (id, display_name) SELECT u.id, u.name FROM users u WHERE u.org_id = @org " +
+            "ON CONFLICT (id) DO UPDATE SET display_name = excluded.display_name");
+
+        Assert.Empty(model.PerfHints);
+    }
+
+    [Fact]
     public void FunctionOnColumn_AfterGroupBy_IsNotScanned()
     {
         // The WHERE region ends at GROUP; a function-wrapped column that only
