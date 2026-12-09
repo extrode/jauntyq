@@ -11,6 +11,8 @@ condensed.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-10
+
 ### Added
 - `SqlTokenizer.Tokenize(string, string? dialect)`. With `"mysql"`, a backslash inside `'...'` or
   `"..."` escapes the next character, so `'it\'s'` is one literal. `Tokenize(string)` is kept as
