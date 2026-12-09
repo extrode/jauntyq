@@ -162,6 +162,19 @@ public class SqliteExtractorTests : IDisposable
         Assert.False(Column(await Extract(), "catalog", "sku").IsPrimaryKey);
     }
 
+    [Theory]
+    [InlineData("CREATE TABLE kv (id INTEGER PRIMARY KEY, v TEXT) WITHOUT ROWID;")]
+    [InlineData("CREATE TABLE kv (id INTEGER PRIMARY KEY DESC, v TEXT);")]
+    public async Task IntegerPrimaryKeyThatIsNotARowidAlias_IsNotIdentity(string ddl)
+    {
+        Exec(ddl);
+
+        var id = Column(await Extract(), "kv", "id");
+
+        Assert.True(id.IsPrimaryKey);
+        Assert.False(id.IsIdentity);
+    }
+
     [Fact]
     public async Task CompositePrimaryKeyOfIntegers_IsNotIdentity()
     {
@@ -328,6 +341,33 @@ public class SqliteExtractorTests : IDisposable
         Assert.Equal("customer_id", fk.FromColumn);
         Assert.Equal("customers", fk.ToTable);
         Assert.Equal("id", fk.ToColumn);
+    }
+
+    [Fact]
+    public async Task ForeignKeyNamingOnlyTheParentTable_TargetsItsPrimaryKey()
+    {
+        Exec("CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT);");
+        Exec("CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER REFERENCES customers);");
+
+        var fk = Assert.Single((await Extract()).ForeignKeys);
+
+        Assert.Equal(("orders", "customer_id", "customers", "id"), (fk.FromTable, fk.FromColumn, fk.ToTable, fk.ToColumn));
+    }
+
+    [Fact]
+    public async Task CompositeForeignKeyNamingOnlyTheParentTable_PairsColumnsWithThePrimaryKeyInOrder()
+    {
+        Exec("CREATE TABLE regions (country TEXT, code TEXT, PRIMARY KEY (code, country));");
+        Exec(@"CREATE TABLE stores (id INTEGER PRIMARY KEY, r_code TEXT, r_country TEXT,
+            FOREIGN KEY (r_code, r_country) REFERENCES regions);");
+
+        var pairs = (await Extract()).ForeignKeys
+            .Where(f => f.FromTable == "stores")
+            .Select(f => (f.FromColumn, f.ToColumn))
+            .OrderBy(p => p.FromColumn)
+            .ToArray();
+
+        Assert.Equal(new[] { ("r_code", "code"), ("r_country", "country") }, pairs);
     }
 
     [Fact]
