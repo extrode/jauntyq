@@ -1,0 +1,26 @@
+name: boomerang-mirror
+# Pushes these branches to boomerang-org/jauntyq on every push. Mirror only; nothing comes back.
+on:
+  push:
+    branches: ['dev', 'main']
+permissions:
+  contents: read
+concurrency:
+  group: boomerang-mirror-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: push to mirror
+        env:
+          KEY: ${{ secrets.BOOMERANG_MIRROR_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/mirror && chmod 600 ~/.ssh/mirror
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/mirror -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new' \
+            git push --force git@github.com:boomerang-org/jauntyq.git "HEAD:refs/heads/${GITHUB_REF_NAME}"
