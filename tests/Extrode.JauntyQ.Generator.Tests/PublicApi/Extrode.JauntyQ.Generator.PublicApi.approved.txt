@@ -140,10 +140,12 @@ class Extrode.JauntyQ.Analysis.Migrations.MigrationStatement
     ctor .ctor()
     prop CharsetIsUnicode:Dictionary<String,Boolean>
     prop ColumnNames:List<String>
+    prop ColumnPositions:Dictionary<String,String>
     prop Columns:List<ColumnSchema>
     prop EnumMembers:Dictionary<String,List<String>>
     prop ForeignKeys:List<ForeignKeySchema>
     prop IfExists:Boolean
+    prop IfNotExists:Boolean
     prop Kind:MigrationStatementKind
     prop NullableAfter:Boolean
     prop RawText:String
@@ -157,6 +159,7 @@ enum Extrode.JauntyQ.Analysis.Migrations.MigrationStatementKind
     field AlterColumnNullability:MigrationStatementKind
     field CreateTable:MigrationStatementKind
     field DropColumn:MigrationStatementKind
+    field DropIndex:MigrationStatementKind
     field DropTable:MigrationStatementKind
     field Ignored:MigrationStatementKind
     field Unsupported:MigrationStatementKind
