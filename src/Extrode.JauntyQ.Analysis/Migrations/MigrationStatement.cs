@@ -56,6 +56,10 @@ public class MigrationStatement
     /// <summary>DROP TABLE / DROP COLUMN IF EXISTS: a missing table or column is not an error.</summary>
     public bool IfExists { get; set; }
 
+    /// <summary>CreateTable on SQLite: the table's INTEGER PRIMARY KEY is not the rowid
+    /// (WITHOUT ROWID, or a column-level PRIMARY KEY DESC), so it is not an identity.</summary>
+    public bool PrimaryKeyIsNotRowid { get; set; }
+
     /// <summary>AlterColumnNullability: the column's nullability after the
     /// statement (true for DROP NOT NULL, false for SET NOT NULL). The
     /// target column name is ColumnNames[0].</summary>
