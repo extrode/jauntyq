@@ -15,8 +15,27 @@ condensed.
 - `SqlTokenizer.Tokenize(string, string? dialect)`. With `"mysql"`, a backslash inside `'...'` or
   `"..."` escapes the next character, so `'it\'s'` is one literal. `Tokenize(string)` is kept as
   its own overload and behaves as before (backslash is literal).
+- `-- @result` now does what the directives reference documents. Before, it was parsed and
+  ignored. `@result void` returns rows affected and is JNT3003 on a statement that returns rows.
+  `@result TypeName` reads rows into your type instead of a generated one. `@result (T1 Name1, ...)`
+  generates a DTO with the declared names and types, in declared order, and the new JNT3012 error
+  reports a missing or extra column.
+- JNT9005 (error): two migration files with the same name in different subfolders. The generator
+  now rejects the layout `migrate status` already rejects, and names both paths.
+- `MigrationStatementKind.DropIndex`, plus `MigrationStatement.IfNotExists`,
+  `PrimaryKeyIsNotRowid` and column-position members used by the schema simulator.
+- `TableRef.UsingColumns`: the columns of a `JOIN ... USING (...)`.
 
 ### Changed
+- **Breaking (generated code):** a comparison in a select list (`price > 100 AS expensive`,
+  `o.id = s.order_id AS shipped`) is now typed `bool?`, not `bool`. SQL returns NULL when an operand
+  is NULL or comes from an unmatched outer join, and the old non-nullable read threw at runtime.
+  `IS [NOT] NULL`, `[NOT] EXISTS (...)`, comparisons of literals only, and `count(...)` comparisons
+  stay `bool`. Code that assigns these properties to `bool` needs `?? false` or a nullable type.
+- SQL Server `DateTime` parameters bind as `DbType.DateTime2`, so `datetime2` values keep full
+  precision. Columns typed legacy `datetime` still bind as `DateTime`.
+- The runtime length guard counts characters (code points) on postgres, mysql and sqlite,
+  matching how those databases measure length. SQL Server still counts UTF-16 units.
 - `--connection-env`, and `JAUNTYQ_CONNECTION` when no variable name is given, now take
   precedence over `--connection` when both are set. Before, `--connection` won and the
   environment variable was read only when it was empty.
@@ -25,6 +44,37 @@ condensed.
   state was ambiguous.
 
 ### Fixed
+- Parser: `FOR`, `FETCH`, `OPTION` and `WINDOW` after an unaliased table are no longer taken as
+  its alias, and end a JOIN's ON clause and the ORDER BY list. A `WINDOW w AS (ORDER BY ...)`
+  definition no longer adds an ORDER BY item. A FROM inside a parenthesised select-list
+  expression no longer adds a table. A SELECT with no FROM that ends in `;` keeps its aliases.
+  Postgres `E'...\'...'` strings are one literal. `WITH x AS [NOT] MATERIALIZED (...)` is a CTE.
+- Performance hints no longer read an upsert's `SET col = excluded.col` as a WHERE filter (false
+  JNT8004).
+- Literal range and inequality comparisons no longer raise a false JNT5001/JNT5002 overflow
+  error. An unqualified `JOIN ... USING` column is no longer reported ambiguous (JNT2003). A
+  RETURNING column qualified with the UPDATE/DELETE target's alias gets its real type instead of
+  `object`.
+- Migration simulation: on postgres, dropping a column drops every index that used it, instead of
+  leaving a unique index on the remaining columns. `DROP INDEX` removes the index. `CREATE TABLE`
+  / `ADD COLUMN IF NOT EXISTS` on an existing object is a no-op, not JNT9002. MySQL `ADD COLUMN ...
+  FIRST/AFTER` places the column. `timestamptz`/`timetz` map like a live pull. Columns named
+  `count`, `min`, `max`, `sum` or `avg` are kept. `DROP TABLE a, b` drops both. `SELECT *` queries
+  are checked by JNT9004 when a migration changes a column they return.
+- SQLite: a foreign key that names only the parent table resolves to the parent's primary key,
+  and an `INTEGER PRIMARY KEY` that is not the rowid (`WITHOUT ROWID`, column-level
+  `PRIMARY KEY DESC`) is not an identity column, in both extraction and migration simulation.
+- Extraction: MySQL 8 columns with an expression default are no longer marked computed (they were
+  left out of INSERT/UPDATE). Postgres index capture ignores `INCLUDE` columns. Postgres
+  materialized-view enum columns keep their enum type when the type needs quoting or sits off
+  `search_path`. SQL Server captures result shapes for procedures outside the default schema.
+- Postgres json/jsonb parameters and bulk-insert (COPY) values bind as `Json`/`Jsonb`, not text,
+  which the server rejected (42804).
+- `-- @identity` quotes an identity column that cannot be written bare, and on SQL Server is
+  rejected (JNT7001) on `INSERT ... SELECT`, which wrote the rows and then always threw.
+- `-- @proc` scripts with an INSERT/UPDATE/DELETE body return rows affected instead of -1.
+- A root-level query file no longer takes the SQL folder's name as its entity name when paths are
+  absolute. Query files named `Core.sql` or `Row.sql` no longer abort the generator (CS8785).
 - A project checked out under a folder named `migrations` or `ddl` (for example
   `/home/ann/migrations/shop/`) no longer has every query file treated as a migration or DDL file:
   only folders below the project folder count. A file under both names (`db/migrations/ddl/x.sql`)
