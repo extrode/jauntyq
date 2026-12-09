@@ -257,6 +257,20 @@ public class ValueSafetyTests
         Assert.True(HasQuerySource(result));
     }
 
+    [Theory]
+    [InlineData("products.quantity < 40000")]
+    [InlineData("products.quantity >= -40000")]
+    [InlineData("products.unit_price < 123456789.99")]
+    [InlineData("products.product_name < 'ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ'")]
+    [InlineData("products.quantity <> 40000")]
+    public void RangeComparisonOutsideColumnDomain_NoValueSafetyDiagnostics(string predicate)
+    {
+        var result = Run("select product_id\nfrom products\nwhere " + predicate);
+
+        Assert.DoesNotContain(result.Diagnostics, d => d.Id.StartsWith("JNT5"));
+        Assert.True(HasQuerySource(result));
+    }
+
     [Fact]
     public void FittingLiterals_NoValueSafetyDiagnostics()
     {
@@ -296,6 +310,16 @@ public class ValueSafetyTests
 
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out _, out _);
         return driver.GetRunResult();
+    }
+
+    [Theory]
+    [InlineData("update flags f set level = 1 where f.level = 200")]
+    [InlineData("delete from flags f where f.level = 200")]
+    public void LiteralQualifiedWithTheTargetAlias_IsChecked_JNT5002(string sql)
+    {
+        var result = RunTinyint("mysql", "tinyint", sql);
+
+        Assert.Single(result.Diagnostics, d => d.Id == "JNT5002");
     }
 
     [Fact]

@@ -6,6 +6,22 @@ namespace Extrode.JauntyQ.Generator;
 public static partial class QueryValidator
 {
     /// <summary>
+    /// Maps each of the statement's tables, keyed by alias or else table name,
+    /// to its table name. An UPDATE/DELETE target's alias is held off the
+    /// TableRef in <see cref="QueryModel.TargetAlias"/>, so it is added here
+    /// for Tables[0]. Shared by the validator and ProjectionBuilder.
+    /// </summary>
+    internal static void AddTableAliases(QueryModel query, Dictionary<string, string> aliasToTable)
+    {
+        foreach (var table in query.Tables)
+        {
+            string key = !string.IsNullOrEmpty(table.Alias) ? table.Alias : table.TableName;
+            aliasToTable[key] = table.TableName;
+        }
+        if (query.TargetAlias.Length > 0 && query.Tables.Count > 0)
+            aliasToTable[query.TargetAlias] = query.Tables[0].TableName;
+    }
+    /// <summary>
     /// Resolves an (alias, column) reference to its schema column and canonical
     /// table. Shared by the per-query analyzers here and the cross-query
     /// NPlusOneAnalyzer (JNT8008): alias-qualified references resolve through
