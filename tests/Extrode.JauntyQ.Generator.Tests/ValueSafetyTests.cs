@@ -182,6 +182,7 @@ public class ValueSafetyTests
     [InlineData("postgres", "E'{0}\\'c'")]
     [InlineData("postgres", "e'{0}a\\x41'")]
     [InlineData("postgres", "E'{0}a\\101'")]
+    [InlineData("postgres", "E'{0}a\\uD83D\\uDE00'")]
     [InlineData("mysql", "'{0}\\'c'")]
     public void BackslashEscapedLiteralWithinLimit_NoJNT5001(string dialect, string literal)
     {

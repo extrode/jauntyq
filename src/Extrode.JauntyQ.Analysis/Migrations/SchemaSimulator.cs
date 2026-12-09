@@ -397,28 +397,36 @@ public static class SchemaSimulator
     /// SQLite qualify an index by schema, not table, and Postgres matches the
     /// (already folded or quoted) name exactly. A name the schema does not
     /// hold is not an error: CREATE INDEX is not simulated, so an index a
-    /// prior migration created is legitimately absent here.
+    /// prior migration created is legitimately absent here. The tokenizer
+    /// joins a qualified name with dots, so a quoted name holding a dot
+    /// ("ix.a") looks qualified: a name some index carries whole is that
+    /// index, not a qualifier plus a shorter name.
     /// </summary>
     private static void ApplyDropIndex(DatabaseSchema schema, MigrationStatement stmt)
     {
         bool postgres = string.Equals(schema.Dialect, "postgres", StringComparison.OrdinalIgnoreCase);
         bool schemaQualified = postgres || string.Equals(schema.Dialect, "sqlite", StringComparison.OrdinalIgnoreCase);
         var nameComparison = postgres ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        var tables = new List<TableSchema>();
         foreach (var table in schema.Tables.Values)
         {
-            if (stmt.TableName.Length > 0 && !string.Equals(table.Name, stmt.TableName, StringComparison.OrdinalIgnoreCase))
-                continue;
-            table.Indexes.RemoveAll(ix => stmt.ColumnNames.Exists(n =>
+            if (stmt.TableName.Length == 0 || string.Equals(table.Name, stmt.TableName, StringComparison.OrdinalIgnoreCase))
+                tables.Add(table);
+        }
+        foreach (string n in stmt.ColumnNames)
+        {
+            bool whole = tables.Exists(t => t.Indexes.Exists(ix => string.Equals(ix.Name, n, nameComparison)));
+            int dot = whole ? -1 : n.LastIndexOf('.');
+            foreach (var table in tables)
             {
-                int dot = n.LastIndexOf('.');
                 if (dot >= 0 && !schemaQualified)
                 {
                     string qualifier = n.Substring(0, dot);
                     if (!string.Equals(table.Name, qualifier.Substring(qualifier.LastIndexOf('.') + 1), StringComparison.OrdinalIgnoreCase))
-                        return false;
+                        continue;
                 }
-                return string.Equals(ix.Name, n.Substring(dot + 1), nameComparison);
-            }));
+                table.Indexes.RemoveAll(ix => string.Equals(ix.Name, n.Substring(dot + 1), nameComparison));
+            }
         }
     }
 

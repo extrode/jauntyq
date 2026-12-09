@@ -1297,6 +1297,22 @@ alter table products add supplier_note nvarchar(50) null;
         Assert.Equal(survivor, Assert.Single(schema.Tables["t"].Indexes).Name);
     }
 
+    [Theory]
+    [InlineData("postgres", "DROP INDEX \"ix.a\";")]
+    [InlineData("sqlserver", "DROP INDEX [ix.a] ON t")]
+    public void DropIndex_QuotedNameWithDot_MatchesTheWholeName(string dialect, string sql)
+    {
+        var snapshot = new DatabaseSchema { Dialect = dialect };
+        snapshot.Tables["t"] = new TableSchema { Name = "t" };
+        snapshot.Tables["t"].Indexes.Add(new IndexSchema { Name = "ix.a", Columns = new List<string> { "a" } });
+        snapshot.Tables["t"].Indexes.Add(new IndexSchema { Name = "a", Columns = new List<string> { "b" } });
+
+        var (schema, errors) = Apply(snapshot, sql);
+
+        Assert.Empty(errors);
+        Assert.Equal("a", Assert.Single(schema.Tables["t"].Indexes).Name);
+    }
+
     [Fact]
     public void AlterColumn_ChangesFacets_KeepsKeyAndIdentity()
     {

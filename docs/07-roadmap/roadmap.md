@@ -110,7 +110,8 @@ Under consideration (future, not now — no commitment):
 ## Shipped
 - **Migration Impact Analysis (003).** Reuses the migration simulator + query
   validator to report which queries a pending migration set affects, classified
-  **SAFE / RISKY / BREAKING**, at build time (`JNT9004` RISKY warning) and via
+  **SAFE / RISKY / BREAKING**, at build time (`JNT9004` warning for RISKY, and for BREAKING through a
+  subquery `*`) and via
   the offline `jauntyq migrate impact` CLI verb. The shared Roslyn-free engine now
   lives in `Extrode.JauntyQ.Analysis`..
 - **Deeper query analysis (004).** Added `JNT8006` (join-not-a-foreign-key) and
