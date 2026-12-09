@@ -13,38 +13,18 @@ public static partial class SqlParser
     /// </summary>
     private static void ExtractPerfHints(List<Token> tokens, QueryModel model)
     {
-        // Bound the WHERE region: from WHERE to GROUP/ORDER/HAVING or end. Depth-
-        // gated (only a top-level, depth-0 keyword counts) so a projection-list
-        // EXISTS(...) subquery -- a supported Feature A expression whose own
-        // inner SELECT is deliberately left in the token stream (it is neither
-        // lifted by ExtractPredicateSubqueries, which only handles WHERE-clause
-        // IN/EXISTS predicates, nor flagged unsupported by DetectUnsupportedConstructs,
-        // which explicitly excludes it) -- can't have its own nested WHERE/GROUP/
-        // ORDER/HAVING keywords mistaken for the enclosing statement's own. Mirrors
-        // the same scanDepth convention already used by ExtractPredicateSubqueries.
-        int start = -1;
-        int end = tokens.Count;
-        int boundaryDepth = 0;
-        for (int i = 0; i < tokens.Count; i++)
-        {
-            if (tokens[i].Type == TokenType.Symbol && tokens[i].Value == "(")
-                boundaryDepth++;
-            if (tokens[i].Type == TokenType.Symbol && tokens[i].Value == ")")
-                boundaryDepth--;
-            if (tokens[i].Type != TokenType.Keyword || boundaryDepth != 0)
-                continue;
-            if (start == -1)
-            {
-                if (tokens[i].Value == "WHERE")
-                    start = i + 1;
-            }
-            else if (tokens[i].Value is "GROUP" or "ORDER" or "HAVING")
-            {
-                end = i;
-                break;
-            }
-        }
-        if (start == -1)
+        // Bound the WHERE region the same way ExtractPredicateAtoms does (see
+        // FindWhereRegion). Depth-gated (only a top-level, depth-0 keyword
+        // counts) so a projection-list EXISTS(...) subquery -- a supported
+        // Feature A expression whose own inner SELECT is deliberately left in
+        // the token stream (it is neither lifted by ExtractPredicateSubqueries,
+        // which only handles WHERE-clause IN/EXISTS predicates, nor flagged
+        // unsupported by DetectUnsupportedConstructs, which explicitly excludes
+        // it) -- can't have its own nested WHERE/GROUP/ORDER/HAVING keywords
+        // mistaken for the enclosing statement's own. An upsert's DO UPDATE SET
+        // after an INSERT...SELECT's WHERE is past the region's ON end, so its
+        // `col = excluded.col` is not read as a filter.
+        if (!FindWhereRegion(tokens, out int start, out int end))
             return;
 
         for (int i = start; i < end; i++)
@@ -175,6 +155,19 @@ public static partial class SqlParser
     /// </summary>
     private static void ExtractPredicateAtoms(List<Token> tokens, QueryModel model)
     {
+        if (!FindWhereRegion(tokens, out int start, out int end))
+            return;
+
+        SplitIntoAtoms(tokens, start, end, model.PredicateAtoms);
+    }
+
+    /// <summary>
+    /// The top-level WHERE region, <c>tokens[start..end)</c>; false when the
+    /// statement has no depth-0 WHERE. Shared by ExtractPredicateAtoms and
+    /// ExtractPerfHints so both read the same clause.
+    /// </summary>
+    private static bool FindWhereRegion(List<Token> tokens, out int start, out int end)
+    {
         // WHERE to the first clause after it or end, depth-gated so a
         // projection-list EXISTS(...) subquery's own clause keywords are never
         // mistaken for this statement's. LIMIT, OFFSET, RETURNING and a locking
@@ -185,8 +178,8 @@ public static partial class SqlParser
         // `tenant_id = @t limit 10` no longer reads as an equality. The words
         // that are not keywords need their next token too, so a column named
         // `option` or `window` is still a column.
-        int start = -1;
-        int end = tokens.Count;
+        start = -1;
+        end = tokens.Count;
         int boundaryDepth = 0;
         for (int i = 0; i < tokens.Count; i++)
         {
@@ -215,10 +208,7 @@ public static partial class SqlParser
                 break;
             }
         }
-        if (start == -1)
-            return;
-
-        SplitIntoAtoms(tokens, start, end, model.PredicateAtoms);
+        return start != -1;
     }
 
     private static bool IsTrailingClause(List<Token> tokens, int i)

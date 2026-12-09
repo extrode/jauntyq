@@ -26,6 +26,20 @@ public class OrderByParserTests
         Assert.Empty(item.BoundTableAlias);
     }
 
+    [Theory]
+    [InlineData("select id, name from users order by name;")]
+    [InlineData("select id, name from users order by name for update")]
+    [InlineData("select id, name from users order by name fetch first 10 rows only")]
+    [InlineData("select id, name from users order by name option (recompile)")]
+    public void PlainColumnBeforeTrailingClause_Captured(string sql)
+    {
+        var model = ParseSql(sql);
+
+        var item = Assert.Single(model.OrderBy);
+        Assert.Equal(OrderByItemKind.PlainColumn, item.Kind);
+        Assert.Equal("name", item.BoundColumnName);
+    }
+
     [Fact]
     public void QualifiedColumn_CapturesAliasAndColumn()
     {

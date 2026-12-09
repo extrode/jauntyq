@@ -162,7 +162,7 @@ public static partial class SqlParser
         {
             var token = tokens[pos];
 
-            if (IsOrderByTerminator(token))
+            if (IsOrderByTerminator(tokens, pos))
                 break;
 
             // commas between items and per-item direction keywords carry no column
@@ -222,10 +222,18 @@ public static partial class SqlParser
         return pos;
     }
 
-    /// <summary>A token that ends the ORDER BY item list (a following clause or End).</summary>
-    private static bool IsOrderByTerminator(Token token) =>
-        token.Type == TokenType.End ||
-        (token.Type == TokenType.Keyword && (IsClauseKeyword(token.Value) || token.Value == "OFFSET"));
+    /// <summary>
+    /// A token that ends the ORDER BY item list: a following clause, OFFSET, a
+    /// trailing clause (see <see cref="IsTrailingClause"/>), a `;`, or End.
+    /// </summary>
+    private static bool IsOrderByTerminator(List<Token> tokens, int pos)
+    {
+        var token = tokens[pos];
+        return token.Type == TokenType.End ||
+            (token.Type == TokenType.Keyword && (IsClauseKeyword(token.Value) || token.Value == "OFFSET")) ||
+            (token.Type == TokenType.Symbol && token.Value == ";") ||
+            IsTrailingClause(tokens, pos);
+    }
 
     /// <summary>
     /// True when the identifier at <paramref name="pos"/> is a complete ORDER BY
@@ -246,7 +254,7 @@ public static partial class SqlParser
             return true;
         if (IsNullsOrdering(tokens, pos + 1))
             return true;
-        return IsOrderByTerminator(next);
+        return IsOrderByTerminator(tokens, pos + 1);
     }
 
     /// <summary>True at the NULLS of an ORDER BY item's NULLS FIRST / NULLS LAST modifier.</summary>
@@ -269,7 +277,7 @@ public static partial class SqlParser
                 depth--;
             else if (depth == 0 && t.Type == TokenType.Symbol && t.Value == ",")
                 break;
-            else if (depth == 0 && (IsOrderByTerminator(t) || IsNullsOrdering(tokens, pos)))
+            else if (depth == 0 && (IsOrderByTerminator(tokens, pos) || IsNullsOrdering(tokens, pos)))
                 break;
 
             pos++;

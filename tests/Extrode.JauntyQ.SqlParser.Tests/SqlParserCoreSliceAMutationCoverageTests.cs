@@ -70,6 +70,21 @@ public class SqlParserCoreSliceAMutationCoverageTests
         Assert.Null(model.TargetTable);
     }
 
+    [Theory]
+    [InlineData("SELECT jobs.id FROM jobs FOR UPDATE SKIP LOCKED")]
+    [InlineData("SELECT jobs.id FROM jobs OPTION (RECOMPILE)")]
+    [InlineData("SELECT jobs.id FROM jobs FETCH FIRST 5 ROWS ONLY")]
+    [InlineData("SELECT jobs.id FROM jobs WINDOW w AS (ORDER BY score)")]
+    [InlineData("SELECT jobs.id FROM t JOIN jobs FOR UPDATE")]
+    [InlineData("SELECT jobs.id FROM t JOIN jobs OPTION (RECOMPILE)")]
+    public void TrailingClauseAfterUnaliasedTable_IsNotItsAlias(string sql)
+    {
+        var model = ParseSql(sql);
+
+        Assert.Equal("jobs", model.Tables[^1].TableName);
+        Assert.Empty(model.Tables[^1].Alias);
+    }
+
     [Fact]
     public void OrderByLeadingMinus_IsOneExpressionItem()
     {
