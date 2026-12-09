@@ -86,11 +86,17 @@ VALUES (@Slug, @Title, @Body, @AuthorId)
 Declares the result shape explicitly. Three forms:
 
 - `-- @result void`, no result set; the method returns `int` (row count). Use
-  for INSERT/UPDATE/DELETE.
+  for INSERT/UPDATE/DELETE. On a statement that returns rows (a SELECT, a
+  RETURNING or SQL Server OUTPUT clause) or combined with `-- @identity`,
+  `-- @first` or `-- @stream` it is an error (`JNT3003`).
 - `-- @result TypeName`, materialize rows into an existing type instead of a
-  generated POCO. May be fully qualified.
+  generated POCO. May be fully qualified. The generated code sets the same
+  PascalCase properties the generated POCO would have had, so a type that
+  lacks one fails as an ordinary C# compile error in the generated file.
 - `-- @result (int Id, string Name)`, inline column list; generates a
-  query-specific DTO. Names must match the SELECT aliases.
+  query-specific DTO. Names must match the SELECT aliases after PascalCasing
+  (case-insensitive), one per column (`JNT3012` otherwise). The DTO keeps
+  the declared order; each column is read as its declared type.
 
 ```sql
 -- @result void

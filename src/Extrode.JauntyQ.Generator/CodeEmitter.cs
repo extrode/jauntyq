@@ -196,7 +196,8 @@ public static partial class CodeEmitter
         // Full-row projections return the canonical per-table POCO (e.g.
         // Shipper) instead of a query-specific nested Result type; only
         // genuine custom projections (joins, partial selects) get their own.
-        if (canonicalRowType == null)
+        // -- @result TypeName materializes into the user's type instead.
+        if (canonicalRowType == null && directives?.ResultTypeName == null)
         {
             sb.AppendLine("        public static partial class Result");
             sb.AppendLine("        {");

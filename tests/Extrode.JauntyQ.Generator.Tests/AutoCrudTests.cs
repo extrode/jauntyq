@@ -189,7 +189,6 @@ public class AutoCrudTests
     [Theory]
     [InlineData("-- @result CategoryCard\n")]
     [InlineData("-- @result (int CategoryId, string CategoryName)\n")]
-    [InlineData("-- @result void\n")]
     public void FullRowQuery_WithAnyResultDirective_DoesNotUseTheCanonicalRowType(string directive)
     {
         var (result, _) = RunAutoCrud(autoCrud: false,

@@ -299,6 +299,7 @@ class Extrode.JauntyQ.Generator.JauntyDiagnostics
     field JNT3009:DiagnosticDescriptor
     field JNT3010:DiagnosticDescriptor
     field JNT3011:DiagnosticDescriptor
+    field JNT3012:DiagnosticDescriptor
     field JNT4003:DiagnosticDescriptor
     field JNT4004:DiagnosticDescriptor
     field JNT4005:DiagnosticDescriptor

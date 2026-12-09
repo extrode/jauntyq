@@ -197,9 +197,13 @@ public static partial class CodeEmitter
     internal static void EmitColumnNames(System.Text.StringBuilder sb, string methodName, ProjectionModel projection)
     {
         sb.Append($"        private static readonly string[] __{methodName}Columns = {{ ");
-        for (int i = 0; i < projection.Columns.Count; i++)
+        // Ordered by reader ordinal: an inline -- @result list keeps its own
+        // declared order but each column still reads its SELECT position.
+        var ordered = new System.Collections.Generic.List<ProjectionColumn>(projection.Columns);
+        ordered.Sort((a, b) => a.Ordinal.CompareTo(b.Ordinal));
+        for (int i = 0; i < ordered.Count; i++)
         {
-            var col = projection.Columns[i];
+            var col = ordered[i];
             string sourceName = string.IsNullOrEmpty(col.SourceName) ? col.Name : col.SourceName;
             if (i > 0) sb.Append(", ");
             // JNT2004 (C3): sourceName comes from a SQL alias/column and is
