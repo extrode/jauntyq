@@ -614,6 +614,15 @@ public static partial class QueryValidator
     }
 
     /// <summary>
+    /// True when <paramref name="dialect"/> measures a text column's
+    /// <c>MaxLength</c> in UTF-16 code units (SQL Server), false when in
+    /// characters. Shared by the JNT5001 literal check below and the runtime
+    /// write guard CodeEmitter emits, so the two cannot disagree.
+    /// </summary>
+    internal static bool MeasuresLengthInCodeUnits(string? dialect) =>
+        string.Equals(dialect, "sqlserver", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// The length of a decoded string literal in the unit the target engine
     /// measures <c>MaxLength</c> in.
     ///
@@ -631,7 +640,7 @@ public static partial class QueryValidator
     /// </summary>
     private static int MeasureLiteralLength(string decoded, string dialect)
     {
-        if (string.Equals(dialect, "sqlserver", StringComparison.OrdinalIgnoreCase))
+        if (MeasuresLengthInCodeUnits(dialect))
             return decoded.Length;
 
         int characters = 0;

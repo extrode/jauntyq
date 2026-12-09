@@ -138,6 +138,9 @@ public static partial class CodeEmitter
                 // Stryker disable once String : with "" every type passes EndsWith, but a type with no trailing '?' then has its last letter cut off, and no value type name minus its last letter is a value type
                 bool nullableValueType = ct.EndsWith("?") && IsNonNullableValueType(ct.Substring(0, ct.Length - 1), schema);
                 string writeExpr = nullableValueType ? $"row.{prop}.Value" : $"row.{prop}";
+                string? jsonType = PostgresJsonNpgsqlDbType(c.DbType);
+                if (jsonType != null)
+                    writeExpr += $", {TypeRef(schema, "NpgsqlDbType", "NpgsqlTypes")}.{jsonType}";
                 sb.AppendLine($"                        if (row.{prop} is null)");
                 sb.AppendLine(isAsync
                     ? "                            await __importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);"

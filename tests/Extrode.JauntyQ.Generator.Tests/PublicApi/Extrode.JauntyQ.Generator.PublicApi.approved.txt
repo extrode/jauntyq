@@ -11,6 +11,7 @@ enum Extrode.JauntyQ.Analysis.AnalysisSeverity
     field Warning:AnalysisSeverity
 class Extrode.JauntyQ.Analysis.AutoCrud
     method DescribeUnusableTable(TableSchema,String):String
+    method IsBareIdentifier(String,String,SqlIdentifierPosition):Boolean
     method ScopeFirst(List<ColumnSchema>,List<ColumnSchema>):List<ColumnSchema>
     method Synthesize(DatabaseSchema):List<SyntheticQuery>
     method Synthesize(DatabaseSchema,IReadOnlyList<ScopeColumn>):List<SyntheticQuery>

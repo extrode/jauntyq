@@ -362,11 +362,14 @@ namespace Extrode.JauntyQ.Generated
         public readonly bool IsWriteTarget;   // INSERT value / UPDATE SET / upsert column
         public readonly string? ColumnDisplay; // "table.column" for guard messages
         public readonly bool IsEach;          // -- @each: CSharpType is IReadOnlyList<T>, expanded as an IN-list at runtime
+        public readonly string? ColumnDbType; // bound column's snapshot dbType, null when unbound
 
         public EmittedParam(string name, string csharpType, bool isNullable = false,
             int? maxLength = null, int? precision = null, int? scale = null,
-            bool isWriteTarget = false, string? columnDisplay = null, bool isEach = false)
+            bool isWriteTarget = false, string? columnDisplay = null, bool isEach = false,
+            string? columnDbType = null)
         {
+            ColumnDbType = columnDbType;
             Name = name;
             CSharpType = csharpType;
             IsNullable = isNullable;

@@ -325,7 +325,7 @@ public static class AutoCrud
     /// SQL Server/SQLite's unquoted matching is case-insensitive with no
     /// silent rename, so this does not generalize to other dialects).
     /// </summary>
-    private static bool IsBareIdentifier(string name, string? dialect, SqlIdentifierPosition position)
+    public static bool IsBareIdentifier(string name, string? dialect, SqlIdentifierPosition position)
         => DescribeIdentifier(name, dialect, position) == null;
 
     /// <summary>

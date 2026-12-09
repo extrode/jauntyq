@@ -575,6 +575,46 @@ public class ValueSafetyTests
     }
 
     [Fact]
+    public void WriteParamGuard_Sqlite_CountsCodePoints_SizeNeverTruncatesBelowCodeUnits()
+    {
+        var result = RunVarchar("sqlite", "insert into notes (body) values (@body)");
+        string source = result.Results[0].GeneratedSources.Single(s => s.HintName == "Notes.TestQuery.g.cs").SourceText.ToString();
+
+        Assert.Contains("if (body.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(body) / 4 > 40)", source);
+        Assert.Contains(".Size = body.Length > 40 ? body.Length : 40;", source);
+    }
+
+    // MySqlConnector never truncates input values to Size, so the fixed Size stays.
+    [Fact]
+    public void WriteParamGuard_MySql_CountsCodePoints_KeepsFixedSize()
+    {
+        var result = RunVarchar("mysql", "insert into notes (body) values (@body)");
+        string source = result.Results[0].GeneratedSources.Single(s => s.HintName == "Notes.TestQuery.g.cs").SourceText.ToString();
+
+        Assert.Contains("if (body.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(body) / 4 > 40)", source);
+        Assert.Contains(".Size = 40;", source);
+    }
+
+    [Fact]
+    public void WriteParamGuard_Postgres_CountsCodePoints()
+    {
+        var result = RunVarchar("postgres", "insert into notes (body) values (@body)");
+        string source = result.Results[0].GeneratedSources.Single(s => s.HintName == "Notes.TestQuery.g.cs").SourceText.ToString();
+
+        Assert.Contains("if (body.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(body) / 4 > 40)", source);
+    }
+
+    [Fact]
+    public void WriteParamGuard_SqlServer_CountsCodeUnits()
+    {
+        var result = RunVarchar("sqlserver", "insert into notes (body) values (@body)");
+        string source = result.Results[0].GeneratedSources.Single(s => s.HintName == "Notes.TestQuery.g.cs").SourceText.ToString();
+
+        Assert.Contains("if (body.Length > 40)\n", source.Replace("\r\n", "\n"));
+        Assert.Contains(".Size = 40;", source);
+    }
+
+    [Fact]
     public void NullableWriteParam_GuardIsNullSafe()
     {
         var result = Run("update products\nset notes = @notes, product_name = @product_name\nwhere product_id = @product_id");

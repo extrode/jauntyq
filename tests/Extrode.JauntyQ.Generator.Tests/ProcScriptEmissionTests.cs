@@ -20,6 +20,17 @@ public class ProcScriptEmissionTests
     }
 
     [Fact]
+    public void WriteProc_OmitsNocount_SoRowsAffectedIsReported_SelectProcKeepsIt()
+    {
+        string output = Generate(null,
+            ("db/tables/Customers/ProcAllIds.sql", "-- @proc\nselect id from customers"),
+            ("db/tables/Customers/ProcPurge.sql", "-- @proc\ndelete from customers"));
+
+        Assert.Contains("[Customers_ProcAllIds]AS\nBEGIN\n    SET NOCOUNT ON;\n", output);
+        Assert.Contains("[Customers_ProcPurge]AS\nBEGIN\n    delete from customers\nEND", output);
+    }
+
+    [Fact]
     public void QueryParameterUnboundToAColumn_TakesTheTypeOfTheSameNamedProjectionColumn()
     {
         string output = Generate(null, ("db/tables/Customers/ProcPositive.sql", "-- @proc\nselect id from customers where @Id > 0"));

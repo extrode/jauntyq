@@ -190,6 +190,28 @@ public class BulkInsertTests
 }";
 
     [Fact]
+    public void Postgres_JsonColumns_BulkInsert_WritesWithJsonNpgsqlDbType()
+    {
+        var src = AllSources(Run(@"{
+  ""dialect"": ""postgres"",
+  ""tables"": {
+    ""widgets"": {
+      ""name"": ""widgets"",
+      ""columns"": {
+        ""widget_id"": { ""name"": ""widget_id"", ""dbType"": ""int"", ""isNullable"": false, ""isPrimaryKey"": true, ""isIdentity"": true },
+        ""metadata"": { ""name"": ""metadata"", ""dbType"": ""jsonb"", ""isNullable"": false },
+        ""extra"": { ""name"": ""extra"", ""dbType"": ""json"", ""isNullable"": true }
+      }
+    }
+  }
+}"));
+
+        Assert.Contains("__importer.Write(row.Metadata, NpgsqlDbType.Jsonb);", src);
+        Assert.Contains("__importer.Write(row.Extra, NpgsqlDbType.Json);", src);
+        Assert.Contains("await __importer.WriteAsync(row.Metadata, NpgsqlDbType.Jsonb, cancellationToken)", src);
+    }
+
+    [Fact]
     public void Postgres_NonNullableDateTimeOffsetColumn_BulkInsert_TakesUnconditionalWritePath()
     {
         var src = AllSources(Run(PostgresDateTimeOffsetSchemaJson));

@@ -46,7 +46,11 @@ public static partial class CodeEmitter
         // only checks C#-identifier shape, not SQL reserved words, so a proc named
         // e.g. "User" or "Order" is reachable here and unbracketed would be a
         // T-SQL syntax error.
-        var procSql = $"CREATE OR ALTER PROCEDURE [{procName}]{paramBlock}AS\nBEGIN\n    SET NOCOUNT ON;\n    {bodySql}\nEND";
+        // NOCOUNT only for a SELECT body: a write proc is called through
+        // ExecuteNonQuery, which returns -1 under NOCOUNT ON instead of the
+        // rows affected.
+        string nocount = query.StatementType == StatementType.Select ? "    SET NOCOUNT ON;\n" : "";
+        var procSql = $"CREATE OR ALTER PROCEDURE [{procName}]{paramBlock}AS\nBEGIN\n{nocount}    {bodySql}\nEND";
 
         sb.AppendLine("        public static partial class Proc");
         sb.AppendLine("        {");

@@ -83,6 +83,19 @@ public class CodeEmitterIdentityInsertTests
     }
 
     [Theory]
+    [InlineData("postgres", "Id", "insert into \"Blogs\" (\"Title\") values (@title)\nRETURNING \"Id\"")]
+    [InlineData("sqlite", "Id", "insert into \"Blogs\" (\"Title\") values (@title)\nRETURNING Id")]
+    [InlineData("sqlite", "Order Id", "insert into \"Blogs\" (\"Title\") values (@title)\nRETURNING \"Order Id\"")]
+    [InlineData("sqlserver", "Order Id", "insert into \"Blogs\" (\"Title\") OUTPUT INSERTED.[Order Id]\nvalues (@title)")]
+    [InlineData("postgres", "id", "insert into \"Blogs\" (\"Title\") values (@title)\nRETURNING id")]
+    public void IdentityColumnThatCannotBeWrittenBare_IsQuotedPerDialect(string dialect, string column, string expected)
+    {
+        string sql = "insert into \"Blogs\" (\"Title\") values (@title)";
+
+        Assert.Equal(expected, CodeEmitter.BuildIdentityInsertSql(sql, dialect, column));
+    }
+
+    [Theory]
     [InlineData("insert into t select 1")]
     [InlineData("insert into t select 1 -- no values here")]
     [InlineData("insert into t select 1 /* no values here")]

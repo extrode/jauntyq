@@ -276,7 +276,10 @@ public static partial class CodeEmitter
                 {
                     sb.AppendLine($"                var {varName} = new {npgsqlParameterType} {{ ParameterName = \"@{param.Name}\" }};");
                     string? pgAdoDbType = MapCSharpTypeToAdoDbType(param.CSharpType);
-                    if (pgAdoDbType != null)
+                    string? pgJsonType = PostgresJsonNpgsqlDbType(param.ColumnDbType);
+                    if (pgJsonType != null)
+                        sb.AppendLine($"                {varName}.NpgsqlDbType = {npgsqlDbTypeEnum}.{pgJsonType};");
+                    else if (pgAdoDbType != null)
                         sb.AppendLine($"                {varName}.DbType = {dbTypeEnum}.{pgAdoDbType};");
                     sb.AppendLine($"                {varName}.Value = (object?){param.CSharpName} ?? {dbNull}.Value;");
                 }
@@ -303,12 +306,12 @@ public static partial class CodeEmitter
                 continue;
             }
 
-            string? adoDbType = MapCSharpTypeToAdoDbType(param.CSharpType);
+            string? adoDbType = MapCSharpTypeToAdoDbType(param.CSharpType, dialect, param.ColumnDbType);
             if (adoDbType != null)
             {
                 sb.AppendLine($"                {varName}.DbType = {dbTypeEnum}.{adoDbType};");
             }
-            EmitParameterSizing(sb, param, varName);
+            EmitParameterSizing(sb, param, varName, dialect);
             // DbParameter.Value is object, so value types box exactly once per
             // call here - an ADO.NET boundary cost every library pays. For
             // non-nullable value types the DBNull coalesce is dead code, so
@@ -337,7 +340,7 @@ public static partial class CodeEmitter
         string? dialect = schema?.Dialect;
         string elementType = GetEachElementType(param.CSharpType);
         string loopVar = $"__ib_{param.Name}";
-        string? adoDbType = MapCSharpTypeToAdoDbType(elementType);
+        string? adoDbType = MapCSharpTypeToAdoDbType(elementType, dialect, param.ColumnDbType);
 
         // Spec 013 T12: WHERE status IN (-- @each) over an enum column is
         // reachable on both dialects. Handled ahead of the dialect split

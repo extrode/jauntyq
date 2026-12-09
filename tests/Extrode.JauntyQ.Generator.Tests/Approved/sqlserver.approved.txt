@@ -393,7 +393,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p4 = __cmd.CreateParameter();
                 __p4.ParameterName = "@CreatedAt";
-                __p4.DbType = DbType.DateTime;
+                __p4.DbType = DbType.DateTime2;
                 __p4.Value = CreatedAt;
                 __cmd.Parameters.Add(__p4);
 
@@ -465,7 +465,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p4 = __cmd.CreateParameter();
                 __p4.ParameterName = "@CreatedAt";
-                __p4.DbType = DbType.DateTime;
+                __p4.DbType = DbType.DateTime2;
                 __p4.Value = CreatedAt;
                 __cmd.Parameters.Add(__p4);
 
@@ -537,7 +537,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p4 = __cmd.CreateParameter();
                 __p4.ParameterName = "@CreatedAt";
-                __p4.DbType = DbType.DateTime;
+                __p4.DbType = DbType.DateTime2;
                 __p4.Value = CreatedAt;
                 __cmd.Parameters.Add(__p4);
 
@@ -609,7 +609,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p4 = __cmd.CreateParameter();
                 __p4.ParameterName = "@CreatedAt";
-                __p4.DbType = DbType.DateTime;
+                __p4.DbType = DbType.DateTime2;
                 __p4.Value = CreatedAt;
                 __cmd.Parameters.Add(__p4);
 
@@ -700,7 +700,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p4 = __cmd.CreateParameter();
                 __p4.ParameterName = "@CreatedAt";
-                __p4.DbType = DbType.DateTime;
+                __p4.DbType = DbType.DateTime2;
                 __p4.Value = CreatedAt;
                 __cmd.Parameters.Add(__p4);
 
@@ -773,7 +773,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p4 = __cmd.CreateParameter();
                 __p4.ParameterName = "@CreatedAt";
-                __p4.DbType = DbType.DateTime;
+                __p4.DbType = DbType.DateTime2;
                 __p4.Value = CreatedAt;
                 __cmd.Parameters.Add(__p4);
 
@@ -846,7 +846,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p4 = __cmd.CreateParameter();
                 __p4.ParameterName = "@CreatedAt";
-                __p4.DbType = DbType.DateTime;
+                __p4.DbType = DbType.DateTime2;
                 __p4.Value = CreatedAt;
                 __cmd.Parameters.Add(__p4);
 
@@ -919,7 +919,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p4 = __cmd.CreateParameter();
                 __p4.ParameterName = "@CreatedAt";
-                __p4.DbType = DbType.DateTime;
+                __p4.DbType = DbType.DateTime2;
                 __p4.Value = CreatedAt;
                 __cmd.Parameters.Add(__p4);
 
@@ -2629,7 +2629,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Before";
-                __p0.DbType = DbType.DateTime;
+                __p0.DbType = DbType.DateTime2;
                 __p0.Value = Before;
                 __cmd.Parameters.Add(__p0);
 
@@ -2654,7 +2654,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Before";
-                __p0.DbType = DbType.DateTime;
+                __p0.DbType = DbType.DateTime2;
                 __p0.Value = Before;
                 __cmd.Parameters.Add(__p0);
 
@@ -2679,7 +2679,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Before";
-                __p0.DbType = DbType.DateTime;
+                __p0.DbType = DbType.DateTime2;
                 __p0.Value = Before;
                 __cmd.Parameters.Add(__p0);
 
@@ -2704,7 +2704,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Before";
-                __p0.DbType = DbType.DateTime;
+                __p0.DbType = DbType.DateTime2;
                 __p0.Value = Before;
                 __cmd.Parameters.Add(__p0);
 
@@ -3132,13 +3132,13 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p6 = __cmd.CreateParameter();
                 __p6.ParameterName = "@created_at";
-                __p6.DbType = DbType.DateTime;
+                __p6.DbType = DbType.DateTime2;
                 __p6.Value = created_at;
                 __cmd.Parameters.Add(__p6);
 
                 DbParameter __p7 = __cmd.CreateParameter();
                 __p7.ParameterName = "@birthday";
-                __p7.DbType = DbType.DateTime;
+                __p7.DbType = DbType.DateTime2;
                 __p7.Value = (object?)birthday ?? DBNull.Value;
                 __cmd.Parameters.Add(__p7);
 
@@ -3256,13 +3256,13 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p6 = __cmd.CreateParameter();
                 __p6.ParameterName = "@created_at";
-                __p6.DbType = DbType.DateTime;
+                __p6.DbType = DbType.DateTime2;
                 __p6.Value = created_at;
                 __cmd.Parameters.Add(__p6);
 
                 DbParameter __p7 = __cmd.CreateParameter();
                 __p7.ParameterName = "@birthday";
-                __p7.DbType = DbType.DateTime;
+                __p7.DbType = DbType.DateTime2;
                 __p7.Value = (object?)birthday ?? DBNull.Value;
                 __cmd.Parameters.Add(__p7);
 
@@ -3380,13 +3380,13 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p6 = __cmd.CreateParameter();
                 __p6.ParameterName = "@created_at";
-                __p6.DbType = DbType.DateTime;
+                __p6.DbType = DbType.DateTime2;
                 __p6.Value = created_at;
                 __cmd.Parameters.Add(__p6);
 
                 DbParameter __p7 = __cmd.CreateParameter();
                 __p7.ParameterName = "@birthday";
-                __p7.DbType = DbType.DateTime;
+                __p7.DbType = DbType.DateTime2;
                 __p7.Value = (object?)birthday ?? DBNull.Value;
                 __cmd.Parameters.Add(__p7);
 
@@ -3504,13 +3504,13 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p6 = __cmd.CreateParameter();
                 __p6.ParameterName = "@created_at";
-                __p6.DbType = DbType.DateTime;
+                __p6.DbType = DbType.DateTime2;
                 __p6.Value = created_at;
                 __cmd.Parameters.Add(__p6);
 
                 DbParameter __p7 = __cmd.CreateParameter();
                 __p7.ParameterName = "@birthday";
-                __p7.DbType = DbType.DateTime;
+                __p7.DbType = DbType.DateTime2;
                 __p7.Value = (object?)birthday ?? DBNull.Value;
                 __cmd.Parameters.Add(__p7);
 
@@ -3984,7 +3984,6 @@ namespace Extrode.JauntyQ.Generated
     @Id int
 AS
 BEGIN
-    SET NOCOUNT ON;
     update customers set name = @Name where id = @Id
 END";
         }
@@ -5225,13 +5224,13 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p6 = __cmd.CreateParameter();
                 __p6.ParameterName = "@created_at";
-                __p6.DbType = DbType.DateTime;
+                __p6.DbType = DbType.DateTime2;
                 __p6.Value = created_at;
                 __cmd.Parameters.Add(__p6);
 
                 DbParameter __p7 = __cmd.CreateParameter();
                 __p7.ParameterName = "@birthday";
-                __p7.DbType = DbType.DateTime;
+                __p7.DbType = DbType.DateTime2;
                 __p7.Value = (object?)birthday ?? DBNull.Value;
                 __cmd.Parameters.Add(__p7);
 
@@ -5358,13 +5357,13 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p6 = __cmd.CreateParameter();
                 __p6.ParameterName = "@created_at";
-                __p6.DbType = DbType.DateTime;
+                __p6.DbType = DbType.DateTime2;
                 __p6.Value = created_at;
                 __cmd.Parameters.Add(__p6);
 
                 DbParameter __p7 = __cmd.CreateParameter();
                 __p7.ParameterName = "@birthday";
-                __p7.DbType = DbType.DateTime;
+                __p7.DbType = DbType.DateTime2;
                 __p7.Value = (object?)birthday ?? DBNull.Value;
                 __cmd.Parameters.Add(__p7);
 
@@ -5491,13 +5490,13 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p6 = __cmd.CreateParameter();
                 __p6.ParameterName = "@created_at";
-                __p6.DbType = DbType.DateTime;
+                __p6.DbType = DbType.DateTime2;
                 __p6.Value = created_at;
                 __cmd.Parameters.Add(__p6);
 
                 DbParameter __p7 = __cmd.CreateParameter();
                 __p7.ParameterName = "@birthday";
-                __p7.DbType = DbType.DateTime;
+                __p7.DbType = DbType.DateTime2;
                 __p7.Value = (object?)birthday ?? DBNull.Value;
                 __cmd.Parameters.Add(__p7);
 
@@ -5624,13 +5623,13 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p6 = __cmd.CreateParameter();
                 __p6.ParameterName = "@created_at";
-                __p6.DbType = DbType.DateTime;
+                __p6.DbType = DbType.DateTime2;
                 __p6.Value = created_at;
                 __cmd.Parameters.Add(__p6);
 
                 DbParameter __p7 = __cmd.CreateParameter();
                 __p7.ParameterName = "@birthday";
-                __p7.DbType = DbType.DateTime;
+                __p7.DbType = DbType.DateTime2;
                 __p7.Value = (object?)birthday ?? DBNull.Value;
                 __cmd.Parameters.Add(__p7);
 
@@ -5777,13 +5776,13 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p6 = __cmd.CreateParameter();
                 __p6.ParameterName = "@created_at";
-                __p6.DbType = DbType.DateTime;
+                __p6.DbType = DbType.DateTime2;
                 __p6.Value = created_at;
                 __cmd.Parameters.Add(__p6);
 
                 DbParameter __p7 = __cmd.CreateParameter();
                 __p7.ParameterName = "@birthday";
-                __p7.DbType = DbType.DateTime;
+                __p7.DbType = DbType.DateTime2;
                 __p7.Value = (object?)birthday ?? DBNull.Value;
                 __cmd.Parameters.Add(__p7);
 
@@ -5900,13 +5899,13 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p6 = __cmd.CreateParameter();
                 __p6.ParameterName = "@created_at";
-                __p6.DbType = DbType.DateTime;
+                __p6.DbType = DbType.DateTime2;
                 __p6.Value = created_at;
                 __cmd.Parameters.Add(__p6);
 
                 DbParameter __p7 = __cmd.CreateParameter();
                 __p7.ParameterName = "@birthday";
-                __p7.DbType = DbType.DateTime;
+                __p7.DbType = DbType.DateTime2;
                 __p7.Value = (object?)birthday ?? DBNull.Value;
                 __cmd.Parameters.Add(__p7);
 
@@ -6023,13 +6022,13 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p6 = __cmd.CreateParameter();
                 __p6.ParameterName = "@created_at";
-                __p6.DbType = DbType.DateTime;
+                __p6.DbType = DbType.DateTime2;
                 __p6.Value = created_at;
                 __cmd.Parameters.Add(__p6);
 
                 DbParameter __p7 = __cmd.CreateParameter();
                 __p7.ParameterName = "@birthday";
-                __p7.DbType = DbType.DateTime;
+                __p7.DbType = DbType.DateTime2;
                 __p7.Value = (object?)birthday ?? DBNull.Value;
                 __cmd.Parameters.Add(__p7);
 
@@ -6146,13 +6145,13 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p6 = __cmd.CreateParameter();
                 __p6.ParameterName = "@created_at";
-                __p6.DbType = DbType.DateTime;
+                __p6.DbType = DbType.DateTime2;
                 __p6.Value = created_at;
                 __cmd.Parameters.Add(__p6);
 
                 DbParameter __p7 = __cmd.CreateParameter();
                 __p7.ParameterName = "@birthday";
-                __p7.DbType = DbType.DateTime;
+                __p7.DbType = DbType.DateTime2;
                 __p7.Value = (object?)birthday ?? DBNull.Value;
                 __cmd.Parameters.Add(__p7);
 
@@ -9326,7 +9325,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@placed_on";
-                __p1.DbType = DbType.DateTime;
+                __p1.DbType = DbType.DateTime2;
                 __p1.Value = placed_on;
                 __cmd.Parameters.Add(__p1);
 
@@ -9375,7 +9374,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@placed_on";
-                __p1.DbType = DbType.DateTime;
+                __p1.DbType = DbType.DateTime2;
                 __p1.Value = placed_on;
                 __cmd.Parameters.Add(__p1);
 
@@ -9424,7 +9423,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@placed_on";
-                __p1.DbType = DbType.DateTime;
+                __p1.DbType = DbType.DateTime2;
                 __p1.Value = placed_on;
                 __cmd.Parameters.Add(__p1);
 
@@ -9473,7 +9472,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@placed_on";
-                __p1.DbType = DbType.DateTime;
+                __p1.DbType = DbType.DateTime2;
                 __p1.Value = placed_on;
                 __cmd.Parameters.Add(__p1);
 
@@ -9944,7 +9943,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@placed_on";
-                __p1.DbType = DbType.DateTime;
+                __p1.DbType = DbType.DateTime2;
                 __p1.Value = placed_on;
                 __cmd.Parameters.Add(__p1);
 
@@ -9996,7 +9995,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@placed_on";
-                __p1.DbType = DbType.DateTime;
+                __p1.DbType = DbType.DateTime2;
                 __p1.Value = placed_on;
                 __cmd.Parameters.Add(__p1);
 
@@ -10048,7 +10047,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@placed_on";
-                __p1.DbType = DbType.DateTime;
+                __p1.DbType = DbType.DateTime2;
                 __p1.Value = placed_on;
                 __cmd.Parameters.Add(__p1);
 
@@ -10100,7 +10099,7 @@ namespace Extrode.JauntyQ.Generated
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@placed_on";
-                __p1.DbType = DbType.DateTime;
+                __p1.DbType = DbType.DateTime2;
                 __p1.Value = placed_on;
                 __cmd.Parameters.Add(__p1);
 

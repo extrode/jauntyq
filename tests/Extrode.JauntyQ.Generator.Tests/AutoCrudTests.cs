@@ -976,6 +976,18 @@ public class AutoCrudTests
     }
 
     [Fact]
+    public void IdentityDirective_SqlServerInsertSelect_ReportsJNT7001()
+    {
+        var (result, _) = RunAutoCrud(autoCrud: false,
+            ("db/Products/Copy.sql",
+             "-- @identity\ninsert into products (product_name) select product_name from products where product_id = @product_id"));
+
+        var diag = Assert.Single(result.Diagnostics, d => d.Id == "JNT7001");
+        Assert.Contains("INSERT ... VALUES", diag.GetMessage());
+        Assert.Null(TryGetSource(result, "Products.Copy.g.cs"));
+    }
+
+    [Fact]
     public void IdentityDirective_WithProc_ReportsJNT7001()
     {
         // R9 §2.5 mandate (2.5-directive-combinations-jnt3003), sibling-sweep
