@@ -119,6 +119,16 @@ public class SqlParserCoreMutationCoverageTests
     }
 
     [Fact]
+    public void IsNullBesideComparison_InfersNullableBoolean()
+    {
+        var model = ParseSql("SELECT y IS NULL AND x > 1 AS b FROM t");
+
+        var col = Expr(model, "b");
+        Assert.Equal("boolean", col.InferredDbType);
+        Assert.False(col.InferredNotNull);
+    }
+
+    [Fact]
     public void ComparisonInsideCase_DoesNotLeakAsTopLevelBoolean()
     {
         // The comparison ("status = 1") sits inside a CASE...END, tracked by

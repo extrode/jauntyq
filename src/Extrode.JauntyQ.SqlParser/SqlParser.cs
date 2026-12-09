@@ -902,8 +902,11 @@ public static partial class SqlParser
         // END") is not mistaken for the enclosing expression's own top-level
         // operator — a CASE's result type is its THEN/ELSE branch type, not
         // boolean, and can't be inferred from shape at all.
+        // A top-level IS only claims NOT NULL when no top-level comparison sits
+        // beside it: "y IS NULL AND x > 1" is NULL when x is NULL.
         int depth = 0;
         int caseDepth = 0;
+        bool sawIs = false;
         for (int i = lo; i < hi; i++)
         {
             var t = run[i];
@@ -930,10 +933,8 @@ public static partial class SqlParser
 
                 if (t.Type == TokenType.Keyword && t.Value == "IS")
                 {
-                    col.InferredDbType = "boolean";
-                    col.InferredNotNull = true;
-                    // Stryker disable once Statement : falling through instead reaches only a later top-level IS/comparison (writes these same two values) or the count/EXISTS/SUM checks below, and none of those can claim a run with a top-level IS: count needs every token outside its call/OVER parens to be the head or OVER, EXISTS writes these same two values, and SUM needs exactly sum ( ident )
-                    return;
+                    sawIs = true;
+                    continue;
                 }
                 if (t.Type == TokenType.Symbol && ComparisonOperators.Contains(t.Value))
                 {
@@ -942,10 +943,18 @@ public static partial class SqlParser
                     // literal (e.g. "count(*) > 0").
                     col.InferredDbType = "boolean";
                     col.InferredNotNull = ComparisonOperandsNeverNull(run, lo, hi);
-                    // Stryker disable once Statement : same fall-through argument as the IS arm above; a top-level comparison symbol is neither a count head, OVER, EXISTS, nor part of sum ( ident ), whose only symbols are its own parens
+                    // Stryker disable once Statement : falling through reaches only a later top-level comparison (writes these same two values), the IS check below, or the count/EXISTS/SUM checks, none of which can claim a run with a top-level comparison symbol: it is neither a count head, OVER, EXISTS, nor part of sum ( ident ), whose only symbols are its own parens
                     return;
                 }
             }
+        }
+
+        if (sawIs)
+        {
+            col.InferredDbType = "boolean";
+            col.InferredNotNull = true;
+            // Stryker disable once Statement : falling through instead reaches only the count/EXISTS/SUM checks below, and none of those can claim a run with a top-level IS: count needs every token outside its call/OVER parens to be the head or OVER, EXISTS writes these same two values, and SUM needs exactly sum ( ident )
+            return;
         }
 
         // count(...) as the *entire* (unwrapped) expression body -> bigint NOT
