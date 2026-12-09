@@ -1,3 +1,4 @@
+using Extrode.JauntyQ.Analysis.Migrations;
 using Extrode.JauntyQ.Schema.Extraction;
 
 namespace Extrode.JauntyQ.Cli;
@@ -68,21 +69,20 @@ public sealed class MigrateStatusVerb : IVerb
         if (!LiveSchema.TryPrepare(options, host, out _, out string dialect, out string connection, out _))
             return 1;
 
-        var files = new List<string>();
-        var firstPathByName = new Dictionary<string, string>(StringComparer.Ordinal);
+        var paths = new List<string>();
         // Stryker disable once String : Directory.GetFiles treats an empty search pattern as "*", so the mutant lists the same files
         foreach (var path in Directory.GetFiles(migrationsDir, "*", SearchOption.AllDirectories))
             if (path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase))
-            {
-                string name = Path.GetFileName(path);
-                if (firstPathByName.TryGetValue(name, out string? first))
-                {
-                    Console.Error.WriteLine($"Error: migration file name '{name}' is used by both '{first}' and '{path}'; names must be unique across subdirectories.");
-                    return 1;
-                }
-                firstPathByName[name] = path;
-                files.Add(name);
-            }
+                paths.Add(path);
+
+        var duplicates = MigrationFileNames.FindDuplicates(paths);
+        if (duplicates.Count > 0)
+        {
+            var (name, first, second) = duplicates[0];
+            Console.Error.WriteLine($"Error: migration file name '{name}' is used by both '{first}' and '{second}'; names must be unique across subdirectories.");
+            return 1;
+        }
+        var files = paths.ConvertAll(p => Path.GetFileName(p));
 
         IReadOnlyList<string>? applied;
         try

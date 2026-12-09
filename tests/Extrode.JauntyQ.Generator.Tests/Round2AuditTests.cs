@@ -113,6 +113,31 @@ public class Round2AuditTests
         Assert.Equal(1, result.Results[0].GeneratedSources.Count(s => string.Equals(s.HintName, hint, System.StringComparison.OrdinalIgnoreCase)));
     }
 
+    // ── JNT9005: duplicate migration file name ────────────────────────────
+
+    [Fact]
+    public void SameMigrationFileNameInTwoSubfolders_ReportsJNT9005NamingBothPaths()
+    {
+        var result = Run(
+            ("db/migrations/b/0001_x.sql", "alter table users drop column level;"),
+            ("db/migrations/a/0001_x.sql", "alter table users add c int;"));
+
+        var diag = Assert.Single(Diags(result), d => d.Id == "JNT9005");
+        Assert.Equal(DiagnosticSeverity.Error, diag.Severity);
+        Assert.Contains("db/migrations/a/0001_x.sql", diag.GetMessage());
+        Assert.Contains("db/migrations/b/0001_x.sql", diag.GetMessage());
+    }
+
+    [Fact]
+    public void DistinctMigrationFileNamesInSubfolders_ReportNoJNT9005()
+    {
+        var result = Run(
+            ("db/migrations/a/0001_x.sql", "alter table users add c int;"),
+            ("db/migrations/b/0002_y.sql", "alter table users add d int;"));
+
+        Assert.DoesNotContain(Diags(result), d => d.Id == "JNT9005");
+    }
+
     // ── JNT2004: keyword filename ─────────────────────────────────────────
 
     [Theory]
