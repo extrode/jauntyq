@@ -867,7 +867,7 @@ public static partial class SqlParser
     ///   count(...)                -> bigint  NOT NULL
     ///   EXISTS(...)               -> boolean NOT NULL
     ///   top-level IS [NOT] NULL   -> boolean NOT NULL
-    ///   top-level comparison op   -> boolean NOT NULL
+    ///   top-level comparison op   -> boolean (NOT NULL only when every operand is count(...) or a literal)
     /// No match leaves InferredDbType empty; the generator then requires -- @type.
     /// </summary>
     private static void InferExpressionType(List<Token> run, int count, ColumnRef col)
@@ -937,8 +937,11 @@ public static partial class SqlParser
                 }
                 if (t.Type == TokenType.Symbol && ComparisonOperators.Contains(t.Value))
                 {
+                    // A comparison is NULL when either operand is NULL, so it is
+                    // NOT NULL only when every operand is a count(...) call or a
+                    // literal (e.g. "count(*) > 0").
                     col.InferredDbType = "boolean";
-                    col.InferredNotNull = true;
+                    col.InferredNotNull = ComparisonOperandsNeverNull(run, lo, hi);
                     // Stryker disable once Statement : same fall-through argument as the IS arm above; a top-level comparison symbol is neither a count head, OVER, EXISTS, nor part of sum ( ident ), whose only symbols are its own parens
                     return;
                 }
@@ -969,13 +972,8 @@ public static partial class SqlParser
         // COUNT there) would be wrong for them. MySQL returns BIGINT UNSIGNED,
         // whose top of range does not fit long at all. They stay unresolved and
         // still require -- @type until there is a per-dialect width table.
-        // The shortest count call that can consume the run is "count ( )", so
-        // the span guard is 3, not the 2 the two indexed tokens alone need.
         int span = hi - lo;
-        if (span >= 3 &&
-            IsCountHead(run[lo]) &&
-            run[lo + 1].Type == TokenType.Symbol && run[lo + 1].Value == "(" &&
-            ConsumesRun(run, FindMatchingClose(run, lo + 1, hi), hi))
+        if (IsCountCall(run, lo, hi))
         {
             col.InferredDbType = "bigint";
             col.InferredNotNull = true;
@@ -1089,6 +1087,49 @@ public static partial class SqlParser
     private static bool IsOverKeyword(Token t) =>
         (t.Type == TokenType.Keyword || t.Type == TokenType.Identifier) &&
         string.Equals(t.Value, "OVER", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// True when <c>count(...)</c> (optionally with an OVER clause) is the whole
+    /// of [lo, hi). The shortest such call is "count ( )", so the span guard is 3.
+    /// </summary>
+    private static bool IsCountCall(List<Token> run, int lo, int hi) =>
+        hi - lo >= 3 &&
+        IsCountHead(run[lo]) &&
+        run[lo + 1].Type == TokenType.Symbol && run[lo + 1].Value == "(" &&
+        ConsumesRun(run, FindMatchingClose(run, lo + 1, hi), hi);
+
+    /// <summary>
+    /// True when every operand of the top-level comparison(s) in [lo, hi) is a
+    /// count(...) call or a single string/numeric literal, none of which is NULL.
+    /// </summary>
+    private static bool ComparisonOperandsNeverNull(List<Token> run, int lo, int hi)
+    {
+        int depth = 0;
+        int caseDepth = 0;
+        int start = lo;
+        for (int i = lo; i <= hi; i++)
+        {
+            if (i < hi)
+            {
+                var t = run[i];
+                if (t.Type == TokenType.Symbol && t.Value == "(") depth++;
+                else if (t.Type == TokenType.Symbol && t.Value == ")") depth--;
+                else if (t.Type == TokenType.Keyword && t.Value == "CASE") caseDepth++;
+                else if (t.Type == TokenType.Keyword && t.Value == "END") caseDepth--;
+
+                if (depth != 0 || caseDepth != 0 ||
+                    t.Type != TokenType.Symbol || !ComparisonOperators.Contains(t.Value))
+                    continue;
+            }
+
+            bool literal = i - start == 1 &&
+                (run[start].Type == TokenType.Number || run[start].Type == TokenType.Literal);
+            if (!literal && !IsCountCall(run, start, i))
+                return false;
+            start = i + 1;
+        }
+        return true;
+    }
 
     private static bool IsCountHead(Token t) =>
         (t.Type == TokenType.Keyword && t.Value == "COUNT") ||
