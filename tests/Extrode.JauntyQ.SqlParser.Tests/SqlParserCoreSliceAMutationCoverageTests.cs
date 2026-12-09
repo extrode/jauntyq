@@ -83,6 +83,7 @@ public class SqlParserCoreSliceAMutationCoverageTests
 
         Assert.Equal("jobs", model.Tables[^1].TableName);
         Assert.Empty(model.Tables[^1].Alias);
+        Assert.Empty(model.OrderBy);
     }
 
     [Fact]

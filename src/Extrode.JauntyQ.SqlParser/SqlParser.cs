@@ -130,6 +130,11 @@ public static partial class SqlParser
                         break;
                 }
             }
+            else if (IsTrailingClause(tokens, pos) &&
+                     string.Equals(token.Value, "WINDOW", StringComparison.OrdinalIgnoreCase))
+            {
+                pos = SkipWindowClause(tokens, pos + 1);
+            }
             else
             {
                 pos++;
@@ -263,6 +268,29 @@ public static partial class SqlParser
         string.Equals(tokens[pos].Value, "NULLS", StringComparison.OrdinalIgnoreCase) &&
         (string.Equals(tokens[pos + 1].Value, "FIRST", StringComparison.OrdinalIgnoreCase) ||
          string.Equals(tokens[pos + 1].Value, "LAST", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Consumes a WINDOW clause's definitions (<c>w AS (...) [, ...]</c>) to the
+    /// next top-level keyword other than AS, so the ORDER BY inside a window
+    /// definition is not taken as the statement's own.
+    /// </summary>
+    private static int SkipWindowClause(List<Token> tokens, int pos)
+    {
+        int depth = 0;
+        while (pos < tokens.Count && tokens[pos].Type != TokenType.End)
+        {
+            var t = tokens[pos];
+            if (t.Type == TokenType.Symbol && t.Value == "(")
+                depth++;
+            else if (t.Type == TokenType.Symbol && t.Value == ")")
+                depth--;
+            else if (depth == 0 && t.Type == TokenType.Keyword && t.Value != "AS")
+                break;
+
+            pos++;
+        }
+        return pos;
+    }
 
     /// <summary>Consumes an expression ORDER BY item to the next top-level comma or terminator.</summary>
     private static int SkipOrderByExpression(List<Token> tokens, int pos)
