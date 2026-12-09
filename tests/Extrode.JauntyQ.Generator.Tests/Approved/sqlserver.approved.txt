@@ -4857,27 +4857,17 @@ namespace Extrode.JauntyQ.Generated
 {
     public partial class Customers
     {
-        public static partial class Result
-        {
-            public class Summary
-            {
-                public required int Id { get; set; }
-                public required string Name { get; set; }
-                public required decimal Balance { get; set; }
-            }
-        }
-
         private static readonly string[] __SummaryColumns = { "id", "name", "balance" };
         private static int __SummaryValidated;
 
-        private static Result.Summary __MapSummary(DbDataReader reader) => new Result.Summary
+        private static CustomerSummary __MapSummary(DbDataReader reader) => new CustomerSummary
         {
             Id = reader.GetInt32(0),
             Name = reader.IsDBNull(1) ? null! : reader.GetString(1),
             Balance = reader.GetDecimal(2)
         };
 
-        public List<Result.Summary> Summary(int Id)
+        public List<CustomerSummary> Summary(int Id)
         {
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) this._conn.Open();
@@ -4901,7 +4891,7 @@ namespace Extrode.JauntyQ.Generated
                     JauntyQShapeGuard.Validate(__reader, __SummaryColumns, "Customers.Summary");
                     Volatile.Write(ref __SummaryValidated, 1);
                 }
-                var __results = new List<Result.Summary>();
+                var __results = new List<CustomerSummary>();
                 while (__reader.Read())
                 {
                     __results.Add(__MapSummary(__reader));
@@ -4914,7 +4904,7 @@ namespace Extrode.JauntyQ.Generated
             }
         }
 
-        public static List<Result.Summary> Summary(DbConnection conn, int Id, DbTransaction? transaction = null)
+        public static List<CustomerSummary> Summary(DbConnection conn, int Id, DbTransaction? transaction = null)
         {
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) conn.Open();
@@ -4938,7 +4928,7 @@ namespace Extrode.JauntyQ.Generated
                     JauntyQShapeGuard.Validate(__reader, __SummaryColumns, "Customers.Summary");
                     Volatile.Write(ref __SummaryValidated, 1);
                 }
-                var __results = new List<Result.Summary>();
+                var __results = new List<CustomerSummary>();
                 while (__reader.Read())
                 {
                     __results.Add(__MapSummary(__reader));
@@ -4951,7 +4941,7 @@ namespace Extrode.JauntyQ.Generated
             }
         }
 
-        public async Task<List<Result.Summary>> SummaryAsync(int Id, CancellationToken cancellationToken = default)
+        public async Task<List<CustomerSummary>> SummaryAsync(int Id, CancellationToken cancellationToken = default)
         {
             bool __weOpened = this._conn.State != ConnectionState.Open;
             if (__weOpened) await this._conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -4975,7 +4965,7 @@ namespace Extrode.JauntyQ.Generated
                     JauntyQShapeGuard.Validate(__reader, __SummaryColumns, "Customers.Summary");
                     Volatile.Write(ref __SummaryValidated, 1);
                 }
-                var __results = new List<Result.Summary>();
+                var __results = new List<CustomerSummary>();
                 while (await __reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 {
                     __results.Add(__MapSummary(__reader));
@@ -4988,7 +4978,7 @@ namespace Extrode.JauntyQ.Generated
             }
         }
 
-        public static async Task<List<Result.Summary>> SummaryAsync(DbConnection conn, int Id, DbTransaction? transaction = null, CancellationToken cancellationToken = default)
+        public static async Task<List<CustomerSummary>> SummaryAsync(DbConnection conn, int Id, DbTransaction? transaction = null, CancellationToken cancellationToken = default)
         {
             bool __weOpened = conn.State != ConnectionState.Open;
             if (__weOpened) await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -5012,7 +5002,7 @@ namespace Extrode.JauntyQ.Generated
                     JauntyQShapeGuard.Validate(__reader, __SummaryColumns, "Customers.Summary");
                     Volatile.Write(ref __SummaryValidated, 1);
                 }
-                var __results = new List<Result.Summary>();
+                var __results = new List<CustomerSummary>();
                 while (await __reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 {
                     __results.Add(__MapSummary(__reader));
