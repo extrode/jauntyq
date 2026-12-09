@@ -99,13 +99,33 @@ public class SqlParserCoreMutationCoverageTests
     }
 
     [Fact]
-    public void TopLevelComparison_InfersBooleanNotNull()
+    public void TopLevelComparison_InfersNullableBoolean()
     {
         var model = ParseSql("SELECT age >= 18 AS is_adult FROM users");
 
         var col = Expr(model, "is_adult");
         Assert.Equal("boolean", col.InferredDbType);
-        Assert.True(col.InferredNotNull);
+        Assert.False(col.InferredNotNull);
+    }
+
+    [Fact]
+    public void ComparisonOnNullableOperand_InfersNullableBoolean()
+    {
+        var model = ParseSql("SELECT p.id, p.price > 100 AS expensive FROM products p");
+
+        var col = Expr(model, "expensive");
+        Assert.Equal("boolean", col.InferredDbType);
+        Assert.False(col.InferredNotNull);
+    }
+
+    [Fact]
+    public void IsNullBesideComparison_InfersNullableBoolean()
+    {
+        var model = ParseSql("SELECT y IS NULL AND x > 1 AS b FROM t");
+
+        var col = Expr(model, "b");
+        Assert.Equal("boolean", col.InferredDbType);
+        Assert.False(col.InferredNotNull);
     }
 
     [Fact]
