@@ -176,6 +176,14 @@ public class SqliteExtractorTests : IDisposable
     }
 
     [Fact]
+    public async Task TableLevelDescendingIntegerPrimaryKey_IsStillTheRowid()
+    {
+        Exec("CREATE TABLE kv (id INTEGER, v TEXT, PRIMARY KEY (id DESC));");
+
+        Assert.True(Column(await Extract(), "kv", "id").IsIdentity);
+    }
+
+    [Fact]
     public async Task CompositePrimaryKeyOfIntegers_IsNotIdentity()
     {
         Exec(@"CREATE TABLE pairs (
@@ -368,6 +376,18 @@ public class SqliteExtractorTests : IDisposable
             .ToArray();
 
         Assert.Equal(new[] { ("r_code", "code"), ("r_country", "country") }, pairs);
+    }
+
+    [Theory]
+    [InlineData("CREATE TABLE p (id INTEGER, label TEXT);", "FOREIGN KEY (a) REFERENCES p")]
+    [InlineData("CREATE TABLE p (id INTEGER PRIMARY KEY);", "FOREIGN KEY (a, b) REFERENCES p")]
+    [InlineData("CREATE TABLE other (id INTEGER PRIMARY KEY);", "FOREIGN KEY (a) REFERENCES missing")]
+    public async Task ForeignKeyNamingOnlyAParentWhoseKeyCannotMatch_IsLeftOutWhole(string parentDdl, string fk)
+    {
+        Exec(parentDdl);
+        Exec($"CREATE TABLE c (id INTEGER PRIMARY KEY, a INTEGER, b INTEGER, {fk});");
+
+        Assert.DoesNotContain((await Extract()).ForeignKeys, f => f.FromTable == "c");
     }
 
     [Fact]
