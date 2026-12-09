@@ -141,11 +141,14 @@ public static partial class CodeEmitter
     /// dynamically because a truncated key could match the wrong row.
     /// </summary>
     // A fixed Size is only safe where the guard counted in the provider's own
-    // unit (UTF-16 code units, SQL Server); elsewhere a value the character
+    // unit (UTF-16 code units, SQL Server) or the provider never truncates
+    // input values to Size (MySqlConnector); elsewhere a value the character
     // guard passed can be longer in code units and would be truncated.
     private static void EmitParameterSizing(System.Text.StringBuilder sb, EmittedParam param, string varName, string? dialect = null) =>
         EmitParameterSizing(sb, param.CSharpType, param.MaxLength, param.Precision, param.Scale,
-            param.IsWriteTarget && (QueryValidator.MeasuresLengthInCodeUnits(dialect) || param.CSharpType is not ("string" or "string?")),
+            param.IsWriteTarget && (QueryValidator.MeasuresLengthInCodeUnits(dialect)
+                || string.Equals(dialect, "mysql", System.StringComparison.OrdinalIgnoreCase)
+                || param.CSharpType is not ("string" or "string?")),
             varName, param.CSharpName);
 
     /// <summary>

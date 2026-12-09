@@ -550,16 +550,25 @@ public class ValueSafetyTests
         Assert.DoesNotContain("notes.Length >", source);
     }
 
-    [Theory]
-    [InlineData("mysql")]
-    [InlineData("sqlite")]
-    public void WriteParamGuard_CharacterDialects_CountsCodePoints_SizeNeverTruncatesBelowCodeUnits(string dialect)
+    [Fact]
+    public void WriteParamGuard_Sqlite_CountsCodePoints_SizeNeverTruncatesBelowCodeUnits()
     {
-        var result = RunVarchar(dialect, "insert into notes (body) values (@body)");
+        var result = RunVarchar("sqlite", "insert into notes (body) values (@body)");
         string source = result.Results[0].GeneratedSources.Single(s => s.HintName == "Notes.TestQuery.g.cs").SourceText.ToString();
 
         Assert.Contains("if (body.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(body) / 4 > 40)", source);
         Assert.Contains(".Size = body.Length > 40 ? body.Length : 40;", source);
+    }
+
+    // MySqlConnector never truncates input values to Size, so the fixed Size stays.
+    [Fact]
+    public void WriteParamGuard_MySql_CountsCodePoints_KeepsFixedSize()
+    {
+        var result = RunVarchar("mysql", "insert into notes (body) values (@body)");
+        string source = result.Results[0].GeneratedSources.Single(s => s.HintName == "Notes.TestQuery.g.cs").SourceText.ToString();
+
+        Assert.Contains("if (body.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(body) / 4 > 40)", source);
+        Assert.Contains(".Size = 40;", source);
     }
 
     [Fact]

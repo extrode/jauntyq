@@ -369,14 +369,14 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Code";
                 __p0.DbType = DbType.String;
-                __p0.Size = Code.Length > 5 ? Code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)Code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@Name";
                 __p1.DbType = DbType.String;
-                __p1.Size = Name.Length > 100 ? Name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)Name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -441,14 +441,14 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Code";
                 __p0.DbType = DbType.String;
-                __p0.Size = Code.Length > 5 ? Code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)Code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@Name";
                 __p1.DbType = DbType.String;
-                __p1.Size = Name.Length > 100 ? Name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)Name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -513,14 +513,14 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Code";
                 __p0.DbType = DbType.String;
-                __p0.Size = Code.Length > 5 ? Code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)Code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@Name";
                 __p1.DbType = DbType.String;
-                __p1.Size = Name.Length > 100 ? Name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)Name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -585,14 +585,14 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Code";
                 __p0.DbType = DbType.String;
-                __p0.Size = Code.Length > 5 ? Code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)Code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@Name";
                 __p1.DbType = DbType.String;
-                __p1.Size = Name.Length > 100 ? Name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)Name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -676,14 +676,14 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Code";
                 __p0.DbType = DbType.String;
-                __p0.Size = Code.Length > 5 ? Code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)Code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@Name";
                 __p1.DbType = DbType.String;
-                __p1.Size = Name.Length > 100 ? Name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)Name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -749,14 +749,14 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Code";
                 __p0.DbType = DbType.String;
-                __p0.Size = Code.Length > 5 ? Code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)Code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@Name";
                 __p1.DbType = DbType.String;
-                __p1.Size = Name.Length > 100 ? Name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)Name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -822,14 +822,14 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Code";
                 __p0.DbType = DbType.String;
-                __p0.Size = Code.Length > 5 ? Code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)Code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@Name";
                 __p1.DbType = DbType.String;
-                __p1.Size = Name.Length > 100 ? Name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)Name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -895,14 +895,14 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Code";
                 __p0.DbType = DbType.String;
-                __p0.Size = Code.Length > 5 ? Code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)Code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@Name";
                 __p1.DbType = DbType.String;
-                __p1.Size = Name.Length > 100 ? Name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)Name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -3120,21 +3120,21 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@code";
                 __p0.DbType = DbType.String;
-                __p0.Size = code.Length > 5 ? code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@name";
                 __p1.DbType = DbType.String;
-                __p1.Size = name.Length > 100 ? name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
                 DbParameter __p2 = __cmd.CreateParameter();
                 __p2.ParameterName = "@email";
                 __p2.DbType = DbType.String;
-                __p2.Size = email == null ? 200 : (email.Length > 200 ? email.Length : 200);
+                __p2.Size = 200;
                 __p2.Value = (object?)email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p2);
 
@@ -3243,21 +3243,21 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@code";
                 __p0.DbType = DbType.String;
-                __p0.Size = code.Length > 5 ? code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@name";
                 __p1.DbType = DbType.String;
-                __p1.Size = name.Length > 100 ? name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
                 DbParameter __p2 = __cmd.CreateParameter();
                 __p2.ParameterName = "@email";
                 __p2.DbType = DbType.String;
-                __p2.Size = email == null ? 200 : (email.Length > 200 ? email.Length : 200);
+                __p2.Size = 200;
                 __p2.Value = (object?)email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p2);
 
@@ -3366,21 +3366,21 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@code";
                 __p0.DbType = DbType.String;
-                __p0.Size = code.Length > 5 ? code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@name";
                 __p1.DbType = DbType.String;
-                __p1.Size = name.Length > 100 ? name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
                 DbParameter __p2 = __cmd.CreateParameter();
                 __p2.ParameterName = "@email";
                 __p2.DbType = DbType.String;
-                __p2.Size = email == null ? 200 : (email.Length > 200 ? email.Length : 200);
+                __p2.Size = 200;
                 __p2.Value = (object?)email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p2);
 
@@ -3489,21 +3489,21 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@code";
                 __p0.DbType = DbType.String;
-                __p0.Size = code.Length > 5 ? code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@name";
                 __p1.DbType = DbType.String;
-                __p1.Size = name.Length > 100 ? name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
                 DbParameter __p2 = __cmd.CreateParameter();
                 __p2.ParameterName = "@email";
                 __p2.DbType = DbType.String;
-                __p2.Size = email == null ? 200 : (email.Length > 200 ? email.Length : 200);
+                __p2.Size = 200;
                 __p2.Value = (object?)email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p2);
 
@@ -3876,14 +3876,14 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Name";
                 __p0.DbType = DbType.String;
-                __p0.Size = Name.Length > 100 ? Name.Length : 100;
+                __p0.Size = 100;
                 __p0.Value = (object?)Name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@Email";
                 __p1.DbType = DbType.String;
-                __p1.Size = Email == null ? 200 : (Email.Length > 200 ? Email.Length : 200);
+                __p1.Size = 200;
                 __p1.Value = (object?)Email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -3923,14 +3923,14 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Name";
                 __p0.DbType = DbType.String;
-                __p0.Size = Name.Length > 100 ? Name.Length : 100;
+                __p0.Size = 100;
                 __p0.Value = (object?)Name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@Email";
                 __p1.DbType = DbType.String;
-                __p1.Size = Email == null ? 200 : (Email.Length > 200 ? Email.Length : 200);
+                __p1.Size = 200;
                 __p1.Value = (object?)Email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -3970,14 +3970,14 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Name";
                 __p0.DbType = DbType.String;
-                __p0.Size = Name.Length > 100 ? Name.Length : 100;
+                __p0.Size = 100;
                 __p0.Value = (object?)Name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@Email";
                 __p1.DbType = DbType.String;
-                __p1.Size = Email == null ? 200 : (Email.Length > 200 ? Email.Length : 200);
+                __p1.Size = 200;
                 __p1.Value = (object?)Email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -4017,14 +4017,14 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@Name";
                 __p0.DbType = DbType.String;
-                __p0.Size = Name.Length > 100 ? Name.Length : 100;
+                __p0.Size = 100;
                 __p0.Value = (object?)Name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@Email";
                 __p1.DbType = DbType.String;
-                __p1.Size = Email == null ? 200 : (Email.Length > 200 ? Email.Length : 200);
+                __p1.Size = 200;
                 __p1.Value = (object?)Email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -4828,21 +4828,21 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@code";
                 __p0.DbType = DbType.String;
-                __p0.Size = code.Length > 5 ? code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@name";
                 __p1.DbType = DbType.String;
-                __p1.Size = name.Length > 100 ? name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
                 DbParameter __p2 = __cmd.CreateParameter();
                 __p2.ParameterName = "@email";
                 __p2.DbType = DbType.String;
-                __p2.Size = email == null ? 200 : (email.Length > 200 ? email.Length : 200);
+                __p2.Size = 200;
                 __p2.Value = (object?)email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p2);
 
@@ -4954,21 +4954,21 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@code";
                 __p0.DbType = DbType.String;
-                __p0.Size = code.Length > 5 ? code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@name";
                 __p1.DbType = DbType.String;
-                __p1.Size = name.Length > 100 ? name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
                 DbParameter __p2 = __cmd.CreateParameter();
                 __p2.ParameterName = "@email";
                 __p2.DbType = DbType.String;
-                __p2.Size = email == null ? 200 : (email.Length > 200 ? email.Length : 200);
+                __p2.Size = 200;
                 __p2.Value = (object?)email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p2);
 
@@ -5080,21 +5080,21 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@code";
                 __p0.DbType = DbType.String;
-                __p0.Size = code.Length > 5 ? code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@name";
                 __p1.DbType = DbType.String;
-                __p1.Size = name.Length > 100 ? name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
                 DbParameter __p2 = __cmd.CreateParameter();
                 __p2.ParameterName = "@email";
                 __p2.DbType = DbType.String;
-                __p2.Size = email == null ? 200 : (email.Length > 200 ? email.Length : 200);
+                __p2.Size = 200;
                 __p2.Value = (object?)email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p2);
 
@@ -5206,21 +5206,21 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@code";
                 __p0.DbType = DbType.String;
-                __p0.Size = code.Length > 5 ? code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@name";
                 __p1.DbType = DbType.String;
-                __p1.Size = name.Length > 100 ? name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
                 DbParameter __p2 = __cmd.CreateParameter();
                 __p2.ParameterName = "@email";
                 __p2.DbType = DbType.String;
-                __p2.Size = email == null ? 200 : (email.Length > 200 ? email.Length : 200);
+                __p2.Size = 200;
                 __p2.Value = (object?)email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p2);
 
@@ -5351,21 +5351,21 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@code";
                 __p0.DbType = DbType.String;
-                __p0.Size = code.Length > 5 ? code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@name";
                 __p1.DbType = DbType.String;
-                __p1.Size = name.Length > 100 ? name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
                 DbParameter __p2 = __cmd.CreateParameter();
                 __p2.ParameterName = "@email";
                 __p2.DbType = DbType.String;
-                __p2.Size = email == null ? 200 : (email.Length > 200 ? email.Length : 200);
+                __p2.Size = 200;
                 __p2.Value = (object?)email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p2);
 
@@ -5472,21 +5472,21 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@code";
                 __p0.DbType = DbType.String;
-                __p0.Size = code.Length > 5 ? code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@name";
                 __p1.DbType = DbType.String;
-                __p1.Size = name.Length > 100 ? name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
                 DbParameter __p2 = __cmd.CreateParameter();
                 __p2.ParameterName = "@email";
                 __p2.DbType = DbType.String;
-                __p2.Size = email == null ? 200 : (email.Length > 200 ? email.Length : 200);
+                __p2.Size = 200;
                 __p2.Value = (object?)email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p2);
 
@@ -5593,21 +5593,21 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@code";
                 __p0.DbType = DbType.String;
-                __p0.Size = code.Length > 5 ? code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@name";
                 __p1.DbType = DbType.String;
-                __p1.Size = name.Length > 100 ? name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
                 DbParameter __p2 = __cmd.CreateParameter();
                 __p2.ParameterName = "@email";
                 __p2.DbType = DbType.String;
-                __p2.Size = email == null ? 200 : (email.Length > 200 ? email.Length : 200);
+                __p2.Size = 200;
                 __p2.Value = (object?)email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p2);
 
@@ -5714,21 +5714,21 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p0 = __cmd.CreateParameter();
                 __p0.ParameterName = "@code";
                 __p0.DbType = DbType.String;
-                __p0.Size = code.Length > 5 ? code.Length : 5;
+                __p0.Size = 5;
                 __p0.Value = (object?)code ?? DBNull.Value;
                 __cmd.Parameters.Add(__p0);
 
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@name";
                 __p1.DbType = DbType.String;
-                __p1.Size = name.Length > 100 ? name.Length : 100;
+                __p1.Size = 100;
                 __p1.Value = (object?)name ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
                 DbParameter __p2 = __cmd.CreateParameter();
                 __p2.ParameterName = "@email";
                 __p2.DbType = DbType.String;
-                __p2.Size = email == null ? 200 : (email.Length > 200 ? email.Length : 200);
+                __p2.Size = 200;
                 __p2.Value = (object?)email ?? DBNull.Value;
                 __cmd.Parameters.Add(__p2);
 
@@ -7439,7 +7439,7 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@tag";
                 __p1.DbType = DbType.String;
-                __p1.Size = tag.Length > 40 ? tag.Length : 40;
+                __p1.Size = 40;
                 __p1.Value = (object?)tag ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -7482,7 +7482,7 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@tag";
                 __p1.DbType = DbType.String;
-                __p1.Size = tag.Length > 40 ? tag.Length : 40;
+                __p1.Size = 40;
                 __p1.Value = (object?)tag ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -7525,7 +7525,7 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@tag";
                 __p1.DbType = DbType.String;
-                __p1.Size = tag.Length > 40 ? tag.Length : 40;
+                __p1.Size = 40;
                 __p1.Value = (object?)tag ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -7568,7 +7568,7 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@tag";
                 __p1.DbType = DbType.String;
-                __p1.Size = tag.Length > 40 ? tag.Length : 40;
+                __p1.Size = 40;
                 __p1.Value = (object?)tag ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -7877,7 +7877,7 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@tag";
                 __p1.DbType = DbType.String;
-                __p1.Size = tag.Length > 40 ? tag.Length : 40;
+                __p1.Size = 40;
                 __p1.Value = (object?)tag ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -7921,7 +7921,7 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@tag";
                 __p1.DbType = DbType.String;
-                __p1.Size = tag.Length > 40 ? tag.Length : 40;
+                __p1.Size = 40;
                 __p1.Value = (object?)tag ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -7965,7 +7965,7 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@tag";
                 __p1.DbType = DbType.String;
-                __p1.Size = tag.Length > 40 ? tag.Length : 40;
+                __p1.Size = 40;
                 __p1.Value = (object?)tag ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
@@ -8009,7 +8009,7 @@ namespace Extrode.JauntyQ.Generated
                 DbParameter __p1 = __cmd.CreateParameter();
                 __p1.ParameterName = "@tag";
                 __p1.DbType = DbType.String;
-                __p1.Size = tag.Length > 40 ? tag.Length : 40;
+                __p1.Size = 40;
                 __p1.Value = (object?)tag ?? DBNull.Value;
                 __cmd.Parameters.Add(__p1);
 
