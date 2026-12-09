@@ -107,19 +107,6 @@ public class SqliteExtractor : ISchemaExtractor
                 }
             }
 
-            // SQLite auto-assigns rowid for a single-column INTEGER PRIMARY KEY
-            // (declared exactly as "INTEGER" -- see rowidAliasCandidates above).
-            var pkCols = new List<ColumnSchema>();
-            foreach (var c in tableSchema.Columns.Values)
-            {
-                if (c.IsPrimaryKey)
-                    pkCols.Add(c);
-            }
-            if (pkCols.Count == 1 && rowidAliasCandidates.Contains(pkCols[0].Name))
-            {
-                pkCols[0].IsIdentity = true;
-            }
-
             schema.Tables[tableName] = tableSchema;
 
             // Extract indexes via PRAGMA (JNT8xxx analyzer input).
@@ -152,6 +139,7 @@ public class SqliteExtractor : ISchemaExtractor
             //    what makes the subset safe: consumers needing the full
             //    ordinal key shape skip flagged indexes.
             var indexNames = new List<(string Name, bool IsUnique, bool IsPartial)>();
+            bool hasPkIndex = false;
             await using (var cmd = conn.CreateCommand())
             {
                 cmd.CommandText = $"PRAGMA index_list(\"{tableName.Replace("\"", "\"\"")}\")";
@@ -160,7 +148,26 @@ public class SqliteExtractor : ISchemaExtractor
                 {
                     // (seq, name, unique, origin, partial)
                     indexNames.Add((reader.GetString(1), reader.GetInt32(2) == 1, reader.GetInt32(4) == 1));
+                    if (reader.GetString(3) == "pk")
+                        hasPkIndex = true;
                 }
+            }
+
+            // SQLite auto-assigns rowid for a single-column INTEGER PRIMARY KEY
+            // (declared exactly as "INTEGER" -- see rowidAliasCandidates above),
+            // but only when that key is the rowid itself. A WITHOUT ROWID table
+            // and an INTEGER PRIMARY KEY DESC column both keep the key in a
+            // separate index (index_list origin "pk"), so the key is an ordinary
+            // required column there and must stay in the generated INSERT.
+            var pkCols = new List<ColumnSchema>();
+            foreach (var c in tableSchema.Columns.Values)
+            {
+                if (c.IsPrimaryKey)
+                    pkCols.Add(c);
+            }
+            if (!hasPkIndex && pkCols.Count == 1 && rowidAliasCandidates.Contains(pkCols[0].Name))
+            {
+                pkCols[0].IsIdentity = true;
             }
             foreach (var (indexName, isUnique, isPartial) in indexNames)
             {
@@ -196,9 +203,17 @@ public class SqliteExtractor : ISchemaExtractor
                 await using var reader = await cmd.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
                 {
+                    int seq = reader.GetInt32(1);              // seq: position within a composite FK
                     string toTable = reader.GetString(2);      // table
                     string fromColumn = reader.GetString(3);   // from
-                    string toColumn = reader.GetString(4);     // to
+                    // "to" is NULL when the FK names only the parent table
+                    // (REFERENCES parent): it then targets the parent's
+                    // primary key, column seq of it in key order.
+                    string? toColumn = await reader.IsDBNullAsync(4)
+                        ? await ParentPrimaryKeyColumnAsync(conn, toTable, seq)
+                        : reader.GetString(4);
+                    if (toColumn is null)
+                        continue;
 
                     schema.ForeignKeys.Add(new ForeignKeySchema
                     {
@@ -212,6 +227,21 @@ public class SqliteExtractor : ISchemaExtractor
         }
 
         return schema;
+    }
+
+    private static async Task<string?> ParentPrimaryKeyColumnAsync(SqliteConnection conn, string parentTable, int seq)
+    {
+        var keyColumns = new SortedList<int, string>();
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = $"PRAGMA table_info(\"{parentTable.Replace("\"", "\"\"")}\")";
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            int pkPosition = reader.GetInt32(5);
+            if (pkPosition > 0)
+                keyColumns[pkPosition] = reader.GetString(1);
+        }
+        return seq < keyColumns.Count ? keyColumns.Values[seq] : null;
     }
 
     /// <summary>Parses "(a)" or "(a,b)" facets from a declared type.</summary>
