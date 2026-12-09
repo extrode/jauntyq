@@ -151,6 +151,7 @@ class Extrode.JauntyQ.Analysis.Migrations.MigrationStatement
     prop IfNotExists:Boolean
     prop Kind:MigrationStatementKind
     prop NullableAfter:Boolean
+    prop PrimaryKeyIsNotRowid:Boolean
     prop RawText:String
     prop TableName:String
     prop TableNameQuoted:Boolean
