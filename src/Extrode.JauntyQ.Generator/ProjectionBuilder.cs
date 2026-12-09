@@ -31,8 +31,7 @@ public static class ProjectionBuilder
         // preserved side of a later join in the same chain -- the projected
         // row can still be all-NULL for it.
         var aliasToTable = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var table in query.Tables)
-            aliasToTable[KeyOf(table)] = table.TableName;
+        QueryValidator.AddTableAliases(query, aliasToTable);
         var outerJoinedKeys = ComputeOuterJoinedKeys(query.Tables);
 
         int ordinal = 0;

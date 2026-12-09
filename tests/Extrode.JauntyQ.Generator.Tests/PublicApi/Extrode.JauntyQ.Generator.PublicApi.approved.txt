@@ -626,6 +626,7 @@ class Extrode.JauntyQ.SqlParser.IR.TableRef
     prop Join:JoinKind
     prop OnAtoms:List<PredicateAtom>
     prop TableName:String
+    prop UsingColumns:List<String>
 enum Extrode.JauntyQ.SqlParser.IR.UpsertKind
     field None:UpsertKind
     field OnConflictUpdate:UpsertKind

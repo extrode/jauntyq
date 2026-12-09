@@ -235,6 +235,7 @@ public static partial class SqlParser
             if (tokens[pos].Type == TokenType.Identifier)
             {
                 string col = StripQualifier(tokens[pos].Value);
+                right.UsingColumns.Add(col);
                 model.Joins.Add(new JoinRef
                 {
                     LeftTable = leftKey,
