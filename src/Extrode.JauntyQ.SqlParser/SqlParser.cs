@@ -92,7 +92,7 @@ public static partial class SqlParser
                     case "SELECT":
                         pos = ParseSelect(tokens, pos + 1, model);
                         break;
-                    case "FROM":
+                    case "FROM" when StartsFromClause(tokens, pos):
                         pos = ParseFrom(tokens, pos + 1, model);
                         break;
                     case "JOIN":
@@ -547,6 +547,9 @@ public static partial class SqlParser
             if (token.Type == TokenType.Keyword && IsClauseKeyword(token.Value))
                 break;
 
+            if (IsStatementTerminator(token))
+                break;
+
             // SELECT ... INTO <target>. Refused rather than skipped, and not
             // added to IsClauseKeyword, because the two would say different
             // things: a clause keyword ends the select list silently, which is
@@ -682,7 +685,15 @@ public static partial class SqlParser
     private static bool EndsAnAliasedItem(Token token) =>
         (token.Type == TokenType.Symbol && token.Value == ",") ||
         (token.Type == TokenType.Keyword && EndsASelectListItem(token.Value)) ||
-        token.Type == TokenType.End;
+        token.Type == TokenType.End ||
+        IsStatementTerminator(token);
+
+    /// <summary>
+    /// A top-level ';' ends the projection list the way End does, so a
+    /// trailing ';' is never read as part of the last item (JNT3004).
+    /// </summary>
+    private static bool IsStatementTerminator(Token token) =>
+        token.Type == TokenType.Symbol && token.Value == ";";
 
     private static bool EndsASelectListItem(string keyword) =>
         IsClauseKeyword(keyword) || string.Equals(keyword, "INTO", StringComparison.OrdinalIgnoreCase);
@@ -736,11 +747,9 @@ public static partial class SqlParser
             return true; // lone identifier at end of list
 
         var next = tokens[pos + 1];
-        if (next.Type == TokenType.End)
+        if (EndsAnAliasedItem(next))
             return true;
-        if (next.Type == TokenType.Symbol && next.Value == ",")
-            return true;
-        if (next.Type == TokenType.Keyword && (next.Value == "AS" || EndsASelectListItem(next.Value)))
+        if (next.Type == TokenType.Keyword && next.Value == "AS")
             return true;
         // implicit alias: identifier followed by a non-clause identifier
         if (next.Type == TokenType.Identifier && !IsClauseKeyword(next.Value))
@@ -762,7 +771,10 @@ public static partial class SqlParser
                 depth--;
             else if (depth == 0 && t.Type == TokenType.Symbol && t.Value == ",")
                 break;
-            else if (depth == 0 && t.Type == TokenType.Keyword && EndsASelectListItem(t.Value))
+            else if (depth == 0 && IsStatementTerminator(t))
+                break;
+            else if (depth == 0 && t.Type == TokenType.Keyword && EndsASelectListItem(t.Value) &&
+                     (t.Value != "FROM" || StartsFromClause(tokens, pos)))
                 break;
 
             run.Add(t);

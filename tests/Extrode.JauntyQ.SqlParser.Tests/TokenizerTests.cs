@@ -753,4 +753,13 @@ select product_id /* inline comment */ from products");
     {
         Assert.Equal(quoted, SqlTokenizer.Tokenize("select 1 from " + identifier)[3].IsQuoted);
     }
+    [Fact]
+    public void PostgresEscapeString_BackslashQuote_IsOneLiteral()
+    {
+        var tokens = SqlTokenizer.Tokenize("SELECT id FROM notes WHERE body = E'it\\'s'", "postgres");
+
+        var literal = Assert.Single(tokens, t => t.Type == TokenType.Literal);
+        Assert.Equal("it\\'s", literal.Value);
+        Assert.DoesNotContain(tokens, t => t.Type == TokenType.Unterminated);
+    }
 }

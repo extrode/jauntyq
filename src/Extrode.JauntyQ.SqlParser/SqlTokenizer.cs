@@ -90,6 +90,9 @@ public static class SqlTokenizer
         // '...' and "..." as escaping the next character, so 'p\' does not
         // close the literal. Null/any other dialect keeps '\' literal.
         bool backslashEscapes = string.Equals(dialect, "mysql", StringComparison.OrdinalIgnoreCase);
+        // Postgres turns the same escapes on per literal with an E prefix
+        // (E'it\'s'); a plain '...' keeps '\' literal there.
+        bool escapeStrings = string.Equals(dialect, "postgres", StringComparison.OrdinalIgnoreCase);
 
         // Refuse oversized input outright: bail with a TooLarge sentinel rather
         // than tokenize, mirroring the two-token shape used by the unterminated
@@ -264,6 +267,13 @@ public static class SqlTokenizer
             if ((sql[pos] == 'N' || sql[pos] == 'n') && pos + 1 < len && sql[pos + 1] == '\'')
                 pos++;
 
+            bool escapeString = false;
+            if (escapeStrings && (sql[pos] == 'E' || sql[pos] == 'e') && pos + 1 < len && sql[pos + 1] == '\'')
+            {
+                pos++;
+                escapeString = true;
+            }
+
             // String literal: 'text'
             if (sql[pos] == '\'')
             {
@@ -271,7 +281,7 @@ public static class SqlTokenizer
                 int start = pos;
                 while (pos < len)
                 {
-                    if (backslashEscapes && sql[pos] == '\\' && pos + 1 < len)
+                    if ((backslashEscapes || escapeString) && sql[pos] == '\\' && pos + 1 < len)
                     {
                         pos += 2; // MySQL escape: never a terminator
                         continue;

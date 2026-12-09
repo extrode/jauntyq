@@ -52,6 +52,15 @@ public static partial class SqlParser
                 break; // malformed; leave what we have
             pos++; // skip AS
 
+            // Postgres 12+: AS [NOT] MATERIALIZED ( ... ). Only a planner hint,
+            // so it is stepped over and the body parsed as usual.
+            if (pos + 1 < tokens.Count && tokens[pos].Type == TokenType.Keyword && tokens[pos].Value == "NOT" &&
+                string.Equals(tokens[pos + 1].Value, "MATERIALIZED", StringComparison.OrdinalIgnoreCase))
+                pos++;
+            if (pos < tokens.Count && tokens[pos].Type == TokenType.Identifier &&
+                string.Equals(tokens[pos].Value, "MATERIALIZED", StringComparison.OrdinalIgnoreCase))
+                pos++;
+
             if (!(pos < tokens.Count && tokens[pos].Type == TokenType.Symbol && tokens[pos].Value == "("))
                 break;
 
