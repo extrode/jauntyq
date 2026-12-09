@@ -13,6 +13,7 @@ public sealed class PostgresMutationCoverageFixture : IAsyncLifetime
     public string? SkipReason { get; private set; }
     public DatabaseSchema Schema { get; private set; } = new();
     public DatabaseSchema SalesSchema { get; private set; } = new();
+    public DatabaseSchema AppSchema { get; private set; } = new();
     public DatabaseSchema WhitespaceSchema { get; private set; } = new();
 
     public async Task InitializeAsync()
@@ -44,6 +45,9 @@ public sealed class PostgresMutationCoverageFixture : IAsyncLifetime
                 );
                 CREATE INDEX items_name_idx ON items (name);
 
+                CREATE TABLE users (id serial PRIMARY KEY, email text NOT NULL, display_name text NOT NULL);
+                CREATE UNIQUE INDEX ux_users_email ON users (email) INCLUDE (display_name);
+
                 CREATE DOMAIN d_inner AS int;
                 CREATE DOMAIN d_outer AS d_inner;
                 CREATE TABLE domain_chain (outer_col d_outer NULL, inner_col d_inner NULL);
@@ -67,12 +71,22 @@ public sealed class PostgresMutationCoverageFixture : IAsyncLifetime
                 CREATE FUNCTION domain_fn(v ssn) RETURNS ssn
                     AS $$ SELECT v $$ LANGUAGE sql;
 
+                CREATE TYPE ""OrderState"" AS ENUM ('new','done');
+                CREATE TABLE o (id int, s ""OrderState"");
+                CREATE MATERIALIZED VIEW o_mv AS SELECT s FROM o;
+
+                CREATE SCHEMA app;
+                CREATE TYPE app.mood AS ENUM ('calm','angry');
+                CREATE TABLE app.t (m app.mood);
+                CREATE MATERIALIZED VIEW app.t_mv AS SELECT m FROM app.t;
+
                 CREATE SCHEMA sales;
                 CREATE TABLE sales.orders (id INTEGER);";
             await cmd.ExecuteNonQueryAsync();
         }
 
         Schema = await new PostgresExtractor().ExtractAsync(connectionString);
+        AppSchema = await new PostgresExtractor("app").ExtractAsync(connectionString);
         SalesSchema = await new PostgresExtractor("sales").ExtractAsync(connectionString);
         WhitespaceSchema = await new PostgresExtractor("   ").ExtractAsync(connectionString);
         Available = true;
@@ -189,6 +203,20 @@ public class PostgresExtractorMutationCoverageTests : IClassFixture<PostgresMuta
     }
 
     [SkippableFact]
+    public void MaterializedView_EnumColumn_MatchesBaseTable_WhenQuotedOrOffSearchPath()
+    {
+        Skip.IfNot(_fx.Available, _fx.SkipReason);
+
+        var quoted = _fx.Schema.Tables["o_mv"].Columns["s"];
+        Assert.Equal("OrderState", quoted.DbType);
+        Assert.Equal("OrderState", quoted.EnumName);
+
+        var offPath = _fx.AppSchema.Tables["t_mv"].Columns["m"];
+        Assert.Equal("mood", offPath.DbType);
+        Assert.Equal("mood", offPath.EnumName);
+    }
+
+    [SkippableFact]
     public void Index_NeverClaimsAPrefixKeyPart()
     {
         Skip.IfNot(_fx.Available, _fx.SkipReason);
@@ -196,6 +224,16 @@ public class PostgresExtractorMutationCoverageTests : IClassFixture<PostgresMuta
         var index = _fx.Schema.Tables["items"].Indexes.Single(i => i.Name == "items_name_idx");
         Assert.Equal(new[] { "name" }, index.Columns);
         Assert.False(index.HasPrefixKeyPart);
+    }
+
+    [SkippableFact]
+    public void Index_ExcludesIncludeColumns()
+    {
+        Skip.IfNot(_fx.Available, _fx.SkipReason);
+
+        var index = _fx.Schema.Tables["users"].Indexes.Single(i => i.Name == "ux_users_email");
+        Assert.Equal(new[] { "email" }, index.Columns);
+        Assert.True(index.IsUnique);
     }
 
     [SkippableFact]
