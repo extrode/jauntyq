@@ -226,7 +226,9 @@ public static class MigrationParser
     }
 
     // DROP INDEX [CONCURRENTLY] [IF EXISTS] name [, name ...] [ON table] [CASCADE|RESTRICT]
-    // SQL Server's "DROP INDEX table.name" reads as name through ReadObjectName.
+    // Each name keeps its qualifier (SQL Server's "table.name", Postgres's
+    // "schema.name"), which the simulator reads per dialect. An unquoted name
+    // folds to lower case as Postgres does; other dialects match it ignoring case.
     private static MigrationStatement ParseDropIndex(List<Token> tokens, string raw)
     {
         var stmt = new MigrationStatement { Kind = MigrationStatementKind.DropIndex, RawText = raw };
@@ -237,10 +239,18 @@ public static class MigrationParser
             pos += 2;
         while (true)
         {
-            string name = ReadObjectName(tokens, ref pos);
-            if (name.Length == 0)
+            if (pos >= tokens.Count || tokens[pos].Type != TokenType.Identifier)
                 return Unsupported(raw);
-            stmt.ColumnNames.Add(name);
+            string name = tokens[pos].Value;
+            bool quoted = tokens[pos].IsQuoted;
+            pos++;
+            while (IsSymbol(tokens, pos, ".") && pos + 1 < tokens.Count && tokens[pos + 1].Type == TokenType.Identifier)
+            {
+                name += "." + tokens[pos + 1].Value;
+                quoted = tokens[pos + 1].IsQuoted;
+                pos += 2;
+            }
+            stmt.ColumnNames.Add(quoted ? name : name.ToLowerInvariant());
             if (!IsSymbol(tokens, pos, ","))
                 break;
             pos++;

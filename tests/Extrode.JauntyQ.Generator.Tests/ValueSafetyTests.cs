@@ -176,6 +176,35 @@ public class ValueSafetyTests
         Assert.Single(result.Diagnostics, d => d.Id == "JNT5001");
     }
 
+    // A backslash escape is one character: 38 + \' + c and 39 + \x41 are 40
+    // characters against varchar(40), though the raw token is 41 or 42.
+    [Theory]
+    [InlineData("postgres", "E'{0}\\'c'")]
+    [InlineData("postgres", "e'{0}a\\x41'")]
+    [InlineData("postgres", "E'{0}a\\101'")]
+    [InlineData("postgres", "E'{0}a\\uD83D\\uDE00'")]
+    [InlineData("mysql", "'{0}\\'c'")]
+    public void BackslashEscapedLiteralWithinLimit_NoJNT5001(string dialect, string literal)
+    {
+        var result = RunVarchar(dialect,
+            "select note_id from notes where body = " + string.Format(literal, Repeat("a", 38)));
+
+        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "JNT5001");
+    }
+
+    [Theory]
+    [InlineData("postgres", "E'{0}\\'c'")]
+    [InlineData("mysql", "'{0}\\'c'")]
+    [InlineData("mysql", "'{0}\\%'")]
+    public void BackslashEscapedLiteralOverLimit_JNT5001(string dialect, string literal)
+    {
+        // 41 characters; MySQL keeps the backslash of \% and \_
+        var result = RunVarchar(dialect,
+            "select note_id from notes where body = " + string.Format(literal, Repeat("a", 39)));
+
+        Assert.Single(result.Diagnostics, d => d.Id == "JNT5001");
+    }
+
     // ── JNT5002: numeric literals vs precision/scale and integer ranges ─
 
     [Fact]

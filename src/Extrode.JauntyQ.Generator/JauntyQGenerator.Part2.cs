@@ -737,7 +737,7 @@ public partial class JauntyQGenerator : IIncrementalGenerator
             source = CodeEmitter.Emit(queryModel, projection, cleanedSql, entityName, schema, directives, canonicalRowType);
         }
 
-        // Build-time RISKY impact (JNT9004): this file passed validation against
+        // Build-time RISKY or BREAKING impact (JNT9004): this file passed validation against
         // the effective (post-migration) schema, so a named column the migration
         // removed already failed above via the JNT2xxx validation errors. A
         // column removed under a subquery "*" (a top-level "*" is JNT3002)
@@ -757,7 +757,10 @@ public partial class JauntyQGenerator : IIncrementalGenerator
                     reasonTexts.Add($"{r.SchemaObject} {r.Effect}");
                 var reasons = string.Join("; ", reasonTexts);
                 diagnostics.Add(DiagnosticInfo.From(JauntyDiagnostics.JNT9004,
-                    $"{entityName}.{methodName}: {reasons}"));
+                    $"{entityName}.{methodName}: {reasons} " +
+                    (impact.Classification == Classification.Breaking
+                        ? "(BREAKING: a pending migration removed what this query reads)"
+                        : "(RISKY: a pending migration changed what this query reads)")));
             }
         }
 

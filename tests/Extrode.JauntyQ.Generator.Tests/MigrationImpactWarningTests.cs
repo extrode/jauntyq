@@ -71,6 +71,7 @@ public class MigrationImpactWarningTests
         var warning = Assert.Single(result.Diagnostics, d => d.Id == "JNT9004");
         Assert.Equal(DiagnosticSeverity.Warning, warning.Severity);
         Assert.Contains("product_name", warning.GetMessage());
+        Assert.EndsWith("(RISKY: a pending migration changed what this query reads)", warning.GetMessage());
 
         // build still succeeds: no errors, and the query still emits
         Assert.DoesNotContain(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
@@ -101,6 +102,7 @@ public class MigrationImpactWarningTests
         // dropped column it returned surfaces here as BREAKING
         var warning = Assert.Single(result.Diagnostics, d => d.Id == "JNT9004");
         Assert.Contains("products.reorder_level", warning.GetMessage());
+        Assert.EndsWith("(BREAKING: a pending migration removed what this query reads)", warning.GetMessage());
     }
 
     [Fact]

@@ -128,6 +128,46 @@ public class SqlParserCoreMutationCoverageTests
         Assert.False(col.InferredNotNull);
     }
 
+    [Theory]
+    [InlineData("SELECT y IS NULL AND flag AS b FROM t", false)]
+    [InlineData("SELECT y IS NULL AND name LIKE 'x%' AS b FROM t", false)]
+    [InlineData("SELECT flag OR y IS NOT NULL AS b FROM t", false)]
+    [InlineData("SELECT y IS NULL AND (x > 1) AS b FROM t", false)]
+    [InlineData("SELECT y IS NULL AND NOT (z IS NULL) AS b FROM t", true)]
+    [InlineData("SELECT y IS NULL OR NOT EXISTS (SELECT 1 FROM u) AS b FROM t", true)]
+    public void IsNullCombinedByAndOr_IsNotNullOnlyWhenEveryOperandIs(string sql, bool notNull)
+    {
+        var col = Expr(ParseSql(sql), "b");
+        Assert.Equal("boolean", col.InferredDbType);
+        Assert.Equal(notNull, col.InferredNotNull);
+    }
+
+    [Theory]
+    [InlineData("SELECT EXISTS (SELECT 1 FROM u) AND flag AS b FROM t")]
+    [InlineData("SELECT EXISTS (SELECT 1 FROM u) OR flag AS b FROM t")]
+    public void ExistsCombinedWithNullableOperand_IsNotClaimedNotNull(string sql)
+    {
+        Assert.False(Expr(ParseSql(sql), "b").InferredNotNull);
+    }
+
+    [Theory]
+    [InlineData("SELECT y IS NULL || flag AS b FROM t")]
+    [InlineData("SELECT y IS NULL && flag AS b FROM t")]
+    [InlineData("SELECT y IS NULL XOR flag AS b FROM t")]
+    public void IsNullCombinedByMySqlLogicalOperator_IsNotClaimedNotNull(string sql)
+    {
+        Assert.False(Expr(ParseSql(sql), "b").InferredNotNull);
+    }
+
+    [Fact]
+    public void ExistsAndIsNullChain_TakesTheLogicalOperandResult()
+    {
+        var col = Expr(ParseSql(
+            "SELECT EXISTS (SELECT 1 FROM u) AND y IS NULL AND EXISTS (SELECT 1 FROM v) AS b FROM t"), "b");
+        Assert.Equal("boolean", col.InferredDbType);
+        Assert.True(col.InferredNotNull);
+    }
+
     [Fact]
     public void ComparisonInsideCase_DoesNotLeakAsTopLevelBoolean()
     {

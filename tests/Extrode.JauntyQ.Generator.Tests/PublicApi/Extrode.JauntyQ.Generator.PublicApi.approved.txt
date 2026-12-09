@@ -549,6 +549,7 @@ class Extrode.JauntyQ.SqlParser.IR.JoinRef
     prop RightTable:String
 class Extrode.JauntyQ.SqlParser.IR.LiteralBinding
     ctor .ctor()
+    prop BackslashEscapes:Boolean
     prop BoundColumnName:String
     prop BoundTableAlias:String
     prop IsEquality:Boolean
@@ -652,7 +653,9 @@ class Extrode.JauntyQ.SqlParser.SqlTokenizer
 struct Extrode.JauntyQ.SqlParser.Token
     ctor .ctor(TokenType,String)
     ctor .ctor(TokenType,String,Boolean)
+    ctor .ctor(TokenType,String,Boolean,Boolean)
     method ToString():String
+    prop BackslashEscapes:Boolean
     prop IsQuoted:Boolean
     prop Type:TokenType
     prop Value:String

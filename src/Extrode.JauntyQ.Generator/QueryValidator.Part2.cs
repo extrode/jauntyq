@@ -596,8 +596,7 @@ public static partial class QueryValidator
             {
                 if (lit.IsEquality && column.MaxLength is int max && max > 0)
                 {
-                    // '' in the raw token is one escaped quote character
-                    int length = MeasureLiteralLength(lit.Value.Replace("''", "'"), schema.Dialect);
+                    int length = MeasureLiteralLength(DecodeStringLiteral(lit.Value, lit.BackslashEscapes, schema.Dialect), schema.Dialect);
                     if (length > max)
                     {
                         errors.Add(new ValidationError(JauntyDiagnostics.JNT5001,
@@ -611,6 +610,71 @@ public static partial class QueryValidator
                 ValidateNumericLiteral(lit, column, tableName!, schema.Dialect, errors);
             }
         }
+    }
+
+    /// <summary>
+    /// The text of a raw string-literal token: '' is one quote character, and
+    /// when <paramref name="backslashEscapes"/> (a Postgres <c>E'...'</c>
+    /// string, any MySQL string) a backslash escape is one character. Postgres
+    /// <c>\xHH</c>, <c>\ooo</c>, <c>\uXXXX</c> and <c>\UXXXXXXXX</c> each stand
+    /// for a single character; MySQL keeps the backslash of <c>\%</c> and
+    /// <c>\_</c>. Only the length is used, so the escaped character itself is
+    /// a placeholder where it is not literal.
+    /// </summary>
+    private static string DecodeStringLiteral(string raw, bool backslashEscapes, string? dialect)
+    {
+        bool mysql = string.Equals(dialect, "mysql", StringComparison.OrdinalIgnoreCase);
+        var sb = new System.Text.StringBuilder(raw.Length);
+        for (int i = 0; i < raw.Length; i++)
+        {
+            char c = raw[i];
+            if (c == '\'' && i + 1 < raw.Length && raw[i + 1] == '\'')
+            {
+                sb.Append('\'');
+                i++;
+            }
+            else if (backslashEscapes && c == '\\' && i + 1 < raw.Length)
+            {
+                char e = raw[++i];
+                if (mysql)
+                {
+                    if (e == '%' || e == '_')
+                        sb.Append('\\');
+                    sb.Append(e);
+                }
+                else
+                {
+                    int digits = e switch
+                    {
+                        'x' => CountDigits(raw, i + 1, 2, hex: true),
+                        'u' => CountDigits(raw, i + 1, 4, hex: true),
+                        'U' => CountDigits(raw, i + 1, 8, hex: true),
+                        >= '0' and <= '7' => CountDigits(raw, i, 3, hex: false) - 1,
+                        _ => 0
+                    };
+                    // Postgres joins a \uXXXX surrogate pair into one character
+                    if (e == 'u' && digits == 4 && char.IsHighSurrogate((char)Convert.ToInt32(raw.Substring(i + 1, 4), 16)) &&
+                        i + 10 < raw.Length && raw[i + 5] == '\\' && raw[i + 6] == 'u' &&
+                        CountDigits(raw, i + 7, 4, hex: true) == 4 &&
+                        char.IsLowSurrogate((char)Convert.ToInt32(raw.Substring(i + 7, 4), 16)))
+                        i += 6;
+                    i += digits;
+                    sb.Append(digits > 0 || (e >= '0' && e <= '7') ? '?' : e);
+                }
+            }
+            else
+                sb.Append(c);
+        }
+        return sb.ToString();
+    }
+
+    private static int CountDigits(string s, int start, int max, bool hex)
+    {
+        int n = 0;
+        while (n < max && start + n < s.Length &&
+               (hex ? Uri.IsHexDigit(s[start + n]) : s[start + n] >= '0' && s[start + n] <= '7'))
+            n++;
+        return n;
     }
 
     /// <summary>

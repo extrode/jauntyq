@@ -62,7 +62,13 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         if (nonEmpty.Count == 0)
         {
             // ALL files are at most 1 folder deep — use the direct parent as root
+            // when they share it; otherwise those parents are entity folders.
             string firstDir = DirOf(paths[0]);
+            foreach (var path in paths)
+            {
+                if (!string.Equals(DirOf(path), firstDir, System.StringComparison.OrdinalIgnoreCase))
+                    return "";
+            }
             if (firstDir.Length > 0 && !firstDir.EndsWith("/"))
                 firstDir += "/";
             return firstDir;

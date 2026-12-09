@@ -331,6 +331,7 @@ public static partial class SqlParser
             {
                 Kind = slot[0].Type == TokenType.Literal ? LiteralKind.String : LiteralKind.Number,
                 Value = slot[0].Value,
+                BackslashEscapes = slot[0].BackslashEscapes,
                 BoundColumnName = insertColumns[colIndex],
                 IsEquality = true
             });

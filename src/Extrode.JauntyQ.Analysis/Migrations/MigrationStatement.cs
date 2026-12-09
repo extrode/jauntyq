@@ -56,7 +56,8 @@ public class MigrationStatement
 
     /// <summary>DropColumn: the column names to remove. AddPrimaryKey: the
     /// existing column(s) to mark primary-key/non-nullable. DropIndex: the
-    /// index names to remove (TableName is set only by an ON table clause).</summary>
+    /// index names to remove, as written with any qualifier, unquoted ones
+    /// folded to lower case (TableName is set only by an ON table clause).</summary>
     public List<string> ColumnNames { get; } = new();
 
     /// <summary>DROP TABLE / DROP COLUMN IF EXISTS: a missing table or column is not an error.</summary>
