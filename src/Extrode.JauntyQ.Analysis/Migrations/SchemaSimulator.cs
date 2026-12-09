@@ -60,6 +60,10 @@ public static class SchemaSimulator
                         ApplyAddPrimaryKey(schema, stmt, fileName, errors);
                         break;
 
+                    case MigrationStatementKind.DropIndex:
+                        ApplyDropIndex(schema, stmt);
+                        break;
+
                     default:
                         // A MigrationStatementKind with no arm above. Reported
                         // rather than skipped: an unapplied statement leaves the
@@ -88,8 +92,9 @@ public static class SchemaSimulator
             stmt.TableName = stmt.TableName.ToLowerInvariant();
         if (postgres ? schema.Tables.ContainsKey(stmt.TableName) : TryFindTable(schema, stmt.TableName, out _))
         {
-            errors.Add(AnalysisDiagnostic.Error("JNT9002",
-                $"{fileName}: table '{stmt.TableName}' already exists. If this migration was already deployed, archive it and re-run 'jaunty schema pull'."));
+            if (!stmt.IfNotExists)
+                errors.Add(AnalysisDiagnostic.Error("JNT9002",
+                    $"{fileName}: table '{stmt.TableName}' already exists. If this migration was already deployed, archive it and re-run 'jaunty schema pull'."));
             return;
         }
 
@@ -143,14 +148,42 @@ public static class SchemaSimulator
         {
             if (TryFindColumnKey(table, col.Name, out _))
             {
-                errors.Add(AnalysisDiagnostic.Error("JNT9002",
-                    $"{fileName}: column '{stmt.TableName}.{col.Name}' already exists. If this migration was already deployed, archive it and re-run 'jaunty schema pull'."));
+                if (!stmt.IfNotExists)
+                    errors.Add(AnalysisDiagnostic.Error("JNT9002",
+                        $"{fileName}: column '{stmt.TableName}.{col.Name}' already exists. If this migration was already deployed, archive it and re-run 'jaunty schema pull'."));
                 continue;
             }
             table.Columns[col.Name] = Finalize(col, schema, stmt);
             ApplyInlineEnum(schema, stmt, table.Name, col);
+            if (stmt.ColumnPositions.TryGetValue(col.Name, out var after))
+                MoveColumn(table, col.Name, after);
         }
         ApplyInlineForeignKeys(schema, stmt, fileName, errors);
+    }
+
+    /// <summary>
+    /// Places a column FIRST (empty <paramref name="after"/>) or right after
+    /// another, rebuilding the dictionary since its order is the column
+    /// ordinal order. An unknown <paramref name="after"/> leaves it last.
+    /// </summary>
+    private static void MoveColumn(TableSchema table, string name, string after)
+    {
+        string? afterKey = null;
+        if (after.Length > 0 && !TryFindColumnKey(table, after, out afterKey))
+            return;
+        var moved = table.Columns[name];
+        var rebuilt = new Dictionary<string, ColumnSchema>();
+        if (afterKey == null)
+            rebuilt[name] = moved;
+        foreach (var kvp in table.Columns)
+        {
+            if (string.Equals(kvp.Key, name, StringComparison.Ordinal))
+                continue;
+            rebuilt[kvp.Key] = kvp.Value;
+            if (string.Equals(kvp.Key, afterKey, StringComparison.Ordinal))
+                rebuilt[name] = moved;
+        }
+        table.Columns = rebuilt;
     }
 
     /// <summary>
@@ -235,7 +268,7 @@ public static class SchemaSimulator
             }
             table.Columns = rebuilt;
 
-            RemoveColumnFromIndexes(table, actualKey);
+            RemoveColumnFromIndexes(table, actualKey, schema.Dialect);
             if (enumName != null)
                 RemoveUnusedMySqlEnum(schema, enumName);
         }
@@ -352,6 +385,22 @@ public static class SchemaSimulator
     }
 
     /// <summary>
+    /// Removes each named index from its table (the ON table when given,
+    /// otherwise any table). A name the schema does not hold is not an
+    /// error: CREATE INDEX is not simulated, so an index a prior migration
+    /// created is legitimately absent here.
+    /// </summary>
+    private static void ApplyDropIndex(DatabaseSchema schema, MigrationStatement stmt)
+    {
+        foreach (var table in schema.Tables.Values)
+        {
+            if (stmt.TableName.Length > 0 && !string.Equals(table.Name, stmt.TableName, StringComparison.OrdinalIgnoreCase))
+                continue;
+            table.Indexes.RemoveAll(ix => stmt.ColumnNames.Exists(n => string.Equals(ix.Name, n, StringComparison.OrdinalIgnoreCase)));
+        }
+    }
+
+    /// <summary>
     /// A dropped column can't linger in the table's index metadata: a real
     /// database requires an indexed column's index to be dropped or altered
     /// before/when the column itself goes (or auto-drops it via CASCADE),
@@ -359,10 +408,12 @@ public static class SchemaSimulator
     /// read TableSchema.Indexes directly. An index that references the
     /// dropped column is removed entirely if the column was its only key
     /// column; otherwise the column is stripped from its Columns list and
-    /// the index survives on its remaining columns.
+    /// the index survives on its remaining columns. Postgres instead drops
+    /// every index that involves the column, so there it goes entirely.
     /// </summary>
-    private static void RemoveColumnFromIndexes(TableSchema table, string droppedColumnKey)
+    private static void RemoveColumnFromIndexes(TableSchema table, string droppedColumnKey, string dialect)
     {
+        bool postgres = string.Equals(dialect, "postgres", StringComparison.OrdinalIgnoreCase);
         var updated = new List<IndexSchema>();
         foreach (var ix in table.Indexes)
         {
@@ -377,7 +428,7 @@ public static class SchemaSimulator
             // survives: whether its expression references the dropped column
             // is invisible to the model, and keeping a possibly-stale
             // competing constraint is safer than silently losing a real one.
-            if (remaining.Count == 0 && ix.Columns.Count > 0)
+            if ((remaining.Count == 0 || postgres) && remaining.Count != ix.Columns.Count)
                 continue;
             if (remaining.Count != ix.Columns.Count)
                 updated.Add(new IndexSchema

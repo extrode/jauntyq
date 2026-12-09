@@ -83,9 +83,11 @@ public sealed class ReferencedObjects
         foreach (var table in inScope)
             tables.Add(table);
 
+        // A "*" projection is kept as the column "*": it returns every column
+        // of its table, which ImpactClassifier expands against the delta.
         void AddColumn(string alias, string column)
         {
-            if (string.IsNullOrEmpty(column) || column == "*")
+            if (string.IsNullOrEmpty(column))
                 return;
             if (!string.IsNullOrEmpty(alias))
             {

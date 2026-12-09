@@ -63,6 +63,21 @@ public static class ImpactClassifier
             if (delta.IsTableRemoved(col.Table))
                 continue;
 
+            if (col.Column == "*")
+            {
+                foreach (var t in delta.ModifiedTables)
+                {
+                    if (!string.Equals(t.Table, col.Table, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    foreach (var removed in t.RemovedColumns)
+                        breaking.Add(new ImpactReason($"{col.Table}.{removed}", "removed",
+                            "column referenced by the query no longer exists"));
+                    foreach (var modified in t.ModifiedColumns)
+                        risky.Add(new ImpactReason($"{col.Table}.{modified.Column}", PrimaryKind(modified), DescribeChange(modified)));
+                }
+                continue;
+            }
+
             if (delta.IsColumnRemoved(col.Table, col.Column))
             {
                 breaking.Add(new ImpactReason(name, "removed",
