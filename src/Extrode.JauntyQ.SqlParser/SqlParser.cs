@@ -550,6 +550,11 @@ public static partial class SqlParser
             if (IsStatementTerminator(token))
                 break;
 
+            // Items consume their own parens, so a ')' here closes the
+            // subquery this select list sits in.
+            if (token.Type == TokenType.Symbol && token.Value == ")")
+                break;
+
             // SELECT ... INTO <target>. Refused rather than skipped, and not
             // added to IsClauseKeyword, because the two would say different
             // things: a clause keyword ends the select list silently, which is
@@ -768,7 +773,12 @@ public static partial class SqlParser
             if (t.Type == TokenType.Symbol && t.Value == "(")
                 depth++;
             else if (t.Type == TokenType.Symbol && t.Value == ")")
+            {
+                // An unmatched ')' closes the subquery this select list sits in.
+                if (depth == 0)
+                    break;
                 depth--;
+            }
             else if (depth == 0 && t.Type == TokenType.Symbol && t.Value == ",")
                 break;
             else if (depth == 0 && IsStatementTerminator(t))
@@ -964,7 +974,7 @@ public static partial class SqlParser
         if (sawIs)
         {
             col.InferredDbType = "boolean";
-            col.InferredNotNull = true;
+            col.InferredNotNull = LogicalOperandsNeverNull(run, lo, hi);
             // Stryker disable once Statement : falling through instead reaches only the count/EXISTS/SUM checks below, and none of those can claim a run with a top-level IS: count needs every token outside its call/OVER parens to be the head or OVER, EXISTS writes these same two values, and SUM needs exactly sum ( ident )
             return;
         }
@@ -1146,6 +1156,52 @@ public static partial class SqlParser
             bool literal = i - start == 1 &&
                 (run[start].Type == TokenType.Number || run[start].Type == TokenType.Literal);
             if (!literal && !IsCountCall(run, start, i))
+                return false;
+            start = i + 1;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// True when [lo, hi) has no top-level AND/OR, or when every operand of
+    /// that AND/OR chain, after any leading NOTs, is itself inferred as a
+    /// NOT NULL boolean: "y IS NULL AND flag" is NULL when flag is NULL.
+    /// </summary>
+    private static bool LogicalOperandsNeverNull(List<Token> run, int lo, int hi)
+    {
+        int depth = 0;
+        int caseDepth = 0;
+        int start = lo;
+        bool split = false;
+        for (int i = lo; i <= hi; i++)
+        {
+            if (i < hi)
+            {
+                var t = run[i];
+                if (t.Type == TokenType.Symbol && t.Value == "(") depth++;
+                else if (t.Type == TokenType.Symbol && t.Value == ")") depth--;
+                else if (t.Type == TokenType.Keyword && t.Value == "CASE") caseDepth++;
+                else if (t.Type == TokenType.Keyword && t.Value == "END") caseDepth--;
+
+                if (depth != 0 || caseDepth != 0 ||
+                    t.Type != TokenType.Keyword || (t.Value != "AND" && t.Value != "OR"))
+                    continue;
+                split = true;
+            }
+            else if (!split)
+            {
+                return true;
+            }
+
+            int s = start;
+            while (s < i && run[s].Type == TokenType.Keyword && run[s].Value == "NOT")
+                s++;
+            if (s == i)
+                return false;
+            var operand = run.GetRange(s, i - s);
+            var probe = new ColumnRef();
+            InferExpressionType(operand, operand.Count, probe);
+            if (probe.InferredDbType != "boolean" || !probe.InferredNotNull)
                 return false;
             start = i + 1;
         }
