@@ -365,12 +365,18 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         // user-overridden methods own their signature and get no overload)
         var syntheticWrites = new System.Collections.Generic.Dictionary<string, (string Entity, bool Insert, bool Update, bool Delete, bool Upsert)>(StringComparer.OrdinalIgnoreCase);
 
+        // hint names the per-file step already added, mapped to their .sql
+        // file name: an aggregate file must not reuse one (Core.sql, Row.sql),
+        // since the driver rejects the duplicate outside any try/catch (CS8785)
+        var perFileHints = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
         foreach (var file in files)
         {
             if (file.Claims)
                 claimedMethods.Add($"{file.EntityName}.{file.MethodName}");
             if (file.Emitted)
             {
+                perFileHints[PerFileHintName(file.EntityName, file.MethodName)] = file.MethodName + ".sql";
                 entityNames.Add(file.EntityName);
                 RecordMethod(file.EntityName, file.MethodName);
                 if (file.EmitsResultType)
@@ -898,6 +904,14 @@ public partial class JauntyQGenerator : IIncrementalGenerator
                         $"Rename the table (or its db/tables/ folder) so its PascalCase form no longer collides with a reserved name."));
                 }
 
+                if (perFileHints.TryGetValue($"{entityPascal}.Row.g.cs", out var rowFile))
+                {
+                    context.ReportDiagnostic(Diagnostic.Create(JauntyDiagnostics.JNT2006, Location.None,
+                        $"The query file {rowFile} of entity '{entityPascal}' generates '{entityPascal}.Row.g.cs', the file that holds the row type '{rowType}' for table '{tableSchema.Name}'. " +
+                        $"Rename the {rowFile} file."));
+                    continue;
+                }
+
                 context.AddSource($"{entityPascal}.Row.g.cs",
                     SourceText.From(CodeEmitter.EmitRowPoco(rowType, tableSchema, schema.Dialect, schema), Encoding.UTF8));
             }
@@ -988,6 +1002,13 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         // Emit entity core files (constructor + _conn field per entity)
         foreach (var entity in entityNames)
         {
+            if (perFileHints.TryGetValue($"{entity}.Core.g.cs", out var coreFile))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(JauntyDiagnostics.JNT2006, Location.None,
+                    $"The query file {coreFile} of entity '{entity}' generates '{entity}.Core.g.cs', the file that holds the entity's constructor. " +
+                    $"Rename the {coreFile} file."));
+                continue;
+            }
             var coreSource = CodeEmitter.EmitEntityCore(entity);
             context.AddSource($"{entity}.Core.g.cs", SourceText.From(coreSource, Encoding.UTF8));
         }

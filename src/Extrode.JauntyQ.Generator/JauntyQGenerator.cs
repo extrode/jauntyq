@@ -193,7 +193,8 @@ public partial class JauntyQGenerator : IIncrementalGenerator
         var commonPrefix = sqlFiles
             .Select(static (f, _) => f.Path)
             .Collect()
-            .Select(static (paths, _) => ComputeCommonDirectoryPrefix(paths))
+            .Combine(projectDir)
+            .Select(static (pair, _) => ComputeCommonDirectoryPrefix(pair.Left, pair.Right))
             .WithTrackingName("JauntyQ_CommonPrefix");
 
         // Per-file pipeline: editing one .sql re-parses and re-emits only that file.

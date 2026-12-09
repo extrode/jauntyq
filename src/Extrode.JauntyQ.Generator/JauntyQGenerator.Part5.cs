@@ -171,6 +171,10 @@ public partial class JauntyQGenerator : IIncrementalGenerator
     internal static string ExtractEntityName(string filePath, string commonPrefix)
         => Extrode.JauntyQ.Analysis.EntityNameResolver.ExtractEntityName(filePath, commonPrefix);
 
+    /// <summary>The hint name of a .sql file's own generated source.</summary>
+    internal static string PerFileHintName(string entityName, string methodName)
+        => $"{entityName}.{methodName}.g.cs";
+
     internal static string ComputeCommonDirectoryPrefix(ImmutableArray<AdditionalText> files)
     {
         if (files.IsEmpty)
