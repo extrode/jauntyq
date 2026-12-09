@@ -119,13 +119,14 @@ public static partial class CodeEmitter
             string condition = $"{param.CSharpName}.Length > {max}";
             if (isText && !QueryValidator.MeasuresLengthInCodeUnits(schema?.Dialect))
             {
-                measured = $"global::System.Text.Encoding.UTF32.GetByteCount({param.CSharpName}) / 4";
-                condition += $" && {measured} > {max}";
+                string codePoints = $"global::System.Text.Encoding.UTF32.GetByteCount({param.CSharpName}) / 4";
+                condition += $" && {codePoints} > {max}";
+                measured = $"({codePoints})";
             }
             if (param.CSharpType is not ("string" or "byte[]"))
                 condition = $"{param.CSharpName} != null && {condition}";
             sb.AppendLine($"            if ({condition})");
-            sb.AppendLine($"                throw new {argExType}($\"Value ({{({measured})}} {unit}) exceeds {param.ColumnDisplay} max length ({max}).\", nameof({param.CSharpName}));");
+            sb.AppendLine($"                throw new {argExType}($\"Value ({{{measured}}} {unit}) exceeds {param.ColumnDisplay} max length ({max}).\", nameof({param.CSharpName}));");
             any = true;
         }
         if (any)

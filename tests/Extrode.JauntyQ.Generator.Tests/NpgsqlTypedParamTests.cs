@@ -101,8 +101,8 @@ public class NpgsqlTypedParamTests
         // DbType is still pinned so non-null and null values both bind
         Assert.Contains(".DbType = DbType.String;", source);
         Assert.DoesNotContain("NpgsqlParameter<string>", source);
-        // value safety is dialect-independent
-        Assert.Contains("if (product_name.Length > 40)", source);
+        // value safety is dialect-independent; postgres counts code points
+        Assert.Contains("if (product_name.Length > 40 && global::System.Text.Encoding.UTF32.GetByteCount(product_name) / 4 > 40)", source);
     }
 
     [Fact]
