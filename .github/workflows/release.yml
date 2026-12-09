@@ -91,8 +91,9 @@ jobs:
       - name: Test
         # The full suite, live dialect suites included: SQLite runs natively and
         # the rest boot their own containers on the runner's Docker.
+        # -m:2: see ci.yml; uncapped runs starve the 16 GB runner.
         run: |
-          dotnet test JauntyQ.slnx -c Release \
+          dotnet test JauntyQ.slnx -c Release -m:2 \
             --logger trx --results-directory artifacts/test-results
 
       - name: Setup Deno
