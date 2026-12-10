@@ -164,4 +164,65 @@ public class StructuralSchemaDiffTests
         Assert.Equal("ID", change.Column);
         Assert.Contains(ColumnChangeKind.Type, change.Kinds);
     }
+
+    private static TableSchema Indexed(TableSchema table, string index, bool unique, params string[] columns)
+    {
+        table.Indexes.Add(new IndexSchema { Name = index, IsUnique = unique, Columns = new List<string>(columns) });
+        return table;
+    }
+
+    [Fact]
+    public void DroppedUniqueIndex_RecordedOnTable()
+    {
+        var baseline = Schema(Indexed(Table("users", Col("id"), Col("email", "text")), "ux_users_email", true, "email"));
+        var effective = Schema(Table("users", Col("id"), Col("email", "text")));
+
+        var delta = StructuralSchemaDiff.Compute(baseline, effective);
+
+        var t = Assert.Single(delta.ModifiedTables);
+        Assert.Empty(t.ModifiedColumns);
+        var change = Assert.Single(t.IndexChanges);
+        Assert.Equal("ux_users_email", change.Index);
+        Assert.Equal(IndexChangeKind.Removed, change.Kind);
+    }
+
+    [Fact]
+    public void IndexUniquenessChangeAndAddition_RecordedOnTable()
+    {
+        var baseline = Schema(Indexed(Table("users", Col("id"), Col("email", "text")), "ix_users_email", false, "email"));
+        var effective = Schema(Indexed(Indexed(Table("users", Col("id"), Col("email", "text")), "ix_users_email", true, "email"), "ix_users_id", false, "id"));
+
+        var delta = StructuralSchemaDiff.Compute(baseline, effective);
+
+        var t = Assert.Single(delta.ModifiedTables);
+        Assert.Equal(
+            new[] { ("ix_users_email", IndexChangeKind.Uniqueness), ("ix_users_id", IndexChangeKind.Added) },
+            t.IndexChanges.Select(c => (c.Index, c.Kind)));
+    }
+
+    [Fact]
+    public void DroppedTable_WithCaseOnlySibling_ReportedRemoved()
+    {
+        var baseline = Schema(Table("Orders", Col("id")), Table("orders", Col("id")));
+        var effective = Schema(Table("orders", Col("id")));
+
+        var delta = StructuralSchemaDiff.Compute(baseline, effective);
+
+        Assert.Equal(new[] { "Orders" }, delta.RemovedTables);
+        Assert.Empty(delta.AddedTables);
+    }
+
+    [Fact]
+    public void DroppedColumn_WithCaseOnlySibling_ReportedRemoved()
+    {
+        var baseline = Schema(Table("t", Col("Code"), Col("code")));
+        var effective = Schema(Table("t", Col("code")));
+
+        var delta = StructuralSchemaDiff.Compute(baseline, effective);
+
+        var t = Assert.Single(delta.ModifiedTables);
+        Assert.Equal(new[] { "Code" }, t.RemovedColumns);
+        Assert.Empty(t.AddedColumns);
+        Assert.Empty(t.ModifiedColumns);
+    }
 }

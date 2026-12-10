@@ -45,20 +45,47 @@ public sealed class ColumnChange
     }
 }
 
-/// <summary>One table's added / removed / modified columns (compared by name).</summary>
+/// <summary>The kind of change a migration made to one of a table's indexes.</summary>
+public enum IndexChangeKind
+{
+    Added,
+    Removed,
+
+    /// <summary>The index exists on both sides but became, or stopped being, unique.</summary>
+    Uniqueness
+}
+
+/// <summary>One index of a surviving table that was added, removed, or changed uniqueness.</summary>
+public sealed class IndexChange
+{
+    public string Index { get; }
+    public IndexChangeKind Kind { get; }
+
+    public IndexChange(string index, IndexChangeKind kind)
+    {
+        Index = index;
+        Kind = kind;
+    }
+}
+
+/// <summary>One table's added / removed / modified columns (compared by name),
+/// and its changed indexes.</summary>
 public sealed class TableDelta
 {
     public string Table { get; }
     public IReadOnlyList<string> AddedColumns { get; }
     public IReadOnlyList<string> RemovedColumns { get; }
     public IReadOnlyList<ColumnChange> ModifiedColumns { get; }
+    public IReadOnlyList<IndexChange> IndexChanges { get; }
 
-    public TableDelta(string table, IReadOnlyList<string> added, IReadOnlyList<string> removed, IReadOnlyList<ColumnChange> modified)
+    public TableDelta(string table, IReadOnlyList<string> added, IReadOnlyList<string> removed, IReadOnlyList<ColumnChange> modified,
+        IReadOnlyList<IndexChange>? indexChanges = null)
     {
         Table = table;
         AddedColumns = added;
         RemovedColumns = removed;
         ModifiedColumns = modified;
+        IndexChanges = indexChanges ?? Array.Empty<IndexChange>();
     }
 }
 
@@ -123,4 +150,8 @@ public sealed class SchemaDelta
                 return c;
         return null;
     }
+
+    /// <summary>The index changes on a surviving table; empty if none.</summary>
+    public IReadOnlyList<IndexChange> FindIndexChanges(string table) =>
+        _modifiedByTable.TryGetValue(table, out var t) ? t.IndexChanges : Array.Empty<IndexChange>();
 }
