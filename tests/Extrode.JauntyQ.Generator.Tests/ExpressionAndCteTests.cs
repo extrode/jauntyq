@@ -626,6 +626,22 @@ public class ExpressionAndCteTests
     }
 
     [Fact]
+    public void CteCountOutput_OnSqlServer_EmitsInt()
+    {
+        var sqlServerSchema = SchemaJson.Replace("\"dialect\": \"postgres\"", "\"dialect\": \"sqlserver\"");
+        var sql =
+            "-- @first\n" +
+            "with c as (select count(*) as n from users) " +
+            "select c.n from c";
+        var (result, _) = Run(sql, "db/Users/CountViaCte.sql", sqlServerSchema);
+
+        AssertNoErrors(result);
+        var source = GetSource(result, "Users.CountViaCte.g.cs");
+        Assert.Contains("int N", source);
+        Assert.DoesNotContain("long N", source);
+    }
+
+    [Fact]
     public void NestedCtes_ResolveThroughTheChain()
     {
         var sql =
