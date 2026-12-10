@@ -567,7 +567,6 @@ internal static class NPlusOneAnalyzer
                 facts.TableRefCounts.TryGetValue(tableKey, out int count);
                 facts.TableRefCounts[tableKey] = count + 1;
             }
-            QueryValidator.ResolveUsingJoins(query, aliasToTable, schema, null);
 
             // Filter columns from parameter bindings, keyed by the operator the
             // parser captured. Unresolvable bindings (subquery-local aliases,
@@ -598,7 +597,12 @@ internal static class NPlusOneAnalyzer
 
             foreach (var join in query.Joins)
             {
-                var left = QueryValidator.ResolveColumn(query, join.LeftTable, join.LeftColumn,
+                string? leftAlias = join.UsingLeftCandidates.Count > 0
+                    ? UsingLeftSide(join, aliasToTable, schema)
+                    : join.LeftTable;
+                if (leftAlias == null)
+                    continue;
+                var left = QueryValidator.ResolveColumn(query, leftAlias, join.LeftColumn,
                     aliasToTable, schema, out string? leftTable);
                 var right = QueryValidator.ResolveColumn(query, join.RightTable, join.RightColumn,
                     aliasToTable, schema, out string? rightTable);
@@ -619,6 +623,29 @@ internal static class NPlusOneAnalyzer
             facts.AggregateOnlyProjection = allExpressions && anyAggregate;
 
             return facts;
+        }
+
+        /// <summary>
+        /// A USING pair's left side, picked here rather than by rewriting
+        /// <see cref="QueryModel.Joins"/>: that model is shared and cached, and
+        /// the validator already resolved it with CTE columns. The nearest
+        /// candidate whose schema table has the column wins; a candidate that
+        /// is not a schema table (CTE/unknown) may be the one that has it, so
+        /// the walk ends there and the pair is skipped, never guessed.
+        /// </summary>
+        private static string? UsingLeftSide(JoinRef join, Dictionary<string, string> aliasToTable, DatabaseSchema schema)
+        {
+            foreach (var candidate in join.UsingLeftCandidates)
+            {
+                if (!aliasToTable.TryGetValue(candidate, out var tableName))
+                    return null;
+                var table = FindTableSchema(schema, tableName);
+                if (table == null)
+                    return null;
+                if (SchemaLookup.ContainsColumn(table, join.LeftColumn))
+                    return candidate;
+            }
+            return null;
         }
 
         private static bool IsAggregateExpression(ColumnRef col)

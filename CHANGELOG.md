@@ -13,6 +13,7 @@ condensed.
 
 ### Fixed
 - `USING (...)` pairs its column only with tables of the same FROM item: in `from a, c join b using (cid)` a `cid` only in `a` is now JNT2002 for `c`, as Postgres rejects it, instead of validating clean.
+- JNT8008 no longer misses an N+1 when the parent joins `USING` past a CTE: the N+1 analyzer picks the USING left side itself instead of overwriting the validator's CTE-aware resolution with a CTE-blind one that pinned the wrong table.
 - Postgres `BulkInsert` (binary `COPY`) now writes `date`, `time` and `time with time zone`
   columns as `NpgsqlDbType.Date`/`Time`/`TimeTz`. Before, Npgsql picked the wire type from the
   CLR type (`DateTime` as timestamp, `TimeSpan` as interval, `DateTimeOffset` as timestamptz), and
