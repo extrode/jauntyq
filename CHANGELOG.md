@@ -80,6 +80,20 @@ condensed.
 - An unqualified column shared by both sides of a `NATURAL JOIN` is no longer reported ambiguous
   (JNT2003); it is merged as a `USING` column is. A `NATURAL JOIN` also counts as a join condition
   for JNT8001. New `TableRef.Natural` marks the joined table.
+- Postgres: a materialized-view column declared through a DOMAIN gets the domain's base type,
+  length, precision and `ResolvedFromUserType`, as the same column in a table does. Before, a
+  domain outside the search path, in another schema or with a quoted name came through as its
+  catalog spelling (`app.ssn`), generated as `object` and raised a false JNT2007.
+- Postgres and MySQL: a foreign key into another schema (database on MySQL) is no longer captured
+  under the bare parent-table name; SQL Server already dropped it. Before, a join to a same-named
+  table in the extracted schema matched the foreign key, so JNT8006 stayed silent and the N+1
+  analysis paired the child with the wrong parent.
+- SQL Server: alias types and table-type members over a non-string type (`int`, `datetime2`,
+  `decimal`, ...) no longer record their storage bytes as MaxLength, and `text`/`ntext`/`image`
+  aliases report the INFORMATION_SCHEMA length instead of 16. Before, a migration adding a column
+  of such an alias raised a false JNT5001, and re-declaring one reported a max-length change.
+- Postgres: a foreign key that reuses another table's primary-key constraint name no longer marks
+  its column as part of the primary key (which gave generated CRUD a composite key).
 
 ## [0.8.0] - 2026-12-10
 

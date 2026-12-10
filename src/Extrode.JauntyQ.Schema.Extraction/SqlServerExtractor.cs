@@ -360,16 +360,23 @@ public class SqlServerExtractor : ISchemaExtractor
         // max_length is BYTES in sys.types, while every MaxLength already in
         // this snapshot is characters (INFORMATION_SCHEMA.CHARACTER_MAXIMUM_LENGTH).
         // Halving it for the Unicode types is what keeps an nvarchar(50) alias
-        // from claiming 100.
+        // from claiming 100. Every other type gets what INFORMATION_SCHEMA
+        // reports: NULL for a non-string type (an int's 4 storage bytes is no
+        // length, and JNT5001 would read it as one), and the LOB constants for
+        // text/ntext/image, whose sys.types max_length is a 16-byte pointer.
         await using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = @"
                 SELECT t.name AS type_name,
                        bt.name AS base_type,
                        t.is_nullable,
-                       CASE WHEN t.max_length = -1 THEN -1
-                            WHEN bt.name IN ('nchar','nvarchar') THEN t.max_length / 2
-                            ELSE t.max_length END AS max_length,
+                       CASE WHEN bt.name IN ('text','image') THEN 2147483647
+                            WHEN bt.name = 'ntext' THEN 1073741823
+                            WHEN bt.name IN ('char','varchar','nchar','nvarchar','binary','varbinary','xml') THEN
+                                CASE WHEN t.max_length = -1 THEN -1
+                                     WHEN bt.name IN ('nchar','nvarchar') THEN t.max_length / 2
+                                     ELSE t.max_length END
+                       END AS max_length,
                        CAST(t.precision AS int) AS num_precision,
                        CAST(t.scale AS int) AS num_scale
                 FROM sys.types t
@@ -388,8 +395,8 @@ public class SqlServerExtractor : ISchemaExtractor
                 // row for its system_type_id.
                 string? baseType = reader.GetValue(1) as string;
                 bool isNullable = !await reader.IsDBNullAsync(2) && reader.GetBoolean(2);
-                // max_length, precision and scale are NOT NULL in sys.types.
-                int maxLength = reader.GetInt32(3);
+                // precision and scale are NOT NULL in sys.types.
+                int? maxLength = await reader.IsDBNullAsync(3) ? null : reader.GetInt32(3);
                 int precision = reader.GetInt32(4);
                 int scale = reader.GetInt32(5);
 
@@ -426,9 +433,13 @@ public class SqlServerExtractor : ISchemaExtractor
                        c.name AS column_name,
                        COALESCE(st.name, ty.name) AS column_type,
                        c.is_nullable,
-                       CASE WHEN c.max_length = -1 THEN -1
-                            WHEN st.name IN ('nchar','nvarchar') THEN c.max_length / 2
-                            ELSE c.max_length END AS max_length,
+                       CASE WHEN st.name IN ('text','image') THEN 2147483647
+                            WHEN st.name = 'ntext' THEN 1073741823
+                            WHEN st.name IN ('char','varchar','nchar','nvarchar','binary','varbinary','xml') THEN
+                                CASE WHEN c.max_length = -1 THEN -1
+                                     WHEN st.name IN ('nchar','nvarchar') THEN c.max_length / 2
+                                     ELSE c.max_length END
+                       END AS max_length,
                        CAST(c.precision AS int) AS num_precision,
                        CAST(c.scale AS int) AS num_scale,
                        CASE WHEN ty.is_user_defined = 1 AND st.name IS NOT NULL AND ty.schema_id = tt.schema_id
@@ -458,10 +469,10 @@ public class SqlServerExtractor : ISchemaExtractor
                     schema.UserTypes[typeName] = tableType;
                 }
 
-                // sys.columns max_length, precision and scale are NOT NULL.
+                // sys.columns precision and scale are NOT NULL.
                 string columnType = reader.GetString(2);
                 bool numeric = columnType is "decimal" or "numeric" or "money" or "smallmoney";
-                int maxLength = reader.GetInt32(4);
+                int? maxLength = await reader.IsDBNullAsync(4) ? null : reader.GetInt32(4);
                 int precision = reader.GetInt32(5);
                 int scale = reader.GetInt32(6);
 

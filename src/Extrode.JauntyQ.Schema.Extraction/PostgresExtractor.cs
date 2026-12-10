@@ -110,6 +110,9 @@ public class PostgresExtractor : ISchemaExtractor
                     FROM information_schema.table_constraints tc
                     JOIN information_schema.key_column_usage kcu
                         ON tc.constraint_name = kcu.constraint_name AND tc.table_schema = kcu.table_schema
+                        -- Constraint names are unique per TABLE: an FK on
+                        -- another table may reuse this PK's name.
+                        AND tc.table_name = kcu.table_name
                     WHERE tc.constraint_type = 'PRIMARY KEY'
                 ) pk ON pk.table_schema = c.table_schema AND pk.table_name = c.table_name AND pk.column_name = c.column_name
                 WHERE t.table_schema = @schema AND t.table_type IN ('BASE TABLE', 'VIEW')
@@ -208,10 +211,14 @@ public class PostgresExtractor : ISchemaExtractor
                     -- citext): information_schema reports 'USER-DEFINED', and
                     -- format_type would quote ('""OrderState""') or
                     -- schema-qualify ('app.mood') the name, missing the Enums key.
-                    CASE WHEN t.typcategory = 'A' THEN 'ARRAY'
-                         WHEN t.typtype <> 'd' AND tn.nspname <> 'pg_catalog' THEN 'USER-DEFINED'
-                         ELSE format_type(a.atttypid, NULL) END AS data_type,
-                    t.typname AS udt_name,
+                    -- A DOMAIN is reported through its base type (bt), exactly
+                    -- as information_schema.columns does: format_type on the
+                    -- domain itself returns 'app.ssn' when app is off the
+                    -- search_path, which neither maps nor matches a UserTypes key.
+                    CASE WHEN COALESCE(bt.typcategory, t.typcategory) = 'A' THEN 'ARRAY'
+                         WHEN COALESCE(btn.nspname, tn.nspname) <> 'pg_catalog' THEN 'USER-DEFINED'
+                         ELSE format_type(COALESCE(bt.oid, t.oid), NULL) END AS data_type,
+                    COALESCE(bt.typname, t.typname) AS udt_name,
                     CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
                     -- format_type above is passed a NULL typmod, and the typmod
                     -- is what carries length, precision and scale -- so before
@@ -224,25 +231,29 @@ public class PostgresExtractor : ISchemaExtractor
                     -- is the point: the base-table pass reads
                     -- information_schema.columns, so using anything else here
                     -- would be a second opinion that could drift from it.
-                    information_schema._pg_char_max_length(a.atttypid, a.atttypmod) AS max_length,
+                    information_schema._pg_char_max_length(information_schema._pg_truetypid(a, t), information_schema._pg_truetypmod(a, t)) AS max_length,
                     -- Gated to numeric exactly as the base-table pass gates on
                     -- data_type = 'numeric'. Ungated, _pg_numeric_precision
                     -- answers 32 for a plain integer, and the matview would
                     -- claim a precision no table column ever reports -- parity
                     -- broken in the opposite direction.
-                    CASE WHEN format_type(a.atttypid, NULL) = 'numeric'
-                         THEN information_schema._pg_numeric_precision(a.atttypid, a.atttypmod) END AS num_precision,
-                    CASE WHEN format_type(a.atttypid, NULL) = 'numeric'
-                         THEN information_schema._pg_numeric_scale(a.atttypid, a.atttypmod) END AS num_scale,
+                    CASE WHEN format_type(COALESCE(bt.oid, t.oid), NULL) = 'numeric'
+                         THEN information_schema._pg_numeric_precision(information_schema._pg_truetypid(a, t), information_schema._pg_truetypmod(a, t)) END AS num_precision,
+                    CASE WHEN format_type(COALESCE(bt.oid, t.oid), NULL) = 'numeric'
+                         THEN information_schema._pg_numeric_scale(information_schema._pg_truetypid(a, t), information_schema._pg_truetypmod(a, t)) END AS num_scale,
                     -- Same predicate as the base-table pass, on the catalog's
                     -- spelling of the same three types.
-                    CASE WHEN format_type(a.atttypid, NULL) IN ('character varying','character','text')
-                              OR t.typname = 'citext' THEN 1 END AS is_unicode
+                    CASE WHEN format_type(COALESCE(bt.oid, t.oid), NULL) IN ('character varying','character','text')
+                              OR COALESCE(bt.typname, t.typname) = 'citext' THEN 1 END AS is_unicode,
+                    -- Appended last: the base-table pass's domain_name.
+                    CASE WHEN t.typtype = 'd' THEN t.typname END AS domain_name
                 FROM pg_class c
                 JOIN pg_namespace n ON n.oid = c.relnamespace
                 JOIN pg_attribute a ON a.attrelid = c.oid
                 JOIN pg_type t ON t.oid = a.atttypid
                 JOIN pg_namespace tn ON tn.oid = t.typnamespace
+                LEFT JOIN pg_type bt ON t.typtype = 'd' AND bt.oid = t.typbasetype
+                LEFT JOIN pg_namespace btn ON btn.oid = bt.typnamespace
                 WHERE c.relkind = 'm'
                   AND n.nspname = @schema
                   -- attnum > 0 skips the system columns; NOT attisdropped
@@ -265,6 +276,7 @@ public class PostgresExtractor : ISchemaExtractor
                 int? precision = await reader.IsDBNullAsync(6) ? null : reader.GetInt32(6);
                 int? scale = await reader.IsDBNullAsync(7) ? null : reader.GetInt32(7);
                 bool? isUnicode = await reader.IsDBNullAsync(8) ? null : reader.GetInt32(8) == 1;
+                string? domainName = await reader.IsDBNullAsync(9) ? null : reader.GetString(9);
 
                 string dbType = ResolveDbType(dataType, udtName);
 
@@ -291,7 +303,8 @@ public class PostgresExtractor : ISchemaExtractor
                     Precision = precision,
                     Scale = scale,
                     IsUnicode = isUnicode,
-                    EnumName = schema.Enums.ContainsKey(dbType) ? dbType : null
+                    EnumName = schema.Enums.ContainsKey(dbType) ? dbType : null,
+                    ResolvedFromUserType = domainName
                 };
             }
         }
@@ -394,11 +407,16 @@ public class PostgresExtractor : ISchemaExtractor
                 JOIN pg_class cl ON cl.oid = con.conrelid
                 JOIN pg_namespace n ON n.oid = cl.relnamespace
                 JOIN pg_class rcl ON rcl.oid = con.confrelid
+                JOIN pg_namespace rn ON rn.oid = rcl.relnamespace
                 CROSS JOIN LATERAL unnest(con.conkey, con.confkey) WITH ORDINALITY AS k(attnum, refattnum, ord)
                 JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.attnum
                 JOIN pg_attribute ra ON ra.attrelid = con.confrelid AND ra.attnum = k.refattnum
                 WHERE con.contype = 'f'
                     AND n.nspname = @schema
+                    -- The parent is recorded by bare relname, so an FK into
+                    -- another schema would read as one to the same-named table
+                    -- here. Dropped instead, as SqlServerExtractor does.
+                    AND rn.nspname = @schema
                 ORDER BY cl.relname, con.conname, k.ord";
             AddSchemaParam(cmd);
 
