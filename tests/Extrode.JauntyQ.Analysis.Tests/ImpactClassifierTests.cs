@@ -929,4 +929,15 @@ public class ImpactClassifierTests
         Assert.Equal(Classification.Risky, entry.Classification);
         Assert.Single(entry.Reasons, r => r.SchemaObject == "users.ux_users_email" && r.ChangeKind == "index");
     }
+
+    [Fact]
+    public void Safe_WhenOnlyACaseOnlySiblingOfTheReferencedTableDropped()
+    {
+        var baseline = Schema(Table("Orders", Col("id")), Table("orders", Col("id")));
+        var effective = Schema(Table("orders", Col("id")));
+
+        var report = Run(Delta(baseline, effective), Input("Order.Get", Select("orders", "id")));
+
+        Assert.Equal(Classification.Safe, Assert.Single(report.Entries).Classification);
+    }
 }

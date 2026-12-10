@@ -13,7 +13,7 @@ condensed.
 
 ### Fixed
 - The migration schema diff now records index changes (added, removed, uniqueness changed), so a query on a table whose index a migration drops, such as an upsert whose `ON CONFLICT` target was the dropped unique index, is RISKY with a reason naming the index instead of SAFE.
-- The migration schema diff falls back to a case-insensitive table or column match only when it is unambiguous: dropping `"Orders"` beside a surviving `orders` now reports `Orders` removed instead of matching it to `orders`.
+- The migration schema diff falls back to a case-insensitive table or column match only when it is unambiguous: dropping `"Orders"` beside a surviving `orders` now reports `Orders` removed instead of matching it to `orders`, and a query on the surviving `orders` stays SAFE instead of being matched to the dropped sibling.
 
 ## [0.8.1] - 2026-12-10
 

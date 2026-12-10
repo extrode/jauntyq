@@ -43,7 +43,7 @@ public static class StructuralSchemaDiff
                 addedTables.Add(table.Name);
         }
 
-        return new SchemaDelta(addedTables, removedTables, modifiedTables);
+        return new SchemaDelta(addedTables, removedTables, modifiedTables, effective.Tables.Keys);
     }
 
     private static TableDelta? CompareTable(TableSchema baseline, TableSchema effective, DatabaseSchema baselineSchema, DatabaseSchema effectiveSchema)
@@ -94,7 +94,7 @@ public static class StructuralSchemaDiff
         if (added.Count == 0 && removed.Count == 0 && modified.Count == 0 && indexes.Count == 0)
             return null;
 
-        return new TableDelta(effective.Name, added, removed, modified, indexes);
+        return new TableDelta(effective.Name, added, removed, modified, indexes, effective.Columns.Keys);
     }
 
     private static IndexSchema? FindIndex(List<IndexSchema> indexes, string name, List<IndexSchema> own) =>

@@ -225,4 +225,40 @@ public class StructuralSchemaDiffTests
         Assert.Empty(t.AddedColumns);
         Assert.Empty(t.ModifiedColumns);
     }
+
+    [Fact]
+    public void SurvivingCaseOnlySibling_OfDroppedTable_NotRemoved()
+    {
+        var baseline = Schema(Table("Orders", Col("id")), Table("orders", Col("id")));
+        var effective = Schema(Table("orders", Col("id")));
+
+        var delta = StructuralSchemaDiff.Compute(baseline, effective);
+
+        Assert.True(delta.IsTableRemoved("Orders"));
+        Assert.False(delta.IsTableRemoved("orders"));
+    }
+
+    [Fact]
+    public void SurvivingCaseOnlySibling_OfDroppedColumn_NotRemoved()
+    {
+        var baseline = Schema(Table("t", Col("Code"), Col("code")));
+        var effective = Schema(Table("t", Col("code")));
+
+        var delta = StructuralSchemaDiff.Compute(baseline, effective);
+
+        Assert.True(delta.IsColumnRemoved("t", "Code"));
+        Assert.False(delta.IsColumnRemoved("t", "code"));
+    }
+
+    [Fact]
+    public void UnchangedCaseOnlySibling_OfModifiedColumn_NoLookupHit()
+    {
+        var baseline = Schema(Table("t", Col("id"), Col("ID")));
+        var effective = Schema(Table("t", Col("id"), Col("ID", "bigint")));
+
+        var delta = StructuralSchemaDiff.Compute(baseline, effective);
+
+        Assert.NotNull(delta.FindColumnChange("t", "ID"));
+        Assert.Null(delta.FindColumnChange("t", "id"));
+    }
 }
