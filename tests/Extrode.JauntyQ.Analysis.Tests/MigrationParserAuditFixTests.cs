@@ -109,4 +109,20 @@ public class MigrationParserAuditFixTests
         Assert.Equal(MigrationStatementKind.CreateTable, stmts[1].Kind);
         Assert.Equal("b", stmts[1].TableName);
     }
+
+    [Theory]
+    [InlineData("mysql", "'it\\'s'")]
+    [InlineData("postgres", "E'it\\'s'")]
+    public void BackslashEscapedQuote_InDialect_KeepsLaterColumnsAndStatements(string dialect, string literal)
+    {
+        var sql = $"CREATE TABLE notes (title varchar(20) DEFAULT {literal}, body text);\nALTER TABLE notes ADD COLUMN tag int;";
+
+        var stmts = MigrationParser.Parse(sql, dialect);
+
+        Assert.Equal(2, stmts.Count);
+        Assert.Equal(MigrationStatementKind.CreateTable, stmts[0].Kind);
+        Assert.Equal(new[] { "title", "body" }, stmts[0].Columns.Select(c => c.Name).ToArray());
+        Assert.Equal(MigrationStatementKind.AddColumn, stmts[1].Kind);
+        Assert.Equal("tag", Assert.Single(stmts[1].Columns).Name);
+    }
 }

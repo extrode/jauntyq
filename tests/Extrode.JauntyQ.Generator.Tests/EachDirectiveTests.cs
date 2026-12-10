@@ -42,6 +42,19 @@ public class EachDirectiveTests
   }
 }";
 
+    private const string MySqlSchemaJson = @"{
+  ""dialect"": ""mysql"",
+  ""tables"": {
+    ""products"": {
+      ""name"": ""products"",
+      ""columns"": {
+        ""product_id"": { ""name"": ""product_id"", ""dbType"": ""int"", ""isNullable"": false, ""isPrimaryKey"": true },
+        ""product_name"": { ""name"": ""product_name"", ""dbType"": ""varchar"", ""isNullable"": false, ""maxLength"": 40 }
+      }
+    }
+  }
+}";
+
     private static GeneratorDriverRunResult Run(string sql, string schemaJson = SchemaJson, string path = "db/Products/EachQuery.sql")
     {
         var compilation = CSharpCompilation.Create("EachTestAssembly",
@@ -333,5 +346,17 @@ public class EachDirectiveTests
         int openIdx = src.IndexOf("weOpened");
         Assert.True(guardIdx >= 0 && openIdx >= 0);
         Assert.True(guardIdx < openIdx, "the oversize-list guard must run before the connection is opened");
+    }
+
+    [Theory]
+    [InlineData("mysql", "'it\\'s'")]
+    [InlineData("postgres", "E'it\\'s'")]
+    public void Each_AfterBackslashEscapedQuote_IsStillExpanded(string dialect, string literal)
+    {
+        string sql = "-- @each Ids\nselect product_id from products where product_name <> " + literal + " and product_id in (@Ids)";
+        var result = Run(sql, dialect == "mysql" ? MySqlSchemaJson : PostgresSchemaJson);
+        string src = QuerySource(result);
+
+        Assert.Equal(4, src.Split("__each_Ids.ToString()").Length - 1);
     }
 }

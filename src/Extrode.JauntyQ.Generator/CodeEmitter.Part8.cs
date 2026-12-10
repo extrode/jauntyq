@@ -317,7 +317,7 @@ public static partial class CodeEmitter
             sb.AppendLine("                }");
         }
 
-        var segments = SplitSqlForEach(sql, eachParams.ConvertAll(p => p.Name));
+        var segments = SplitSqlForEach(sql, eachParams.ConvertAll(p => p.Name), dialect);
         sb.Append("                __cmd.CommandText = ");
         for (int i = 0; i < segments.Count; i++)
         {
@@ -335,9 +335,14 @@ public static partial class CodeEmitter
     /// never mistaken for a reference to an @each param named "Ids"; skips
     /// string literals, quoted/bracketed identifiers, and comments so text
     /// like <c>'ops@Ids'</c> is never expanded (it is not a parameter there).
+    /// Quoting follows SqlTokenizer for <paramref name="dialect"/>: a MySQL
+    /// backslash inside '...' or "...", and a Postgres one inside E'...',
+    /// escapes the next character, so <c>\'</c> never ends the run.
     /// </summary>
-    internal static System.Collections.Generic.List<(bool IsEachRef, string Value)> SplitSqlForEach(string sql, System.Collections.Generic.List<string> eachNames)
+    internal static System.Collections.Generic.List<(bool IsEachRef, string Value)> SplitSqlForEach(string sql, System.Collections.Generic.List<string> eachNames, string? dialect = null)
     {
+        bool mysql = string.Equals(dialect, "mysql", StringComparison.OrdinalIgnoreCase);
+        bool postgres = string.Equals(dialect, "postgres", StringComparison.OrdinalIgnoreCase);
         var segments = new System.Collections.Generic.List<(bool, string)>();
         var literal = new System.Text.StringBuilder();
         int i = 0;
@@ -345,11 +350,12 @@ public static partial class CodeEmitter
         {
             // Regions where '@' is plain text, copied through verbatim:
             // 'string' (with '' escape), "ident"/`ident` (doubled-char escape),
-            // [ident], -- line comments, /* block comments */.
+            // [ident], -- line comments (and # on MySQL), /* block comments */.
             char c = sql[i];
             if (c == '\'' || c == '"' || c == '`')
             {
-                int end = SkipQuotedRun(sql, i, c);
+                bool escapes = (mysql && c != '`') || (postgres && c == '\'' && IsPostgresEscapeStringQuote(sql, i));
+                int end = SkipQuotedRun(sql, i, c, escapes);
                 literal.Append(sql, i, end - i);
                 i = end;
                 continue;
@@ -364,7 +370,7 @@ public static partial class CodeEmitter
                 i = end;
                 continue;
             }
-            if (c == '-' && i + 1 < sql.Length && sql[i + 1] == '-')
+            if ((c == '-' && i + 1 < sql.Length && sql[i + 1] == '-') || (mysql && c == '#'))
             {
                 int end = i;
                 while (end < sql.Length && sql[end] != '\n')
@@ -419,12 +425,35 @@ public static partial class CodeEmitter
     /// immediately opens the next one, so the text is copied through unchanged
     /// either way. An unterminated run extends to end-of-input — by emission
     /// time the tokenizer has already rejected unterminated constructs, so this
-    /// is defensive only.
+    /// is defensive only. With <paramref name="backslashEscapes"/>, a
+    /// backslash makes the next character part of the run, never its end.
     /// </summary>
-    private static int SkipQuotedRun(string sql, int start, char quote)
+    private static int SkipQuotedRun(string sql, int start, char quote, bool backslashEscapes)
     {
-        int end = sql.IndexOf(quote, start + 1);
-        return end == -1 ? sql.Length : end + 1;
+        for (int i = start + 1; i < sql.Length; i++)
+        {
+            if (backslashEscapes && sql[i] == '\\')
+                i++;
+            else if (sql[i] == quote)
+                return i + 1;
+        }
+        return sql.Length;
+    }
+
+    /// <summary>
+    /// True when the <c>'</c> at <paramref name="quoteIndex"/> opens a Postgres
+    /// <c>E'...'</c> string, by SqlTokenizer's rule: it follows an <c>E</c>/<c>e</c>
+    /// that is a token of its own, not the end of a word or parameter such as
+    /// <c>type'</c> or <c>@e'</c>.
+    /// </summary>
+    internal static bool IsPostgresEscapeStringQuote(string sql, int quoteIndex)
+    {
+        if (quoteIndex < 1 || (sql[quoteIndex - 1] != 'E' && sql[quoteIndex - 1] != 'e'))
+            return false;
+        if (quoteIndex < 2)
+            return true;
+        char before = sql[quoteIndex - 2];
+        return !(char.IsLetterOrDigit(before) || before == '_' || before == '.' || before == '@');
     }
 
 }

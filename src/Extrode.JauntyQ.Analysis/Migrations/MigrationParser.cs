@@ -14,10 +14,18 @@ namespace Extrode.JauntyQ.Analysis.Migrations;
 /// </summary>
 public static class MigrationParser
 {
-    public static List<MigrationStatement> Parse(string sql)
+    public static List<MigrationStatement> Parse(string sql) => Parse(sql, null);
+
+    /// <summary>
+    /// Parses <paramref name="sql"/> with the quoting rules of
+    /// <paramref name="dialect"/> (the schema dialect name), the same rules
+    /// query files are tokenized with: MySQL backslash escapes and Postgres
+    /// <c>E'...'</c> strings, so <c>'it\'s'</c> does not end the literal early.
+    /// </summary>
+    public static List<MigrationStatement> Parse(string sql, string? dialect)
     {
         var statements = new List<MigrationStatement>();
-        var tokens = SqlTokenizer.Tokenize(sql);
+        var tokens = SqlTokenizer.Tokenize(sql, dialect);
 
         var current = new List<Token>();
         int depth = 0;

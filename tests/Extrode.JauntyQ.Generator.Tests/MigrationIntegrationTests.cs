@@ -371,4 +371,18 @@ create table gadgets (id int not null primary key, name nvarchar(20) not null);
         Assert.Contains("public OrdersStatus Status", Source(result, "Orders.Row.g.cs"));
         Assert.DoesNotContain("public required string Status", Source(result, "Orders.Row.g.cs"));
     }
+
+    [Theory]
+    [InlineData("mysql", "'it\\'s'")]
+    [InlineData("postgres", "E'it\\'s'")]
+    public void BackslashEscapedQuoteInMigration_KeepsLaterColumns(string dialect, string literal)
+    {
+        var result = Run(autoCrud: false, $"{{ \"dialect\": \"{dialect}\", \"tables\": {{}} }}",
+            ("db/Notes/GetNotes.sql", "select body, tag\nfrom notes"),
+            ("db/migrations/0001_notes.sql",
+                $"CREATE TABLE notes (id int primary key, title varchar(20) DEFAULT {literal}, body text);\nALTER TABLE notes ADD COLUMN tag int;"));
+
+        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "JNT2002");
+        Assert.True(HasSource(result, "Notes.GetNotes.g.cs"));
+    }
 }

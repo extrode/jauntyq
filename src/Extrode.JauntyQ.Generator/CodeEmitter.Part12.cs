@@ -151,7 +151,8 @@ public static partial class CodeEmitter
     /// block comment is semantically inert.
     /// For <paramref name="dialect"/> "mysql", a backslash inside '...' or
     /// "..." escapes the next character (as in SqlTokenizer), so <c>\'</c>
-    /// never closes the literal.
+    /// never closes the literal. For "postgres" the same holds inside an
+    /// <c>E'...'</c> string only. On "mysql", <c>#</c> starts a line comment.
     /// </summary>
     internal static string IndentSqlContinuationLines(string sql, int column, string? dialect = null)
     {
@@ -164,6 +165,8 @@ public static partial class CodeEmitter
         // this formatter needs: is this newline inside a literal/identifier?
         char delimiter = '\0'; // active '\'' / '"' / '`' / '[' opener, or \0
         bool backslashEscapes = string.Equals(dialect, "mysql", System.StringComparison.OrdinalIgnoreCase);
+        bool escapeStrings = string.Equals(dialect, "postgres", System.StringComparison.OrdinalIgnoreCase);
+        bool inEscapeString = false; // the active '\'' run is a Postgres E'...' string
         bool inLineComment = false;
         bool inBlockComment = false;
         for (int i = 0; i < sql.Length; i++)
@@ -185,7 +188,7 @@ public static partial class CodeEmitter
             if (delimiter != '\0')
             {
                 char close = delimiter == '[' ? ']' : delimiter;
-                if (backslashEscapes && c == '\\' && (delimiter == '\'' || delimiter == '"') && i + 1 < sql.Length)
+                if (((backslashEscapes && (delimiter == '\'' || delimiter == '"')) || inEscapeString) && c == '\\' && i + 1 < sql.Length)
                 {
                     sb.Append(sql[i + 1]);
                     i++;
@@ -207,10 +210,14 @@ public static partial class CodeEmitter
                 case '`':
                 case '[':
                     delimiter = c;
+                    inEscapeString = escapeStrings && c == '\'' && IsPostgresEscapeStringQuote(sql, i);
                     break;
                 case '-' when i + 1 < sql.Length && sql[i + 1] == '-':
                     sb.Append('-');
                     i++;
+                    inLineComment = true;
+                    break;
+                case '#' when backslashEscapes:
                     inLineComment = true;
                     break;
                 case '/' when i + 1 < sql.Length && sql[i + 1] == '*':

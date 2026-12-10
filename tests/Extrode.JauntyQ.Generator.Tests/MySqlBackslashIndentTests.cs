@@ -89,4 +89,40 @@ public class MySqlBackslashIndentTests
     {
         Assert.Equal(expected, CodeEmitter.IndentSqlContinuationLines(sql, 2, dialect));
     }
+
+    [Fact]
+    public void Postgres_NewlineInLiteralAfterEscapeString_NotPadded()
+    {
+        string sql = "select product_id\nfrom products\nwhere product_name = E'it\\'s' and product_name <> 'x\ny'";
+        string src = RunAndCollectSources(sql, "postgres");
+
+        Assert.Contains("'x\ny'", src);
+        Assert.DoesNotContain("'x\n" + Pad + "y'", src);
+        Assert.Contains("\n" + Pad + "from products", src);
+    }
+
+    [Theory]
+    [InlineData("postgres", "E'a\\'\nb'\nc", "E'a\\'\nb'\n  c")]
+    [InlineData("postgres", "e'a\\'\nb'\nc", "e'a\\'\nb'\n  c")]
+    [InlineData("postgres", "x = E'a\\'s' and y <> 'p\nq'\nz", "x = E'a\\'s' and y <> 'p\nq'\n  z")]
+    [InlineData("postgres", "E'a\\\\'\nb", "E'a\\\\'\n  b")]
+    [InlineData("postgres", "type'a\\'\nb'\nc", "type'a\\'\n  b'\nc")]
+    [InlineData("postgres", "E\"a\\\"\nb", "E\"a\\\"\n  b")]
+    [InlineData("mysql", "E'a\\'\nb'\nc", "E'a\\'\nb'\n  c")]
+    [InlineData("sqlserver", "E'a\\'\nb'\nc", "E'a\\'\n  b'\nc")]
+    [InlineData(null, "E'a\\'\nb'\nc", "E'a\\'\n  b'\nc")]
+    public void IndentSqlContinuationLines_PostgresEscapeString(string? dialect, string sql, string expected)
+    {
+        Assert.Equal(expected, CodeEmitter.IndentSqlContinuationLines(sql, 2, dialect));
+    }
+
+    [Fact]
+    public void MySql_HashComment_IsIgnored()
+    {
+        string sql = "select product_id,\n       product_name   # don't show\nfrom products\nwhere product_id = @Id # scoped";
+        string src = RunAndCollectSources(sql, "mysql");
+
+        Assert.Contains("# don't show\n" + Pad + "from products", src);
+        Assert.Contains("ProductName", src);
+    }
 }

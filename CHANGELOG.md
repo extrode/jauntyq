@@ -36,6 +36,19 @@ condensed.
   always an entity folder, as in 0.7. A project whose only query files sit in one folder directly
   under the project (`db/A.sql`, nothing deeper) gets that folder's name as the entity again, not
   `Queries`.
+- Migrations are now tokenized with the schema dialect, like query files. A MySQL `'it\'s'` or
+  Postgres `E'it\'s'` in a migration no longer ends the literal early and silently drops the rest
+  of the file's DDL. `MigrationParser.Parse(string, string? dialect)` is added; `Parse(string)`
+  keeps its old behaviour.
+- `-- @each` expansion follows the dialect's backslash escapes. A MySQL `'it\'s'` or Postgres
+  `E'it\'s'` before the list placeholder no longer leaves `@Ids` unexpanded in CommandText (a
+  runtime "parameter not defined" error).
+- The CommandText indent formatter now knows Postgres `E'...'` strings. A newline inside a later
+  string literal is no longer padded with spaces, which had changed the value sent to the database.
+- With dialect `mysql`, `#` now starts a comment to end of line in the tokenizer, the `-- @each`
+  splitter and the CommandText indent formatter. Before, `name # display name` became an
+  expression (false JNT3004), `@t # scoped` broke the tenant-scope proof, and `# don't` gave a
+  false JNT1002. On other dialects `#` is still an operator.
 
 ## [0.8.0] - 2026-12-10
 
