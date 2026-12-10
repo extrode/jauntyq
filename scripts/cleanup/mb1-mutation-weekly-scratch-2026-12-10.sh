@@ -25,24 +25,36 @@ echo "1. probe worktree"
 wt=$repo/.worktrees/mw-since-probe
 if ! git -C "$repo" worktree list --porcelain | grep -qx "worktree $wt"; then
   echo "skip:  $wt is not a worktree of $repo"
-elif ! git -C "$wt" symbolic-ref -q HEAD >/dev/null && git -C "$repo" merge-base --is-ancestor "$(git -C "$wt" rev-parse HEAD)" origin/dev; then
-  echo "  detached at $(git -C "$wt" rev-parse --short HEAD), in origin/dev; $(git -C "$wt" status --porcelain --ignored | wc -l | tr -d ' ') untracked/ignored entries:"
-  git -C "$wt" status --porcelain --ignored | sed 's/^/    /' | head -20
-  if [ $act = 1 ]; then git -C "$repo" worktree remove --force "$wt" && echo "  removed"; fi
-else
+elif [ ! -d "$wt" ]; then
+  echo "  $wt is gone but still registered"
+  if [ $act = 1 ]; then git -C "$repo" worktree prune && echo "  pruned" || failed=1; fi
+elif git -C "$wt" symbolic-ref -q HEAD >/dev/null \
+     || ! git -C "$repo" merge-base --is-ancestor "$(git -C "$wt" rev-parse HEAD)" origin/dev; then
   echo "refuse: $wt is on a branch or holds commits not in origin/dev. Left alone."
   failed=1
+elif [ -n "$(git -C "$wt" status --porcelain)" ]; then
+  echo "refuse: $wt has changes or untracked files git does not ignore:"
+  git -C "$wt" status --porcelain | sed -n '1,20p'
+  failed=1
+else
+  echo "  detached at $(git -C "$wt" rev-parse --short HEAD), in origin/dev, clean; ignored entries go with it:"
+  git -C "$wt" status --porcelain --ignored | sed -n '1,20p'
+  if [ $act = 1 ]; then
+    if git -C "$repo" worktree remove "$wt"; then echo "  removed"; else echo "  remove refused. Left alone."; failed=1; fi
+  fi
 fi
 
 echo "2. scratch outside the repo"
 for p in "$HOME/tmp/mw-test" "$HOME/tmp/ccc-test" "$HOME/tmp/mw-since-probe.log"; do
   if [ ! -e "$p" ]; then echo "skip:  $p is gone"; continue; fi
-  if [ -d "$p" ] && git -C "$p" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
-     && [ "$(git -C "$p" rev-parse --show-toplevel)" != "$p" ]; then
-    echo "refuse: $p is inside a git work tree. Left alone."; failed=1; continue
+  d=$p; [ -d "$d" ] || d=$(dirname "$p")
+  if [ -e "$p/.git" ] || git -C "$d" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    echo "refuse: $p is a git repository or inside one. Left alone."; failed=1; continue
   fi
   echo "  $p ($(find "$p" -type f | wc -l | tr -d ' ') files, $(du -sh "$p" | cut -f1))"
-  if [ $act = 1 ]; then rm -rf "$p" && echo "  removed"; fi
+  if [ $act = 1 ]; then
+    if rm -rf "$p"; then echo "  removed"; else echo "  remove failed"; failed=1; fi
+  fi
 done
 
 echo "remaining:"
