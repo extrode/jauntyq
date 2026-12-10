@@ -16,6 +16,13 @@ condensed.
   columns as `NpgsqlDbType.Date`/`Time`/`TimeTz`. Before, Npgsql picked the wire type from the
   CLR type (`DateTime` as timestamp, `TimeSpan` as interval, `DateTimeOffset` as timestamptz), and
   the server rejected every row with "incorrect binary data format".
+- A parameter qualified with an UPDATE/DELETE target alias (`update users u set u.nickname = @nick`)
+  now resolves to the target table's column. Before, it lost the column's facets: no write-length
+  guard or parameter size, no `NpgsqlDbType.Jsonb` on a `jsonb` column, and wrong nullability.
+- SQL Server: a `DateTime` parameter compared with a legacy `datetime` column reached through a CTE
+  (`with r as (select legacy_at from orders) select ... from r where legacy_at = @at`) now binds
+  as `DbType.DateTime`, as the direct form does, instead of `DateTime2`, which made equality
+  matches drop rows. The parameter's other column facets now also resolve through CTEs.
 
 ## [0.8.0] - 2026-12-10
 

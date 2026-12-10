@@ -25,20 +25,25 @@ public static partial class CodeEmitter
         if (schema == null || string.IsNullOrEmpty(param.BoundColumnName))
             return null;
 
+        var ctes = query.Ctes;
         query = BindingScope.Of(param, query, schema);
         bool targetOutOfScope = query.StatementType == StatementType.Insert && !param.IsWriteTarget;
 
         if (!string.IsNullOrEmpty(param.BoundTableAlias))
         {
             string? resolved = ResolveAlias(param.BoundTableAlias, query);
-            if (resolved != null &&
-                SchemaLookup.TryGetTable(schema, resolved, out var aliased) &&
+            if (resolved == null)
+                return null;
+            if (SchemaLookup.TryGetTable(schema, resolved, out var aliased) &&
                 SchemaLookup.TryGetColumn(aliased!, param.BoundColumnName, out var aliasedCol))
             {
                 tableName = resolved;
                 return aliasedCol;
             }
-            return null;
+            var qualifiedViaCte = ProjectionBuilder.ResolveThroughCtes(resolved, param.BoundColumnName, ctes, schema, depth: 0);
+            if (qualifiedViaCte != null)
+                tableName = resolved;
+            return qualifiedViaCte;
         }
 
         if (query.TargetTable != null && !targetOutOfScope &&
@@ -57,6 +62,19 @@ public static partial class CodeEmitter
             {
                 tableName = table.TableName;
                 return col;
+            }
+        }
+
+        // Not in any schema table: the column may be reached through a CTE,
+        // as ResolveColumnType already allows for the parameter's type.
+        for (int i = targetOutOfScope ? 1 : 0; i < query.Tables.Count; i++)
+        {
+            var table = query.Tables[i];
+            var viaCte = ProjectionBuilder.ResolveThroughCtes(table.TableName, param.BoundColumnName, ctes, schema, depth: 0);
+            if (viaCte != null)
+            {
+                tableName = table.TableName;
+                return viaCte;
             }
         }
         return null;
