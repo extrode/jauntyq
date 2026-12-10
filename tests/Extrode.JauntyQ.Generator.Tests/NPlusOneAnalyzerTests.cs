@@ -422,6 +422,41 @@ public class NPlusOneAnalyzerTests
     }
 
     [Fact]
+    public void SingleRowParentPinnedThroughUsingPastAnotherTable_NoWarning()
+    {
+        var schema = SchemaJson.Replace(
+            @"  ""tables"": {",
+            @"  ""tables"": {
+    ""stores"": {
+      ""name"": ""stores"",
+      ""columns"": {
+        ""store_id"": { ""name"": ""store_id"", ""dbType"": ""int"", ""isNullable"": false, ""isPrimaryKey"": true }
+      },
+      ""indexes"": []
+    },
+    ""order_extras"": {
+      ""name"": ""order_extras"",
+      ""columns"": {
+        ""order_id"": { ""name"": ""order_id"", ""dbType"": ""int"", ""isNullable"": false, ""isPrimaryKey"": true }
+      },
+      ""indexes"": []
+    },");
+        var parent = SqlParser.SqlParser.Parse(SqlParser.SqlTokenizer.Tokenize(
+            "select o.order_id, o.customer_name\nfrom order_extras x\njoin stores s on s.store_id = x.order_id\njoin orders o using (order_id)\nwhere x.order_id = @order_id"), "GetOne");
+        var child = SqlParser.SqlParser.Parse(SqlParser.SqlTokenizer.Tokenize(ChildGetByOrderId), "GetByOrderId");
+
+        var diagnostics = NPlusOneAnalyzer.Analyze(
+            new List<(string Name, string? Path, SqlParser.IR.QueryModel? Query, string? AllowNPlusOneReason)>
+            {
+                ("Orders.GetOne", "db/Orders/GetOne.sql", parent, null),
+                ("OrderItems.GetByOrderId", "db/OrderItems/GetByOrderId.sql", child, null)
+            },
+            Schema.SchemaLoader.Load(schema));
+
+        Assert.DoesNotContain(diagnostics, d => d.Id == "JNT8008");
+    }
+
+    [Fact]
     public void JoiningAndPlainParentCollectionsCoexist_FiresNamingThePlainOne()
     {
         // With both a joining and a plain orders collection in the corpus,
