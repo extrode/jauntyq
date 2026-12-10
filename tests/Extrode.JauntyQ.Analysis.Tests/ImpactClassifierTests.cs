@@ -1,5 +1,6 @@
 using Extrode.JauntyQ.Analysis.Diff;
 using Extrode.JauntyQ.Analysis.Impact;
+using Extrode.JauntyQ.Analysis.Migrations;
 using Extrode.JauntyQ.Schema;
 using Extrode.JauntyQ.SqlParser.IR;
 using Xunit;
@@ -911,5 +912,101 @@ public class ImpactClassifierTests
         Assert.Equal(
             fromReport.Reasons.Select(r => (r.SchemaObject, r.ChangeKind, r.Effect)),
             single.Reasons.Select(r => (r.SchemaObject, r.ChangeKind, r.Effect)));
+    }
+
+    [Fact]
+    public void Risky_WhenUniqueIndexOfReferencedTableDropped()
+    {
+        var before = Table("users", Col("id"), Col("email", "text"), Col("name", "text"));
+        before.Indexes.Add(new IndexSchema { Name = "ux_users_email", IsUnique = true, Columns = new List<string> { "email" } });
+        var baseline = Schema(before);
+        var effective = Schema(Table("users", Col("id"), Col("email", "text"), Col("name", "text")));
+        var upsert = Select("users", "email", "name");
+        upsert.StatementType = StatementType.Insert;
+        upsert.TargetTable = "users";
+
+        var report = Run(Delta(baseline, effective), Input("User.Upsert", upsert));
+
+        var entry = Assert.Single(report.Entries);
+        Assert.Equal(Classification.Risky, entry.Classification);
+        Assert.Single(entry.Reasons, r => r.SchemaObject == "users.ux_users_email" && r.ChangeKind == "index");
+    }
+
+    [Fact]
+    public void Safe_WhenUpdateOnlyReadsTableWhoseUniqueIndexDropped()
+    {
+        var before = Table("customers", Col("id"), Col("email", "text"));
+        before.Indexes.Add(new IndexSchema { Name = "ux_customers_email", IsUnique = true, Columns = new List<string> { "email" } });
+        var baseline = Schema(Table("orders", Col("id"), Col("status", "text")), before);
+        var effective = Schema(Table("orders", Col("id"), Col("status", "text")), Table("customers", Col("id"), Col("email", "text")));
+        var update = Select("orders", "status");
+        update.Tables.Add(new TableRef { TableName = "customers" });
+        update.StatementType = StatementType.Update;
+        update.TargetTable = "orders";
+
+        var report = Run(Delta(baseline, effective), Input("Order.SetStatus", update));
+
+        Assert.Equal(Classification.Safe, Assert.Single(report.Entries).Classification);
+    }
+
+    [Fact]
+    public void Safe_WhenSelectReadsTableWhoseUniqueIndexDropped()
+    {
+        var before = Table("users", Col("id"), Col("email", "text"));
+        before.Indexes.Add(new IndexSchema { Name = "ux_users_email", IsUnique = true, Columns = new List<string> { "email" } });
+        var baseline = Schema(before);
+        var effective = Schema(Table("users", Col("id"), Col("email", "text")));
+
+        var report = Run(Delta(baseline, effective), Input("User.Get", Select("users", "id", "email")));
+
+        Assert.Equal(Classification.Safe, Assert.Single(report.Entries).Classification);
+    }
+
+    [Fact]
+    public void Safe_WhenTableWithUniqueIndexDroppedAndRecreated()
+    {
+        var before = Table("users", Col("id"), Col("email", "text"));
+        before.Columns["id"].IsPrimaryKey = true;
+        before.Columns["email"].IsNullable = true;
+        before.Columns["email"].IsUnicode = false;
+        before.Indexes.Add(new IndexSchema { Name = "ux_users_email", IsUnique = true, Columns = new List<string> { "email" } });
+        var baseline = Schema(before);
+        var errors = new List<AnalysisDiagnostic>();
+        var created = new HashSet<string>();
+        var effective = SchemaSimulator.Apply(baseline,
+            new[] { ("0001.sql", MigrationParser.Parse("DROP TABLE users; CREATE TABLE users (id int primary key, email text UNIQUE);", "sqlserver")) },
+            errors, created);
+        var delta = StructuralSchemaDiff.Compute(baseline, effective, created);
+        var insert = Select("users", "id", "email");
+        insert.StatementType = StatementType.Insert;
+        insert.TargetTable = "users";
+
+        var report = Run(delta, Input("User.Insert", insert));
+
+        Assert.Empty(errors);
+        Assert.Empty(delta.FindIndexChanges("users"));
+        Assert.Equal(Classification.Safe, Assert.Single(report.Entries).Classification);
+    }
+
+    [Fact]
+    public void SelectStar_IsSafe_WhenOnlyACaseOnlySiblingLosesAColumn()
+    {
+        var baseline = Schema(Table("Orders", Col("id"), Col("x")), Table("orders", Col("id")));
+        var effective = Schema(Table("Orders", Col("id")), Table("orders", Col("id")));
+
+        var report = Run(Delta(baseline, effective), Input("Order.All", Select("orders", "*")));
+
+        Assert.Equal(Classification.Safe, Assert.Single(report.Entries).Classification);
+    }
+
+    [Fact]
+    public void Safe_WhenOnlyACaseOnlySiblingOfTheReferencedTableDropped()
+    {
+        var baseline = Schema(Table("Orders", Col("id")), Table("orders", Col("id")));
+        var effective = Schema(Table("orders", Col("id")));
+
+        var report = Run(Delta(baseline, effective), Input("Order.Get", Select("orders", "id")));
+
+        Assert.Equal(Classification.Safe, Assert.Single(report.Entries).Classification);
     }
 }

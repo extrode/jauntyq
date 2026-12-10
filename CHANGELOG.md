@@ -16,6 +16,8 @@ condensed.
 - `schema pull` and `migrate status` now use an explicit `--connection` over `JAUNTYQ_CONNECTION`. Before, an exported `JAUNTYQ_CONNECTION` silently won, so the verb read a different database from the one named on the command line. The order is now `--connection-env`, then `--connection`, then `JAUNTYQ_CONNECTION`, as the usage text already said.
 - `schema pull` writes the snapshot to a temporary file and moves it over the target, so a failed write leaves the previous snapshot intact instead of truncated.
 - `jauntyq --help`, `jauntyq -h` and `<verb> --help` print usage to stdout and exit 0, instead of exiting 1 (and, after a verb, reporting "Unknown argument: --help").
+- The migration schema diff now records a unique index that a migration drops with `DROP INDEX`, so an INSERT or UPDATE on that table, such as an upsert whose `ON CONFLICT` target was the dropped index, is RISKY with a reason naming the index instead of SAFE. SELECT and DELETE queries are not affected. A plain index affects speed only and is not recorded, and a table the migration drops and recreates reports no index changes.
+- The migration schema diff falls back to a case-insensitive table or column match only when it is unambiguous: dropping `"Orders"` beside a surviving `orders` now reports `Orders` removed instead of matching it to `orders`, and a query on the surviving `orders` stays SAFE instead of being matched to the dropped sibling.
 
 ## [0.8.1] - 2026-12-10
 

@@ -64,9 +64,18 @@ enum Extrode.JauntyQ.Analysis.Diff.ColumnChangeKind
     field RowVersion:ColumnChangeKind
     field Type:ColumnChangeKind
     field Unicode:ColumnChangeKind
+class Extrode.JauntyQ.Analysis.Diff.IndexChange
+    ctor .ctor(String,IndexChangeKind)
+    prop Index:String
+    prop Kind:IndexChangeKind
+enum Extrode.JauntyQ.Analysis.Diff.IndexChangeKind
+    field Added:IndexChangeKind
+    field Removed:IndexChangeKind
+    field Uniqueness:IndexChangeKind
 class Extrode.JauntyQ.Analysis.Diff.SchemaDelta
-    ctor .ctor(IReadOnlyList<String>,IReadOnlyList<String>,IReadOnlyList<TableDelta>)
+    ctor .ctor(IReadOnlyList<String>,IReadOnlyList<String>,IReadOnlyList<TableDelta>,IEnumerable<String>)
     method FindColumnChange(String,String):ColumnChange
+    method FindIndexChanges(String):IReadOnlyList<IndexChange>
     method IsColumnRemoved(String,String):Boolean
     method IsTableRemoved(String):Boolean
     prop AddedTables:IReadOnlyList<String>
@@ -74,10 +83,11 @@ class Extrode.JauntyQ.Analysis.Diff.SchemaDelta
     prop ModifiedTables:IReadOnlyList<TableDelta>
     prop RemovedTables:IReadOnlyList<String>
 class Extrode.JauntyQ.Analysis.Diff.StructuralSchemaDiff
-    method Compute(DatabaseSchema,DatabaseSchema):SchemaDelta
+    method Compute(DatabaseSchema,DatabaseSchema,IEnumerable<String>):SchemaDelta
 class Extrode.JauntyQ.Analysis.Diff.TableDelta
-    ctor .ctor(String,IReadOnlyList<String>,IReadOnlyList<String>,IReadOnlyList<ColumnChange>)
+    ctor .ctor(String,IReadOnlyList<String>,IReadOnlyList<String>,IReadOnlyList<ColumnChange>,IReadOnlyList<IndexChange>,IEnumerable<String>)
     prop AddedColumns:IReadOnlyList<String>
+    prop IndexChanges:IReadOnlyList<IndexChange>
     prop ModifiedColumns:IReadOnlyList<ColumnChange>
     prop RemovedColumns:IReadOnlyList<String>
     prop Table:String
@@ -132,7 +142,9 @@ struct Extrode.JauntyQ.Analysis.Impact.ReferencedColumn
 class Extrode.JauntyQ.Analysis.Impact.ReferencedObjects
     method Resolve(QueryModel):ReferencedObjects
     prop Columns:IReadOnlyCollection<ReferencedColumn>
+    prop StatementType:StatementType
     prop Tables:IReadOnlyCollection<String>
+    prop TargetTable:String
 class Extrode.JauntyQ.Analysis.Migrations.MigrationFileNames
     method FindDuplicates(IEnumerable<String>):List<ValueTuple<String,String,String>>
 class Extrode.JauntyQ.Analysis.Migrations.MigrationOrder
@@ -169,7 +181,7 @@ enum Extrode.JauntyQ.Analysis.Migrations.MigrationStatementKind
     field Ignored:MigrationStatementKind
     field Unsupported:MigrationStatementKind
 class Extrode.JauntyQ.Analysis.Migrations.SchemaSimulator
-    method Apply(DatabaseSchema,IEnumerable<ValueTuple<String,List<MigrationStatement>>>,List<AnalysisDiagnostic>):DatabaseSchema
+    method Apply(DatabaseSchema,IEnumerable<ValueTuple<String,List<MigrationStatement>>>,List<AnalysisDiagnostic>,ICollection<String>):DatabaseSchema
 class Extrode.JauntyQ.Analysis.Scoping.ScopeAnalyzer
     method FindUnproven(QueryModel,IReadOnlyList<ScopeColumn>):List<UnprovenReach>
 class Extrode.JauntyQ.Analysis.Scoping.ScopeColumn

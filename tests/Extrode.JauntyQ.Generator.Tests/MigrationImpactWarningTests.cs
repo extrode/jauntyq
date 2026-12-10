@@ -23,7 +23,8 @@ public class MigrationImpactWarningTests
         ""product_id"": { ""name"": ""product_id"", ""dbType"": ""int"", ""isNullable"": false, ""isPrimaryKey"": true, ""isIdentity"": true },
         ""product_name"": { ""name"": ""product_name"", ""dbType"": ""nvarchar"", ""isNullable"": false, ""maxLength"": 40, ""isUnicode"": true },
         ""reorder_level"": { ""name"": ""reorder_level"", ""dbType"": ""smallint"", ""isNullable"": true }
-      }
+      },
+      ""indexes"": [ { ""name"": ""ux_products_name"", ""columns"": [""product_name""], ""isUnique"": true } ]
     }
   }
 }";
@@ -112,6 +113,29 @@ public class MigrationImpactWarningTests
 
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "JNT9004");
         Assert.DoesNotContain(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void RecreatedTable_InsertIsSafe_NoJNT9004()
+    {
+        var result = Run(
+            ("db/Products/Insert.sql", "insert into products (product_name, reorder_level) values (@product_name, @reorder_level)"),
+            ("db/migrations/0001_recreate.sql",
+                "drop table products;\n"
+                + "create table products (product_id int not null primary key identity(1,1), product_name nvarchar(40) not null unique, reorder_level smallint null)"));
+
+        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "JNT9004");
+        Assert.DoesNotContain(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void DroppedUniqueIndex_InsertIntoItsTable_RaisesJNT9004()
+    {
+        var result = Run(
+            ("db/Products/Insert.sql", "insert into products (product_name, reorder_level) values (@product_name, @reorder_level)"),
+            ("db/migrations/0001_drop_ux.sql", "drop index ux_products_name on products"));
+
+        Assert.Contains(result.Diagnostics, d => d.Id == "JNT9004" && d.GetMessage().Contains("ux_products_name"));
     }
 
     [Fact]

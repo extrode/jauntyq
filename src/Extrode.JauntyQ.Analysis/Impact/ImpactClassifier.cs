@@ -1,4 +1,5 @@
 using Extrode.JauntyQ.Analysis.Diff;
+using Extrode.JauntyQ.SqlParser.IR;
 
 namespace Extrode.JauntyQ.Analysis.Impact;
 
@@ -50,8 +51,22 @@ public static class ImpactClassifier
         foreach (var table in q.Referenced.Tables)
         {
             if (delta.IsTableRemoved(table))
+            {
                 breaking.Add(new ImpactReason(table, "removed",
                     "table referenced by the query no longer exists"));
+                continue;
+            }
+
+            // A unique index decides whether a write succeeds or which row an
+            // upsert's ON CONFLICT targets; it cannot change what a SELECT or a
+            // DELETE does, nor a table the INSERT or UPDATE only reads.
+            if (q.Referenced.StatementType is not (StatementType.Insert or StatementType.Update))
+                continue;
+            if (q.Referenced.TargetTable is not { } target
+                || !string.Equals(target, table, StringComparison.OrdinalIgnoreCase))
+                continue;
+            foreach (var ix in delta.FindIndexChanges(table))
+                risky.Add(new ImpactReason($"{table}.{ix.Index}", "index", DescribeIndexChange(ix)));
         }
 
         foreach (var col in q.Referenced.Columns)
@@ -65,10 +80,9 @@ public static class ImpactClassifier
 
             if (col.Column == "*")
             {
-                foreach (var t in delta.ModifiedTables)
+                var t = delta.FindTableDelta(col.Table);
+                if (t != null)
                 {
-                    if (!string.Equals(t.Table, col.Table, StringComparison.OrdinalIgnoreCase))
-                        continue;
                     foreach (var removed in t.RemovedColumns)
                         breaking.Add(new ImpactReason($"{col.Table}.{removed}", "removed",
                             "column referenced by the query no longer exists"));
@@ -181,6 +195,14 @@ public static class ImpactClassifier
         }
         return string.Join("; ", parts);
     }
+
+    private static string DescribeIndexChange(IndexChange change) => change.Kind switch
+    {
+        IndexChangeKind.Added => "index added",
+        IndexChangeKind.Removed => "index removed (an ON CONFLICT target or uniqueness the query relies on may be gone)",
+        IndexChangeKind.Uniqueness => "index uniqueness changed",
+        _ => "changed"
+    };
 
     private static string Fmt(int? value) => value?.ToString() ?? "-";
 }

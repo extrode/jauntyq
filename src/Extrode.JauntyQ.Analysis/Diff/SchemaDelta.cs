@@ -45,20 +45,51 @@ public sealed class ColumnChange
     }
 }
 
-/// <summary>One table's added / removed / modified columns (compared by name).</summary>
+/// <summary>The kind of change a migration made to one of a table's indexes.</summary>
+public enum IndexChangeKind
+{
+    Added,
+    Removed,
+
+    /// <summary>The index exists on both sides but became, or stopped being, unique.</summary>
+    Uniqueness
+}
+
+/// <summary>One unique index of a surviving table that was added or removed, or an index that changed uniqueness.</summary>
+public sealed class IndexChange
+{
+    public string Index { get; }
+    public IndexChangeKind Kind { get; }
+
+    public IndexChange(string index, IndexChangeKind kind)
+    {
+        Index = index;
+        Kind = kind;
+    }
+}
+
+/// <summary>One table's added / removed / modified columns (compared by name),
+/// and its changed indexes.</summary>
 public sealed class TableDelta
 {
     public string Table { get; }
     public IReadOnlyList<string> AddedColumns { get; }
     public IReadOnlyList<string> RemovedColumns { get; }
     public IReadOnlyList<ColumnChange> ModifiedColumns { get; }
+    public IReadOnlyList<IndexChange> IndexChanges { get; }
 
-    public TableDelta(string table, IReadOnlyList<string> added, IReadOnlyList<string> removed, IReadOnlyList<ColumnChange> modified)
+    /// <summary>Exact names of the table's columns in the effective schema.</summary>
+    internal HashSet<string> EffectiveColumns { get; }
+
+    public TableDelta(string table, IReadOnlyList<string> added, IReadOnlyList<string> removed, IReadOnlyList<ColumnChange> modified,
+        IReadOnlyList<IndexChange>? indexChanges = null, IEnumerable<string>? effectiveColumns = null)
     {
         Table = table;
         AddedColumns = added;
         RemovedColumns = removed;
         ModifiedColumns = modified;
+        IndexChanges = indexChanges ?? Array.Empty<IndexChange>();
+        EffectiveColumns = new HashSet<string>(effectiveColumns ?? Array.Empty<string>(), StringComparer.Ordinal);
     }
 }
 
@@ -68,8 +99,9 @@ public sealed class TableDelta
 /// query's referenced objects intersected with this delta, so it exposes O(1)
 /// lookups (<see cref="IsTableRemoved"/>, <see cref="IsColumnRemoved"/>,
 /// <see cref="FindColumnChange"/>) in addition to the enumerable collections.
-/// All name matching is case-insensitive, consistent with the rest of the
-/// schema tooling.
+/// Name matching is exact first, then case-insensitive, except that a name the
+/// effective schema still holds exactly is never matched to a case-only
+/// sibling: after <c>DROP TABLE "Orders"</c> a surviving <c>orders</c> is not removed.
 /// </summary>
 public sealed class SchemaDelta
 {
@@ -78,21 +110,20 @@ public sealed class SchemaDelta
     public IReadOnlyList<TableDelta> ModifiedTables { get; }
 
     private readonly HashSet<string> _removedTables;
-    private readonly Dictionary<string, TableDelta> _modifiedByTable;
+    private readonly HashSet<string> _effectiveTables;
 
     public SchemaDelta(
         IReadOnlyList<string> addedTables,
         IReadOnlyList<string> removedTables,
-        IReadOnlyList<TableDelta> modifiedTables)
+        IReadOnlyList<TableDelta> modifiedTables,
+        IEnumerable<string>? effectiveTables = null)
     {
         AddedTables = addedTables;
         RemovedTables = removedTables;
         ModifiedTables = modifiedTables;
 
         _removedTables = new HashSet<string>(removedTables, StringComparer.OrdinalIgnoreCase);
-        _modifiedByTable = new Dictionary<string, TableDelta>(StringComparer.OrdinalIgnoreCase);
-        foreach (var t in modifiedTables)
-            _modifiedByTable[t.Table] = t;
+        _effectiveTables = new HashSet<string>(effectiveTables ?? Array.Empty<string>(), StringComparer.Ordinal);
     }
 
     /// <summary>True when the migration set changed nothing.</summary>
@@ -100,27 +131,44 @@ public sealed class SchemaDelta
         AddedTables.Count == 0 && RemovedTables.Count == 0 && ModifiedTables.Count == 0;
 
     /// <summary>True when the table was dropped by the migration set.</summary>
-    public bool IsTableRemoved(string table) => _removedTables.Contains(table);
+    public bool IsTableRemoved(string table) =>
+        !_effectiveTables.Contains(table) && _removedTables.Contains(table);
 
     /// <summary>True when the column was dropped (its table survives but the column doesn't).</summary>
     public bool IsColumnRemoved(string table, string column)
     {
-        if (!_modifiedByTable.TryGetValue(table, out var t))
-            return false;
-        foreach (var c in t.RemovedColumns)
-            if (string.Equals(c, column, StringComparison.OrdinalIgnoreCase))
-                return true;
-        return false;
+        var t = FindTableDelta(table);
+        return t != null && Find(t.RemovedColumns, c => c, column, t.EffectiveColumns) != null;
     }
 
     /// <summary>The change for a still-present modified column, or null if it was not modified.</summary>
     public ColumnChange? FindColumnChange(string table, string column)
     {
-        if (!_modifiedByTable.TryGetValue(table, out var t))
-            return null;
-        foreach (var c in t.ModifiedColumns)
-            if (string.Equals(c.Column, column, StringComparison.OrdinalIgnoreCase))
-                return c;
-        return null;
+        var t = FindTableDelta(table);
+        return t == null ? null : Find(t.ModifiedColumns, c => c.Column, column, t.EffectiveColumns);
+    }
+
+    /// <summary>The index changes on a surviving table; empty if none.</summary>
+    public IReadOnlyList<IndexChange> FindIndexChanges(string table) =>
+        FindTableDelta(table)?.IndexChanges ?? Array.Empty<IndexChange>();
+
+    /// <summary>The delta of a surviving modified table, matched as column lookups match it; null if unchanged.</summary>
+    internal TableDelta? FindTableDelta(string table) =>
+        Find(ModifiedTables, t => t.Table, table, _effectiveTables);
+
+    /// <summary>The exact match, else a case-insensitive one unless
+    /// <paramref name="name"/> is itself an exact surviving name, in which case
+    /// a case-insensitive hit is its sibling, not it.</summary>
+    private static T? Find<T>(IEnumerable<T> items, Func<T, string> nameOf, string name, HashSet<string> surviving) where T : class
+    {
+        T? folded = null;
+        foreach (var item in items)
+        {
+            if (string.Equals(nameOf(item), name, StringComparison.Ordinal))
+                return item;
+            if (folded == null && string.Equals(nameOf(item), name, StringComparison.OrdinalIgnoreCase))
+                folded = item;
+        }
+        return surviving.Contains(name) ? null : folded;
     }
 }
