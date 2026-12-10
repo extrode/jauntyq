@@ -16,6 +16,9 @@ condensed.
   Postgres `E'it\'s'` in a migration no longer ends the literal early and silently drops the rest
   of the file's DDL. `MigrationParser.Parse(string, string? dialect)` is added; `Parse(string)`
   keeps its old behaviour.
+- `-- @each` expansion follows the dialect's backslash escapes. A MySQL `'it\'s'` or Postgres
+  `E'it\'s'` before the list placeholder no longer leaves `@Ids` unexpanded in CommandText (a
+  runtime "parameter not defined" error).
 
 ## [0.8.0] - 2026-12-10
 

@@ -35,6 +35,28 @@ public class CodeEmitterSqlScanTests
         Assert.Equal(expected, segments.ConvertAll(s => s.IsEachRef ? "@" + s.Value : s.Value));
     }
 
+    public static TheoryData<string?, string, string[]> DialectEachSplits() => new()
+    {
+        { "mysql", "note <> 'it\\'s' and id in (@Ids)", new[] { "note <> 'it\\'s' and id in (", "@Ids", ")" } },
+        { "mysql", "note <> \"a\\\"@Ids\" and id in (@Ids)", new[] { "note <> \"a\\\"@Ids\" and id in (", "@Ids", ")" } },
+        { "mysql", "note <> 'a\\\\' and id in (@Ids)", new[] { "note <> 'a\\\\' and id in (", "@Ids", ")" } },
+        { "postgres", "note <> E'it\\'s' and id in (@Ids)", new[] { "note <> E'it\\'s' and id in (", "@Ids", ")" } },
+        { "postgres", "note <> e'it\\'s' and id in (@Ids)", new[] { "note <> e'it\\'s' and id in (", "@Ids", ")" } },
+        { "postgres", "note <> 'a\\' and id in (@Ids)", new[] { "note <> 'a\\' and id in (", "@Ids", ")" } },
+        { "postgres", "type'a\\' and id in (@Ids)", new[] { "type'a\\' and id in (", "@Ids", ")" } },
+        { "sqlserver", "note <> 'a\\' and id in (@Ids)", new[] { "note <> 'a\\' and id in (", "@Ids", ")" } },
+        { null, "note <> E'a\\' and id in (@Ids)", new[] { "note <> E'a\\' and id in (", "@Ids", ")" } },
+    };
+
+    [Theory]
+    [MemberData(nameof(DialectEachSplits))]
+    public void SplitSqlForEach_FollowsDialectBackslashEscapes(string? dialect, string sql, string[] expected)
+    {
+        var segments = CodeEmitter.SplitSqlForEach(sql, new() { "Ids" }, dialect);
+
+        Assert.Equal(expected, segments.ConvertAll(s => s.IsEachRef ? "@" + s.Value : s.Value));
+    }
+
     [Theory]
     [InlineData("select 1", "select 1")]
     [InlineData("\nselect", "\n  select")]
