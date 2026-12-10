@@ -1166,11 +1166,6 @@ public static partial class SqlParser
     }
 
     /// <summary>
-    /// True when [lo, hi) has no top-level AND/OR, or when every operand of
-    /// that AND/OR chain, after any leading NOTs, is itself inferred as a
-    /// NOT NULL boolean: "y IS NULL AND flag" is NULL when flag is NULL.
-    /// </summary>
-    /// <summary>
     /// True when the IS predicate starting at <paramref name="i"/> (just past
     /// IS) is one that never yields NULL: IS [NOT] NULL, IS [NOT] TRUE / FALSE /
     /// UNKNOWN, IS [NOT] DISTINCT FROM. Any other form (Postgres IS DOCUMENT,
@@ -1191,6 +1186,11 @@ public static partial class SqlParser
                 string.Equals(t.Value, "UNKNOWN", StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// True when [lo, hi) has no top-level AND/OR, or when every operand of
+    /// that AND/OR chain, after any leading NOTs, is itself inferred as a
+    /// NOT NULL boolean: "y IS NULL AND flag" is NULL when flag is NULL.
+    /// </summary>
     private static bool LogicalOperandsNeverNull(List<Token> run, int lo, int hi)
     {
         int depth = 0;
