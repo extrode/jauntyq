@@ -49,10 +49,11 @@ targets=(
 
 install() {
   mkdir -p "$launch_dir" "$repo/tmp/mutation-weekly"
-  # The agent reads the script from origin/dev at run time, so a merged change to it takes effect
-  # the next Sunday without reinstalling, whatever branch the main checkout is on. It is read
-  # through <(...), not piped into bash's stdin, where a child reading stdin would swallow the
-  # rest of the script.
+  # The agent reads the script from origin/dev at run time, so a merged change to the run takes
+  # effect the next Sunday, whatever branch the main checkout is on; a change to this plist needs
+  # --install again. The script is read through <(...), not piped into bash's stdin, where a child
+  # reading stdin would swallow the rest of it, and exec'd so launchd's SIGTERM reaches its trap.
+  # ExitTimeOut gives that trap time to stop the engines before launchd's SIGKILL.
   cat > "$plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -63,13 +64,14 @@ install() {
   <array>
     <string>/bin/bash</string>
     <string>-c</string>
-    <string>git -C "\$MW_REPO" fetch -q $remote dev &amp;&amp; bash &lt;(git -C "\$MW_REPO" show $remote/dev:scripts/mutation-weekly.sh)</string>
+    <string>git -C "\$MW_REPO" fetch -q $remote dev &amp;&amp; exec bash &lt;(git -C "\$MW_REPO" show $remote/dev:scripts/mutation-weekly.sh)</string>
   </array>
   <key>EnvironmentVariables</key>
   <dict>
     <key>MW_REPO</key><string>$repo</string>
     <key>PATH</key><string>$HOME/.dotnet/tools:/usr/local/share/dotnet:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
   </dict>
+  <key>ExitTimeOut</key><integer>120</integer>
   <key>StartCalendarInterval</key>
   <dict><key>Weekday</key><integer>0</integer><key>Hour</key><integer>2</integer><key>Minute</key><integer>0</integer></dict>
   <key>StandardOutPath</key><string>$repo/tmp/mutation-weekly/launchd.log</string>
@@ -99,18 +101,29 @@ esac
 
 lock=$repo/tmp/mutation-weekly/run.lock
 started_engines=0
+child=
 cleanup() {
+  if [ -n "$child" ]; then kill "$child" 2>/dev/null || true; fi
+  rm -f "$lock/pid"; rmdir "$lock" 2>/dev/null || true
   if [ $started_engines = 1 ]; then (cd "$wt" && ./scripts/mutation-engines.sh --stop) || true; fi
-  rmdir "$lock" 2>/dev/null || true
 }
+take_lock() { mkdir "$lock" 2>/dev/null && echo $$ > "$lock/pid"; }
 if [ $dry = 0 ]; then
   mkdir -p "$repo/tmp/mutation-weekly"
-  if ! mkdir "$lock" 2>/dev/null; then
-    echo "another run holds $lock; remove it if no run is going" >&2
-    exit 1
+  if ! take_lock; then
+    owner=$(cat "$lock/pid" 2>/dev/null || true)
+    if [ -n "$owner" ] && kill -0 "$owner" 2>/dev/null; then
+      echo "another run (pid $owner) holds $lock" >&2
+      exit 1
+    fi
+    echo "taking over $lock from a run that is gone (pid ${owner:-unknown})" >&2
+    rm -f "$lock/pid"; rmdir "$lock" 2>/dev/null || true
+    take_lock || { echo "could not take $lock" >&2; exit 1; }
   fi
   trap cleanup EXIT
-  trap 'exit 143' TERM INT HUP
+  trap 'exit 143' TERM
+  trap 'exit 130' INT
+  trap 'exit 129' HUP
 fi
 
 git -C "$repo" fetch -q "$remote" dev
@@ -166,8 +179,13 @@ for t in "${targets[@]}"; do
   fi
   say "== $name: dotnet-stryker ${args[*]}"
   set +e
-  (cd "$wt/tests/$dir" && gtimeout "$cap" dotnet-stryker "${args[@]}" < /dev/null)
+  # In the background so a trapped signal interrupts the wait instead of waiting out the target;
+  # exec so cleanup's kill reaches gtimeout, which passes it on to Stryker.
+  (cd "$wt/tests/$dir" && exec gtimeout "$cap" dotnet-stryker "${args[@]}" < /dev/null) &
+  child=$!
+  wait "$child"
   rc=$?
+  child=
   set -e
   if [ $rc = 0 ]; then
     echo "$head" > "$marker"

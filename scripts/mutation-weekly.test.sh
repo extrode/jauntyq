@@ -11,9 +11,9 @@ export STRYKER_LOG="$t/stryker.log" LAUNCH_LOG="$t/launchctl.log" MW_LAUNCH_DIR=
 mkdir -p "$t/bin"
 fake() { printf '#!/usr/bin/env bash\n%s\n' "$2" > "$t/bin/$1"; chmod +x "$t/bin/$1"; }
 fake dotnet 'exit 0'
-fake dotnet-stryker 'echo "$(basename "$PWD") $*" >> "$STRYKER_LOG"; [ -z "${STRYKER_FAIL:-}" ] || ! grep -q -- "$STRYKER_FAIL" <<<"$PWD $*"'
+fake dotnet-stryker 'echo "$(basename "$PWD") $*" >> "$STRYKER_LOG"; case "$PWD" in *"${SLEEP_IN:-none}"*) exec sleep 60;; esac; [ -z "${STRYKER_FAIL:-}" ] || ! grep -q -- "$STRYKER_FAIL" <<<"$PWD $*"'
 fake docker '[ -n "${DOCKER_UP:-}" ]'
-fake gtimeout 'shift; "$@"'
+fake gtimeout 'shift; exec "$@"'
 fake launchctl 'echo "$*" >> "$LAUNCH_LOG"'
 export PATH="$t/bin:$PATH"
 
@@ -66,11 +66,23 @@ out=$(DOCKER_UP=1 mw); rc=$?
 ok '[ $rc != 0 ] && grep -q "^stopped$" "$STRYKER_LOG" && [ ! -e "$t/repo/tmp/mutation-weekly/run.lock" ]' "an aborted run still stops the engines and frees the lock"
 rmdir "$state/last-generator"
 
-mkdir -p "$t/repo/tmp/mutation-weekly/run.lock"
+mkdir -p "$t/repo/tmp/mutation-weekly/run.lock" && echo $$ > "$t/repo/tmp/mutation-weekly/run.lock/pid"
 : > "$STRYKER_LOG"
 out=$(mw); rc=$?
-ok '[ $rc = 1 ] && grep -q "another run holds" <<<"$out" && [ ! -s "$STRYKER_LOG" ]' "a second run refuses while the lock is held"
-rmdir "$t/repo/tmp/mutation-weekly/run.lock"
+ok '[ $rc = 1 ] && grep -q "another run (pid $$) holds" <<<"$out" && [ ! -s "$STRYKER_LOG" ]' "a second run refuses while a live run holds the lock"
+sleep 0 & gone=$!; wait $gone
+echo $gone > "$t/repo/tmp/mutation-weekly/run.lock/pid"
+git -C "$t/repo" commit -q --allow-empty -m "fix: stale" && git -C "$t/repo" push -q origin dev
+out=$(mw); rc=$?
+ok '[ $rc = 0 ] && grep -q "taking over" <<<"$out" && grep -q SqlParser "$STRYKER_LOG" && [ ! -e "$t/repo/tmp/mutation-weekly/run.lock" ]' "a lock left by a run that is gone is taken over"
+
+git -C "$t/repo" commit -q --allow-empty -m "fix: signal" && git -C "$t/repo" push -q origin dev
+: > "$STRYKER_LOG"
+DOCKER_UP=1 SLEEP_IN=Generator MW_REPO="$t/repo" bash "$t/repo/scripts/mutation-weekly.sh" > "$t/signal.out" 2>&1 &
+pid=$!
+for i in $(seq 1 100); do grep -q Generator "$STRYKER_LOG" 2>/dev/null && break; sleep 0.2; done
+start=$(date +%s); kill -TERM $pid; wait $pid; rc=$?; took=$(( $(date +%s) - start ))
+ok '[ $rc = 143 ] && [ $took -lt 15 ] && grep -q "^stopped$" "$STRYKER_LOG" && [ ! -e "$t/repo/tmp/mutation-weekly/run.lock" ]' "SIGTERM mid-target stops at once, stops the engines and frees the lock"
 
 git -C "$t/repo" worktree remove --force "$t/repo/.worktrees/mutation-weekly"
 mkdir -p "$t/repo/.worktrees/mutation-weekly/StrykerOutput"
@@ -79,7 +91,8 @@ ok '[ $rc != 0 ] && [ "$(git -C "$t/repo" branch --show-current)" = dev ]' "a le
 
 out=$(mw --install); rc=$?
 ok '[ $rc = 0 ] && grep -q "<string>$t/repo</string>" "$MW_LAUNCH_DIR/com.extrode.jauntyq.mutation-weekly.plist" && grep -q "^bootstrap gui/" "$LAUNCH_LOG"' "--install writes the plist and loads it"
-ok 'grep -q "bash &lt;(git -C \"\$MW_REPO\" show origin/dev:scripts/mutation-weekly.sh)" "$MW_LAUNCH_DIR/com.extrode.jauntyq.mutation-weekly.plist"' "the agent runs the script from origin/dev, not through stdin"
+ok 'grep -q "exec bash &lt;(git -C \"\$MW_REPO\" show origin/dev:scripts/mutation-weekly.sh)" "$MW_LAUNCH_DIR/com.extrode.jauntyq.mutation-weekly.plist"' "the agent execs the script from origin/dev, not through stdin"
+ok 'grep -q "<key>ExitTimeOut</key><integer>120</integer>" "$MW_LAUNCH_DIR/com.extrode.jauntyq.mutation-weekly.plist"' "the agent gives the trap time before SIGKILL"
 out=$(mw --uninstall); rc=$?
 ok '[ $rc = 0 ] && [ ! -e "$MW_LAUNCH_DIR/com.extrode.jauntyq.mutation-weekly.plist" ] && grep -q "^bootout gui/" "$LAUNCH_LOG"' "--uninstall unloads and removes it"
 out=$(mw --bogus); rc=$?
