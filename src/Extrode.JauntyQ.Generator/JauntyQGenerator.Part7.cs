@@ -242,7 +242,7 @@ internal sealed class SchemaState
 
         var parsed = new System.Collections.Generic.List<(string FileName, System.Collections.Generic.List<MigrationStatement> Statements)>();
         foreach (var file in ordered)
-            parsed.Add((file.Name, MigrationParser.Parse(file.Text)));
+            parsed.Add((file.Name, MigrationParser.Parse(file.Text, baseSchema.Dialect)));
 
         var diags = new System.Collections.Generic.List<AnalysisDiagnostic>();
         var effective = SchemaSimulator.Apply(baseSchema, parsed, diags);

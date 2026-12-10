@@ -11,6 +11,12 @@ condensed.
 
 ## [Unreleased]
 
+### Fixed
+- Migrations are now tokenized with the schema dialect, like query files. A MySQL `'it\'s'` or
+  Postgres `E'it\'s'` in a migration no longer ends the literal early and silently drops the rest
+  of the file's DDL. `MigrationParser.Parse(string, string? dialect)` is added; `Parse(string)`
+  keeps its old behaviour.
+
 ## [0.8.0] - 2026-12-10
 
 ### Added
