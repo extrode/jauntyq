@@ -110,6 +110,9 @@ public class PostgresExtractor : ISchemaExtractor
                     FROM information_schema.table_constraints tc
                     JOIN information_schema.key_column_usage kcu
                         ON tc.constraint_name = kcu.constraint_name AND tc.table_schema = kcu.table_schema
+                        -- Constraint names are unique per TABLE: an FK on
+                        -- another table may reuse this PK's name.
+                        AND tc.table_name = kcu.table_name
                     WHERE tc.constraint_type = 'PRIMARY KEY'
                 ) pk ON pk.table_schema = c.table_schema AND pk.table_name = c.table_name AND pk.column_name = c.column_name
                 WHERE t.table_schema = @schema AND t.table_type IN ('BASE TABLE', 'VIEW')

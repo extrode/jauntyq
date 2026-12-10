@@ -24,6 +24,8 @@ condensed.
   `decimal`, ...) no longer record their storage bytes as MaxLength, and `text`/`ntext`/`image`
   aliases report the INFORMATION_SCHEMA length instead of 16. Before, a migration adding a column
   of such an alias raised a false JNT5001, and re-declaring one reported a max-length change.
+- Postgres: a foreign key that reuses another table's primary-key constraint name no longer marks
+  its column as part of the primary key (which gave generated CRUD a composite key).
 
 ## [0.8.0] - 2026-12-10
 
