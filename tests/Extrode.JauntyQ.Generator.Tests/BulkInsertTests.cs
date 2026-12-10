@@ -221,7 +221,7 @@ public class BulkInsertTests
         // Non-nullable DateTimeOffset must take IsNonNullableValueType's
         // unconditional-write branch, not the reference/nullable
         // "if (row.Prop is null)" branch.
-        Assert.Contains("__importer.Write(row.ObservedAt)", src);
+        Assert.Contains("__importer.Write(row.ObservedAt, NpgsqlDbType.TimeTz)", src);
         Assert.DoesNotContain("if (row.ObservedAt is null)", src);
     }
 
