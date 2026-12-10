@@ -11,6 +11,12 @@ condensed.
 
 ## [Unreleased]
 
+### Fixed
+- Postgres: a materialized-view column declared through a DOMAIN gets the domain's base type,
+  length, precision and `ResolvedFromUserType`, as the same column in a table does. Before, a
+  domain outside the search path, in another schema or with a quoted name came through as its
+  catalog spelling (`app.ssn`), generated as `object` and raised a false JNT2007.
+
 ## [0.8.0] - 2026-12-10
 
 ### Added
