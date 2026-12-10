@@ -11,6 +11,12 @@ condensed.
 
 ## [Unreleased]
 
+### Fixed
+- Postgres `BulkInsert` (binary `COPY`) now writes `date`, `time` and `time with time zone`
+  columns as `NpgsqlDbType.Date`/`Time`/`TimeTz`. Before, Npgsql picked the wire type from the
+  CLR type (`DateTime` as timestamp, `TimeSpan` as interval, `DateTimeOffset` as timestamptz), and
+  the server rejected every row with "incorrect binary data format".
+
 ## [0.8.0] - 2026-12-10
 
 ### Added

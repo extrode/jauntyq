@@ -221,7 +221,7 @@ public class BulkInsertTests
         // Non-nullable DateTimeOffset must take IsNonNullableValueType's
         // unconditional-write branch, not the reference/nullable
         // "if (row.Prop is null)" branch.
-        Assert.Contains("__importer.Write(row.ObservedAt)", src);
+        Assert.Contains("__importer.Write(row.ObservedAt, NpgsqlDbType.TimeTz)", src);
         Assert.DoesNotContain("if (row.ObservedAt is null)", src);
     }
 
@@ -240,6 +240,49 @@ public class BulkInsertTests
         var errors = CompileErrorsAgainstNpgsql(Run(PostgresDateTimeOffsetSchemaJson));
         Assert.True(errors.Count == 0,
             "generated bulk insert code with a non-nullable DateTimeOffset column failed to compile:\n" +
+            string.Join("\n", errors.Select(e => e.ToString())));
+    }
+
+    internal const string PostgresTemporalSchemaJson = @"{
+  ""dialect"": ""postgres"",
+  ""tables"": {
+    ""shipments"": {
+      ""name"": ""shipments"",
+      ""columns"": {
+        ""id"": { ""name"": ""id"", ""dbType"": ""int"", ""isNullable"": false, ""isPrimaryKey"": true, ""isIdentity"": true },
+        ""ship_date"": { ""name"": ""ship_date"", ""dbType"": ""date"", ""isNullable"": false },
+        ""due_date"": { ""name"": ""due_date"", ""dbType"": ""date"", ""isNullable"": true },
+        ""ship_time"": { ""name"": ""ship_time"", ""dbType"": ""time"", ""isNullable"": false },
+        ""due_time"": { ""name"": ""due_time"", ""dbType"": ""time without time zone"", ""isNullable"": true },
+        ""ship_tz"": { ""name"": ""ship_tz"", ""dbType"": ""time with time zone"", ""isNullable"": false },
+        ""due_tz"": { ""name"": ""due_tz"", ""dbType"": ""time(6) with time zone"", ""isNullable"": true }
+      }
+    }
+  }
+}";
+
+    [Fact]
+    public void Postgres_DateTimeColumns_BulkInsert_WritesWithTemporalNpgsqlDbType()
+    {
+        var src = AllSources(Run(PostgresTemporalSchemaJson));
+
+        Assert.Contains("__importer.Write(row.ShipDate, NpgsqlDbType.Date);", src);
+        Assert.Contains("__importer.Write(row.DueDate.Value, NpgsqlDbType.Date);", src);
+        Assert.Contains("__importer.Write(row.ShipTime, NpgsqlDbType.Time);", src);
+        Assert.Contains("__importer.Write(row.DueTime.Value, NpgsqlDbType.Time);", src);
+        Assert.Contains("__importer.Write(row.ShipTz, NpgsqlDbType.TimeTz);", src);
+        Assert.Contains("__importer.Write(row.DueTz.Value, NpgsqlDbType.TimeTz);", src);
+        Assert.Contains("await __importer.WriteAsync(row.ShipDate, NpgsqlDbType.Date, cancellationToken)", src);
+        Assert.Contains("await __importer.WriteAsync(row.DueTz.Value, NpgsqlDbType.TimeTz, cancellationToken)", src);
+        Assert.DoesNotContain("__importer.Write(row.Id", src);
+    }
+
+    [Fact]
+    public void Postgres_DateTimeColumns_BulkInsert_CompilesCleanAgainstRealNpgsql()
+    {
+        var errors = CompileErrorsAgainstNpgsql(Run(PostgresTemporalSchemaJson));
+        Assert.True(errors.Count == 0,
+            "generated bulk insert code with date/time/timetz columns failed to compile:\n" +
             string.Join("\n", errors.Select(e => e.ToString())));
     }
 

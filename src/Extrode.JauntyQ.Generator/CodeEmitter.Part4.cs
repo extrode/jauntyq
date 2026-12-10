@@ -292,6 +292,32 @@ public static partial class CodeEmitter
         return null;
     }
 
+    /// <summary>
+    /// NpgsqlDbType member a binary COPY must name for a column, null when the
+    /// CLR type's default wire type is already right. COPY BINARY applies no
+    /// assignment cast, so date (DateTime would go as 8-byte timestamp), time
+    /// (TimeSpan would go as 16-byte interval) and timetz (DateTimeOffset
+    /// would go as timestamptz) are rejected by the server unless typed.
+    /// </summary>
+    private static string? PostgresCopyNpgsqlDbType(string? columnDbType)
+    {
+        string? json = PostgresJsonNpgsqlDbType(columnDbType);
+        if (json != null || columnDbType == null)
+            return json;
+        string t = columnDbType.Trim().ToLowerInvariant();
+        int open = t.IndexOf('(');
+        int close = open < 0 ? -1 : t.IndexOf(')', open);
+        if (close > open)
+            t = (t.Substring(0, open).TrimEnd() + t.Substring(close + 1)).Trim();
+        return t switch
+        {
+            "date" => "Date",
+            "time" or "time without time zone" => "Time",
+            "time with time zone" => "TimeTz",
+            _ => null
+        };
+    }
+
     internal static bool IsBoundColumnNullable(ParameterRef param, QueryModel query, DatabaseSchema? schema)
         => ResolveBoundColumn(param, query, schema, out _)?.IsNullable ?? false;
 

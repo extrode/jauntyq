@@ -1075,7 +1075,7 @@ namespace Extrode.JauntyQ.Generated
                         if (row.Birthday is null)
                             __importer.WriteNull();
                         else
-                            __importer.Write(row.Birthday.Value);
+                            __importer.Write(row.Birthday.Value, NpgsqlDbType.Date);
                         if (row.Rating is null)
                             __importer.WriteNull();
                         else
@@ -1088,7 +1088,7 @@ namespace Extrode.JauntyQ.Generated
                         if (row.OpensAt is null)
                             __importer.WriteNull();
                         else
-                            __importer.Write(row.OpensAt.Value);
+                            __importer.Write(row.OpensAt.Value, NpgsqlDbType.Time);
                         if (row.LastSeen is null)
                             __importer.WriteNull();
                         else
@@ -1149,7 +1149,7 @@ namespace Extrode.JauntyQ.Generated
                         if (row.Birthday is null)
                             __importer.WriteNull();
                         else
-                            __importer.Write(row.Birthday.Value);
+                            __importer.Write(row.Birthday.Value, NpgsqlDbType.Date);
                         if (row.Rating is null)
                             __importer.WriteNull();
                         else
@@ -1162,7 +1162,7 @@ namespace Extrode.JauntyQ.Generated
                         if (row.OpensAt is null)
                             __importer.WriteNull();
                         else
-                            __importer.Write(row.OpensAt.Value);
+                            __importer.Write(row.OpensAt.Value, NpgsqlDbType.Time);
                         if (row.LastSeen is null)
                             __importer.WriteNull();
                         else
@@ -1223,7 +1223,7 @@ namespace Extrode.JauntyQ.Generated
                         if (row.Birthday is null)
                             await __importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);
                         else
-                            await __importer.WriteAsync(row.Birthday.Value, cancellationToken).ConfigureAwait(false);
+                            await __importer.WriteAsync(row.Birthday.Value, NpgsqlDbType.Date, cancellationToken).ConfigureAwait(false);
                         if (row.Rating is null)
                             await __importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);
                         else
@@ -1236,7 +1236,7 @@ namespace Extrode.JauntyQ.Generated
                         if (row.OpensAt is null)
                             await __importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);
                         else
-                            await __importer.WriteAsync(row.OpensAt.Value, cancellationToken).ConfigureAwait(false);
+                            await __importer.WriteAsync(row.OpensAt.Value, NpgsqlDbType.Time, cancellationToken).ConfigureAwait(false);
                         if (row.LastSeen is null)
                             await __importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);
                         else
@@ -1297,7 +1297,7 @@ namespace Extrode.JauntyQ.Generated
                         if (row.Birthday is null)
                             await __importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);
                         else
-                            await __importer.WriteAsync(row.Birthday.Value, cancellationToken).ConfigureAwait(false);
+                            await __importer.WriteAsync(row.Birthday.Value, NpgsqlDbType.Date, cancellationToken).ConfigureAwait(false);
                         if (row.Rating is null)
                             await __importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);
                         else
@@ -1310,7 +1310,7 @@ namespace Extrode.JauntyQ.Generated
                         if (row.OpensAt is null)
                             await __importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);
                         else
-                            await __importer.WriteAsync(row.OpensAt.Value, cancellationToken).ConfigureAwait(false);
+                            await __importer.WriteAsync(row.OpensAt.Value, NpgsqlDbType.Time, cancellationToken).ConfigureAwait(false);
                         if (row.LastSeen is null)
                             await __importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);
                         else
@@ -7233,7 +7233,7 @@ namespace Extrode.JauntyQ.Generated
                     {
                         __importer.StartRow();
                         __importer.Write(row.CustomerId);
-                        __importer.Write(row.PlacedOn);
+                        __importer.Write(row.PlacedOn, NpgsqlDbType.Date);
                         __importer.Write(row.Total);
                         if (row.Note is null)
                             __importer.WriteNull();
@@ -7265,7 +7265,7 @@ namespace Extrode.JauntyQ.Generated
                     {
                         __importer.StartRow();
                         __importer.Write(row.CustomerId);
-                        __importer.Write(row.PlacedOn);
+                        __importer.Write(row.PlacedOn, NpgsqlDbType.Date);
                         __importer.Write(row.Total);
                         if (row.Note is null)
                             __importer.WriteNull();
@@ -7297,7 +7297,7 @@ namespace Extrode.JauntyQ.Generated
                     {
                         await __importer.StartRowAsync(cancellationToken).ConfigureAwait(false);
                         await __importer.WriteAsync(row.CustomerId, cancellationToken).ConfigureAwait(false);
-                        await __importer.WriteAsync(row.PlacedOn, cancellationToken).ConfigureAwait(false);
+                        await __importer.WriteAsync(row.PlacedOn, NpgsqlDbType.Date, cancellationToken).ConfigureAwait(false);
                         await __importer.WriteAsync(row.Total, cancellationToken).ConfigureAwait(false);
                         if (row.Note is null)
                             await __importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);
@@ -7329,7 +7329,7 @@ namespace Extrode.JauntyQ.Generated
                     {
                         await __importer.StartRowAsync(cancellationToken).ConfigureAwait(false);
                         await __importer.WriteAsync(row.CustomerId, cancellationToken).ConfigureAwait(false);
-                        await __importer.WriteAsync(row.PlacedOn, cancellationToken).ConfigureAwait(false);
+                        await __importer.WriteAsync(row.PlacedOn, NpgsqlDbType.Date, cancellationToken).ConfigureAwait(false);
                         await __importer.WriteAsync(row.Total, cancellationToken).ConfigureAwait(false);
                         if (row.Note is null)
                             await __importer.WriteNullAsync(cancellationToken).ConfigureAwait(false);
