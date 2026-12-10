@@ -19,6 +19,8 @@ condensed.
 - `-- @each` expansion follows the dialect's backslash escapes. A MySQL `'it\'s'` or Postgres
   `E'it\'s'` before the list placeholder no longer leaves `@Ids` unexpanded in CommandText (a
   runtime "parameter not defined" error).
+- The CommandText indent formatter now knows Postgres `E'...'` strings. A newline inside a later
+  string literal is no longer padded with spaces, which had changed the value sent to the database.
 
 ## [0.8.0] - 2026-12-10
 
