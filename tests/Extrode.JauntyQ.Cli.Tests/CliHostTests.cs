@@ -84,6 +84,44 @@ public class CliHostTests
         Assert.Contains("Usage:", outText);
     }
 
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    public async Task HelpFlag_PrintsUsageToStdout_AndExitsZero(string flag)
+    {
+        var (code, outText, err) = await RunAsync(CoreVerbs.All, flag);
+
+        Assert.Equal(0, code);
+        Assert.Contains("Usage:", outText);
+        Assert.Equal("", err);
+    }
+
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    public async Task HelpFlag_AfterAVerb_PrintsUsage_WithoutRunningTheVerb(string flag)
+    {
+        var pull = new FakeVerb("schema pull", exit: 1);
+
+        var (code, outText, _) = await RunAsync(new[] { pull }, "schema", "pull", flag);
+
+        Assert.Equal(0, code);
+        Assert.Null(pull.ReceivedArgs);
+        Assert.Contains("Usage:", outText);
+    }
+
+    [Theory]
+    [InlineData("schema", "pull", "--help")]
+    [InlineData("migrate", "status", "--help")]
+    public async Task HelpFlag_AfterACoreVerb_ExitsZero(params string[] args)
+    {
+        var (code, outText, err) = await RunAsync(CoreVerbs.All, args);
+
+        Assert.Equal(0, code);
+        Assert.Contains("Usage:", outText);
+        Assert.DoesNotContain("Unknown argument", err);
+    }
+
     [Fact]
     public async Task NoArguments_PrintsUsage_ListingEveryVerbSynopsis()
     {

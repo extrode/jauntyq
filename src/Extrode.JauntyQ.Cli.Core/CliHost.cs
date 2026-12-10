@@ -54,9 +54,23 @@ public sealed class CliHost
 
     public async Task<int> RunAsync(string[] args)
     {
+        if (args.Length > 0 && IsHelpFlag(args[0]))
+        {
+            PrintUsage();
+            return 0;
+        }
+
         IVerb? verb = Match(args, out int consumed);
         if (verb != null)
-            return await verb.RunAsync(SkipArgs(args, consumed), this);
+        {
+            string[] rest = SkipArgs(args, consumed);
+            if (Array.Exists(rest, IsHelpFlag))
+            {
+                PrintUsage();
+                return 0;
+            }
+            return await verb.RunAsync(rest, this);
+        }
 
         string? premium = MatchName(PremiumVerbNames, args, out _);
         if (premium != null && !HasPremiumVerbs)
@@ -68,6 +82,8 @@ public sealed class CliHost
         PrintUsage();
         return 1;
     }
+
+    private static bool IsHelpFlag(string arg) => arg is "--help" or "-h";
 
     /// <summary>The registered verb whose name is the longest prefix of <paramref name="args"/>, or null.</summary>
     public IVerb? Match(string[] args, out int consumed)

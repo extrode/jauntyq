@@ -46,7 +46,19 @@ public sealed class SchemaPullVerb : IVerb
             // is a no-op when that parent already exists.
             Directory.CreateDirectory(Path.GetDirectoryName(output)!);
 
-            await File.WriteAllTextAsync(output, SchemaLoader.Serialize(schema));
+            // Write beside the target and swap it in, so a failed write
+            // leaves the committed snapshot as it was rather than truncated.
+            string tmp = output + ".tmp";
+            try
+            {
+                await File.WriteAllTextAsync(tmp, SchemaLoader.Serialize(schema));
+                File.Move(tmp, output, overwrite: true);
+            }
+            catch
+            {
+                File.Delete(tmp);
+                throw;
+            }
             Console.WriteLine($"Schema written to {output}");
             return 0;
         }
