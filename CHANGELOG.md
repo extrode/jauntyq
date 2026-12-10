@@ -17,6 +17,8 @@ condensed.
   and `IS [NOT] DISTINCT FROM` still infer NOT NULL; a NULL argument no longer throws at read time.
 - SQL Server: a `COUNT` projected through a CTE (`with c as (select count(*) as n ...) select c.n from c`)
   is now typed `int`, like a direct `COUNT`, instead of `long`, which threw `InvalidCastException`.
+- SQL Server: a `bit` column compared with `<>`, `<`, `>`, `<=` or `>=` against a literal other than 0/1
+  no longer raises a false JNT5002; only equality and writes are checked, as for the other literal arms.
 
 ## [0.8.0] - 2026-12-10
 

@@ -753,6 +753,7 @@ public static partial class QueryValidator
         }
 
         if (bitDbType == "bit"
+            && lit.IsEquality
             && string.Equals(dialect, "sqlserver", StringComparison.OrdinalIgnoreCase)
             && value != 0m && value != 1m)
         {

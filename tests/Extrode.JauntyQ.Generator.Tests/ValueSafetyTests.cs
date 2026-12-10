@@ -815,6 +815,29 @@ public class ValueSafetyTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "JNT5002");
     }
 
+    [Theory]
+    [InlineData("<> 2")]
+    [InlineData("< 5")]
+    [InlineData("> 2")]
+    [InlineData("<= 5")]
+    [InlineData(">= 2")]
+    public void SqlServerBit_NonEqualityComparison_NoJNT5002(string predicate)
+    {
+        var result = RunTinyint("sqlserver", "bit",
+            "select flag_id from flags where flags.level " + predicate);
+
+        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "JNT5002");
+    }
+
+    [Fact]
+    public void SqlServerBit_EqualityComparison_StillJNT5002()
+    {
+        var result = RunTinyint("sqlserver", "bit",
+            "select flag_id from flags where flags.level = 2");
+
+        Assert.Single(result.Diagnostics, d => d.Id == "JNT5002");
+    }
+
     [Fact]
     public void SqlServerBit_NegativeValue_JNT5002()
     {
