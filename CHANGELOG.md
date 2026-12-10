@@ -11,6 +11,11 @@ condensed.
 
 ## [Unreleased]
 
+### Fixed
+- `-- @result TypeName` and `-- @result (T1 Name1, ...)` on a plain INSERT, UPDATE or DELETE (no
+  RETURNING) are now JNT3003. Before, the directive was dropped without a word and the method
+  returned rows affected.
+
 ## [0.8.0] - 2026-12-10
 
 ### Added

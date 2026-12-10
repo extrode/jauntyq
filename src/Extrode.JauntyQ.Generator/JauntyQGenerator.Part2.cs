@@ -503,6 +503,22 @@ public partial class JauntyQGenerator : IIncrementalGenerator
             return FileResult.WithDiagnostics(entityName, methodName, diagnostics.ToImmutable());
         }
 
+        // -- @result TypeName / (T1 Name1, ...) preconditions (JNT3003), the
+        // same rule as @first above: both shape a result set, and a plain
+        // INSERT/UPDATE/DELETE reaches EmitCrud, which returns rows affected
+        // and reads neither, so the directive would be silently ignored.
+        if ((directives.ResultTypeName != null || directives.InlineColumns != null)
+            && queryModel.StatementType != StatementType.Select
+            && !queryModel.HasReturning)
+        {
+            string form = directives.ResultTypeName ?? "(...)";
+            diagnostics.Add(DiagnosticInfo.From(JauntyDiagnostics.JNT3003,
+                $"-- @result {form} is only valid on a SELECT or on a statement with a RETURNING clause: " +
+                $"a plain {queryModel.StatementType.ToString().ToUpperInvariant()} returns the rows-affected count, " +
+                "so the directive would be silently ignored. Remove it (or write -- @result void), or add RETURNING."));
+            return FileResult.WithDiagnostics(entityName, methodName, diagnostics.ToImmutable());
+        }
+
         // -- @each preconditions (JNT3003). Runtime IN-list expansion is
         // implemented for SELECT queries only; left ungated on a CRUD
         // statement, the directive would be SILENTLY ignored (the parameter

@@ -98,6 +98,19 @@ public class ResultDirectiveTests
         Assert.Contains("-- @result void", Message(result, "JNT3003"));
     }
 
+    [Theory]
+    [InlineData("-- @result MyApp.Dto.ProductCard\nupdate products set product_name = @productName where product_id = @productId")]
+    [InlineData("-- @result (int ProductId)\nupdate products set product_name = @productName where product_id = @productId")]
+    [InlineData("-- @result (int ProductId)\ndelete from products where product_id = @productId")]
+    [InlineData("-- @result (int ProductId)\n-- @identity\ninsert into products (product_name, price) values (@productName, @price)")]
+    public void TypeNameOrInline_OnPlainCrud_ReportsJNT3003(string sql)
+    {
+        var result = Run(("db/Products/Rename.sql", sql));
+
+        Assert.Contains("-- @result", Message(result, "JNT3003"));
+        Assert.Null(Source(result, "Products.Rename.g.cs"));
+    }
+
     [Fact]
     public void Void_OnPlainUpdate_ReturnsRowsAffected()
     {
