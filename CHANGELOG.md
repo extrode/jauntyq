@@ -11,6 +11,11 @@ condensed.
 
 ## [Unreleased]
 
+### Fixed
+- `schema pull` and `migrate status` now use an explicit `--connection` over `JAUNTYQ_CONNECTION`. Before, an exported `JAUNTYQ_CONNECTION` silently won, so the verb read a different database from the one named on the command line. The order is now `--connection-env`, then `--connection`, then `JAUNTYQ_CONNECTION`, as the usage text already said.
+- `schema pull` writes the snapshot to a temporary file and moves it over the target, so a failed write leaves the previous snapshot intact instead of truncated.
+- `jauntyq --help`, `jauntyq -h` and `<verb> --help` print usage to stdout and exit 0, instead of exiting 1 (and, after a verb, reporting "Unknown argument: --help").
+
 ## [0.8.1] - 2026-12-10
 
 ### Fixed
