@@ -936,14 +936,39 @@ public partial class JauntyQGenerator : IIncrementalGenerator
     /// <summary>
     /// The emitter keys reader calls on the System-qualified names
     /// DialectMapper produces; a declared short name gets the same call.
+    /// <c>global::</c> is dropped and BCL names map to their keywords, so
+    /// <c>global::System.Int64</c> compares and reads as <c>long</c>.
     /// </summary>
     private static string NormalizeResultType(string type)
     {
-        bool nullable = type.EndsWith("?", StringComparison.Ordinal);
-        string baseType = nullable ? type.Substring(0, type.Length - 1) : type;
-        if (baseType is "DateTime" or "DateTimeOffset" or "TimeSpan" or "Guid")
-            baseType = "System." + baseType;
-        return nullable ? baseType + "?" : baseType;
+        string baseType = type.StartsWith("global::", StringComparison.Ordinal) ? type.Substring(8) : type;
+        bool nullable = baseType.EndsWith("?", StringComparison.Ordinal);
+        if (nullable)
+            baseType = baseType.Substring(0, baseType.Length - 1);
+        bool array = baseType.EndsWith("[]", StringComparison.Ordinal);
+        if (array)
+            baseType = baseType.Substring(0, baseType.Length - 2);
+        baseType = baseType switch
+        {
+            "System.Boolean" => "bool",
+            "System.Byte" => "byte",
+            "System.SByte" => "sbyte",
+            "System.Int16" => "short",
+            "System.UInt16" => "ushort",
+            "System.Int32" => "int",
+            "System.UInt32" => "uint",
+            "System.Int64" => "long",
+            "System.UInt64" => "ulong",
+            "System.Single" => "float",
+            "System.Double" => "double",
+            "System.Decimal" => "decimal",
+            "System.String" => "string",
+            "System.Object" => "object",
+            "System.Char" => "char",
+            "DateTime" or "DateTimeOffset" or "TimeSpan" or "Guid" => "System." + baseType,
+            _ => baseType,
+        };
+        return baseType + (array ? "[]" : "") + (nullable ? "?" : "");
     }
 
     /// <summary>

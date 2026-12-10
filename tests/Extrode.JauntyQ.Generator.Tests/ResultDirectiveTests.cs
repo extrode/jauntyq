@@ -244,6 +244,33 @@ public class ResultDirectiveTests
     }
 
     [Fact]
+    public void Inline_GlobalAndBclSpellings_MatchTheKeywordSpelling()
+    {
+        const string schema = @"{
+  ""dialect"": ""postgres"",
+  ""tables"": {
+    ""events"": {
+      ""name"": ""events"",
+      ""columns"": {
+        ""id"": { ""name"": ""id"", ""dbType"": ""bigint"", ""isNullable"": false, ""isPrimaryKey"": true },
+        ""created_at"": { ""name"": ""created_at"", ""dbType"": ""timestamp"", ""isNullable"": false }
+      }
+    }
+  }
+}";
+        var bcl = RunWith(schema, ("db/Events/Recent.sql",
+            "-- @result (global::System.DateTime CreatedAt, System.Int64 Id)\nselect created_at, id from events"));
+        var keyword = RunWith(schema, ("db/Events/Recent.sql",
+            "-- @result (DateTime CreatedAt, long Id)\nselect created_at, id from events"));
+
+        Assert.Null(Message(bcl, "JNT3012"));
+        string source = Source(bcl, "Events.Recent.g.cs")!;
+        Assert.Contains("CreatedAt = reader.GetDateTime(0)", source);
+        Assert.Contains("Id = reader.GetInt64(1)", source);
+        Assert.Equal(Source(keyword, "Events.Recent.g.cs"), source);
+    }
+
+    [Fact]
     public void Inline_MissingColumn_ReportsJNT3012NamingIt()
     {
         var result = Run(("db/Products/Missing.sql",
