@@ -929,6 +929,7 @@ public static partial class SqlParser
         int depth = 0;
         int caseDepth = 0;
         bool sawIs = false;
+        bool sawNullableIs = false;
         for (int i = lo; i < hi; i++)
         {
             var t = run[i];
@@ -956,6 +957,8 @@ public static partial class SqlParser
                 if (t.Type == TokenType.Keyword && t.Value == "IS")
                 {
                     sawIs = true;
+                    if (!IsNeverNullIsForm(run, i + 1, hi))
+                        sawNullableIs = true;
                     continue;
                 }
                 if (t.Type == TokenType.Symbol && ComparisonOperators.Contains(t.Value))
@@ -974,7 +977,7 @@ public static partial class SqlParser
         if (sawIs)
         {
             col.InferredDbType = "boolean";
-            col.InferredNotNull = LogicalOperandsNeverNull(run, lo, hi);
+            col.InferredNotNull = !sawNullableIs && LogicalOperandsNeverNull(run, lo, hi);
             return;
         }
 
@@ -1167,6 +1170,27 @@ public static partial class SqlParser
     /// that AND/OR chain, after any leading NOTs, is itself inferred as a
     /// NOT NULL boolean: "y IS NULL AND flag" is NULL when flag is NULL.
     /// </summary>
+    /// <summary>
+    /// True when the IS predicate starting at <paramref name="i"/> (just past
+    /// IS) is one that never yields NULL: IS [NOT] NULL, IS [NOT] TRUE / FALSE /
+    /// UNKNOWN, IS [NOT] DISTINCT FROM. Any other form (Postgres IS DOCUMENT,
+    /// IS [form] NORMALIZED, IS JSON, ...) is NULL for a NULL argument.
+    /// </summary>
+    private static bool IsNeverNullIsForm(List<Token> run, int i, int hi)
+    {
+        if (i < hi && run[i].Type == TokenType.Keyword && run[i].Value == "NOT")
+            i++;
+        if (i >= hi)
+            return false;
+        var t = run[i];
+        if (t.Type == TokenType.Keyword)
+            return t.Value == "NULL" || t.Value == "DISTINCT";
+        return t.Type == TokenType.Identifier &&
+               (string.Equals(t.Value, "TRUE", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(t.Value, "FALSE", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(t.Value, "UNKNOWN", StringComparison.OrdinalIgnoreCase));
+    }
+
     private static bool LogicalOperandsNeverNull(List<Token> run, int lo, int hi)
     {
         int depth = 0;

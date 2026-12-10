@@ -11,6 +11,11 @@ condensed.
 
 ## [Unreleased]
 
+### Fixed
+- Parser: a top-level Postgres `IS [NOT] DOCUMENT`, `IS [NOT] [form] NORMALIZED` or `IS JSON`
+  predicate now infers a nullable boolean (`bool?`). Only `IS [NOT] NULL`, `IS [NOT] TRUE/FALSE/UNKNOWN`
+  and `IS [NOT] DISTINCT FROM` still infer NOT NULL; a NULL argument no longer throws at read time.
+
 ## [0.8.0] - 2026-12-10
 
 ### Added
