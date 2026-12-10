@@ -195,6 +195,18 @@ public class ProgramArgumentSurfaceTests : IDisposable
     }
 
     [Fact]
+    public async Task Pull_LeavesAUserFileNamedLikeAFixedTempPathAlone()
+    {
+        string userFile = _snapshotPath + ".tmp";
+        File.WriteAllText(userFile, "mine");
+
+        var (code, _, _) = await RunAsync(PullArgs());
+
+        Assert.Equal(0, code);
+        Assert.Equal("mine", File.ReadAllText(userFile));
+    }
+
+    [Fact]
     public async Task FailedSnapshotWrite_LeavesThePreviousSnapshotIntact()
     {
         if (!OperatingSystem.IsWindows())

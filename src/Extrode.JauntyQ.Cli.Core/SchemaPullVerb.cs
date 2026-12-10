@@ -48,7 +48,9 @@ public sealed class SchemaPullVerb : IVerb
 
             // Write beside the target and swap it in, so a failed write
             // leaves the committed snapshot as it was rather than truncated.
-            string tmp = output + ".tmp";
+            // A random suffix: a fixed name would clobber a user's own file of that
+            // name and collide between two pulls to the same output.
+            string tmp = output + "." + Path.GetRandomFileName() + ".tmp";
             try
             {
                 await File.WriteAllTextAsync(tmp, SchemaLoader.Serialize(schema));
@@ -56,7 +58,8 @@ public sealed class SchemaPullVerb : IVerb
             }
             catch
             {
-                File.Delete(tmp);
+                // A failed cleanup must not replace the error that caused it.
+                try { File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 throw;
             }
             Console.WriteLine($"Schema written to {output}");
