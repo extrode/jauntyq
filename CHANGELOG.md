@@ -15,6 +15,10 @@ condensed.
 - `-- @result TypeName` and `-- @result (T1 Name1, ...)` on a plain INSERT, UPDATE or DELETE (no
   RETURNING) are now JNT3003. Before, the directive was dropped without a word and the method
   returned rows affected.
+- `-- @result (T1 Name1, ...)` now checks each declared type against the column (JNT3012). The
+  column was read with the declared type, so `long` over a SQL Server `int` column built clean and
+  threw InvalidCastException on the first row, and a non-nullable type over a nullable column threw
+  on the first NULL. Declare the column's own type, or that type with `?`.
 
 ## [0.8.0] - 2026-12-10
 

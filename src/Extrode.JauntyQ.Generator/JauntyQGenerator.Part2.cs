@@ -877,6 +877,23 @@ public partial class JauntyQGenerator : IIncrementalGenerator
                 $"-- @result ({string.Join(", ", declared.ConvertAll(d => $"{d.Type} {d.Name}"))}) does not match the query's columns: " +
                 string.Join("; ", problems) + ". Declare exactly the query's columns, named after their aliases.");
 
+        // The reader call is emitted for the declared type, and providers do
+        // not agree on conversions: SqlDataReader.GetInt64 on an int column
+        // throws where Npgsql widens. A non-nullable declaration over a
+        // nullable column throws on the first NULL. So the declared type must
+        // be the column's own type, or its nullable form.
+        foreach (var d in declared)
+        {
+            var source = projection.Columns.Find(c => ResultColumnMatches(c, d));
+            string declaredType = NormalizeResultType(d.Type);
+            if (declaredType != source.Type && declaredType != source.Type + "?")
+                problems.Add($"it declares '{d.Type} {d.Name}', but the column '{source.SourceName}' reads as '{source.Type}'");
+        }
+        if (problems.Count > 0)
+            return DiagnosticInfo.From(JauntyDiagnostics.JNT3012,
+                $"-- @result ({string.Join(", ", declared.ConvertAll(d => $"{d.Type} {d.Name}"))}) does not match the query's column types: " +
+                string.Join("; ", problems) + ". Declare each column as the type it reads as, or that type with '?'.");
+
         var columns = new System.Collections.Generic.List<ProjectionColumn>(declared.Count);
         for (int i = 0; i < declared.Count; i++)
         {

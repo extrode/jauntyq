@@ -172,17 +172,17 @@ public class ResultDirectiveTests
     public void Inline_GeneratesTheDeclaredDtoAndReadsTheDeclaredTypes()
     {
         var result = Run(("db/Products/Prices.sql",
-            "-- @result (long Id, decimal Amount, DateTime? Seen)\nselect product_id as id, price as amount, added_at as seen from products"));
+            "-- @result (int Id, decimal Amount, DateTime? Seen)\nselect product_id as id, price as amount, added_at as seen from products"));
 
         string source = Source(result, "Products.Prices.g.cs")!;
         Assert.Contains(
             "            public class Prices\n" +
             "            {\n" +
-            "                public required long Id { get; set; }\n" +
+            "                public required int Id { get; set; }\n" +
             "                public required decimal Amount { get; set; }\n" +
             "                public required DateTime? Seen { get; set; }\n" +
             "            }", source.Replace("\r\n", "\n"));
-        Assert.Contains("Id = reader.GetInt64(0),", source);
+        Assert.Contains("Id = reader.GetInt32(0),", source);
         Assert.Contains("Amount = reader.GetDecimal(1),", source);
         Assert.Contains("Seen = reader.IsDBNull(2) ? default(System.DateTime?) : reader.GetDateTime(2)", source);
     }
@@ -191,11 +191,11 @@ public class ResultDirectiveTests
     public void Inline_OnReturning_ReadsTheDeclaredType()
     {
         var result = Run(("db/Products/Add.sql",
-            "-- @result (long ProductId)\ninsert into products (product_name, price) values (@productName, @price) returning product_id"));
+            "-- @result (int ProductId)\ninsert into products (product_name, price) values (@productName, @price) returning product_id"));
 
         string source = Source(result, "Products.Add.g.cs")!;
-        Assert.Contains("public required long ProductId { get; set; }", source);
-        Assert.Contains("ProductId = reader.GetInt64(0)", source);
+        Assert.Contains("public required int ProductId { get; set; }", source);
+        Assert.Contains("ProductId = reader.GetInt32(0)", source);
     }
 
     [Fact]
@@ -207,6 +207,40 @@ public class ResultDirectiveTests
         string source = Source(result, "Products.Names.g.cs")!;
         Assert.Contains("public required int productID { get; set; }", source);
         Assert.Contains("public required string PRODUCTNAME { get; set; }", source);
+    }
+
+    [Fact]
+    public void Inline_WiderTypeOnSqlServer_ReportsJNT3012()
+    {
+        var result = RunWith(SqlServerSchemaJson, ("db/Products/Ids.sql",
+            "-- @result (long ProductId)\nselect product_id from products"));
+
+        string message = Message(result, "JNT3012")!;
+        Assert.Contains("'long ProductId'", message);
+        Assert.Contains("'int'", message);
+        Assert.Null(Source(result, "Products.Ids.g.cs"));
+    }
+
+    [Theory]
+    [InlineData("-- @result (DateTime Seen)\nselect added_at as seen from products")]
+    [InlineData("-- @result (string Id)\nselect product_id as id from products")]
+    [InlineData("-- @result (double Price)\nselect price from products")]
+    public void Inline_TypeDiffersFromColumn_ReportsJNT3012(string sql)
+    {
+        var result = Run(("db/Products/Typed.sql", sql));
+
+        Assert.Contains("reads as", Message(result, "JNT3012"));
+        Assert.Null(Source(result, "Products.Typed.g.cs"));
+    }
+
+    [Fact]
+    public void Inline_NullableFormOfNotNullColumn_IsAccepted()
+    {
+        var result = RunWith(SqlServerSchemaJson, ("db/Products/Ids.sql",
+            "-- @result (int? ProductId)\nselect product_id from products"));
+
+        Assert.Null(Message(result, "JNT3012"));
+        Assert.Contains("ProductId = reader.IsDBNull(0) ? default(int?) : reader.GetInt32(0)", Source(result, "Products.Ids.g.cs")!);
     }
 
     [Fact]
@@ -234,15 +268,15 @@ public class ResultDirectiveTests
     public void Inline_OutOfSelectOrder_KeepsDeclaredOrderAndReadsSelectOrdinals()
     {
         var result = Run(("db/Products/Order.sql",
-            "-- @result (string ProductName, long ProductId)\nselect product_id, product_name from products"));
+            "-- @result (string ProductName, int ProductId)\nselect product_id, product_name from products"));
 
         string source = Source(result, "Products.Order.g.cs")!;
         Assert.DoesNotContain(result.Results[0].Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
         Assert.Contains(
             "                public required string ProductName { get; set; }\n" +
-            "                public required long ProductId { get; set; }\n", source.Replace("\r\n", "\n"));
+            "                public required int ProductId { get; set; }\n", source.Replace("\r\n", "\n"));
         Assert.Contains("ProductName = reader.IsDBNull(1) ? null! : reader.GetString(1)", source);
-        Assert.Contains("ProductId = reader.GetInt64(0)", source);
+        Assert.Contains("ProductId = reader.GetInt32(0)", source);
         Assert.Contains("__OrderColumns = { \"product_id\", \"product_name\" };", source);
     }
 
@@ -263,8 +297,8 @@ public class ResultDirectiveTests
             ("db/Products/Cards.sql", "-- @result MyApp.Dto.ProductCard\nselect product_id, product_name from products"),
             ("db/Products/Card.sql", "-- @result MyApp.Dto.ProductCard\n-- @first\nselect product_id, product_name from products where product_id = @productId"),
             ("db/Products/CardStream.sql", "-- @result MyApp.Dto.ProductCard\n-- @stream\nselect product_id, product_name from products"),
-            ("db/Products/Prices.sql", "-- @result (long Id, decimal Amount, DateTime? Seen)\nselect product_id as id, price as amount, added_at as seen from products"),
-            ("db/Products/Add.sql", "-- @result (long ProductId)\ninsert into products (product_name, price) values (@productName, @price) returning product_id"),
+            ("db/Products/Prices.sql", "-- @result (int Id, decimal Amount, DateTime? Seen)\nselect product_id as id, price as amount, added_at as seen from products"),
+            ("db/Products/Add.sql", "-- @result (int ProductId)\ninsert into products (product_name, price) values (@productName, @price) returning product_id"),
             ("db/Products/Rename.sql", "-- @result void\nupdate products set product_name = @productName where product_id = @productId"));
 
         Assert.DoesNotContain(result.Results[0].Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
