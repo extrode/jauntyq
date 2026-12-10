@@ -101,6 +101,59 @@ public class ImpactClassifierTests
         Assert.Single(entry.Reasons, r => r.SchemaObject == "orders.total" && r.ChangeKind == "removed");
     }
 
+    [Theory]
+    [InlineData(SubqueryKind.In)]
+    [InlineData(SubqueryKind.Exists)]
+    public void SubquerySelectStar_IsSafe_WhenOnlyAnOuterTableColumnIsDropped(SubqueryKind kind)
+    {
+        var baseline = Schema(Table("orders", Col("id"), Col("notes", "varchar")), Table("items", Col("order_id")));
+        var effective = Schema(Table("orders", Col("id")), Table("items", Col("order_id")));
+
+        var m = Select("orders", "id");
+        m.Tables[0].Alias = "o";
+        m.Columns[0].TableAlias = "o";
+        var subquery = Select("items", "*");
+        subquery.Tables[0].Alias = "i";
+        m.Subqueries.Add(new SubqueryRef { Kind = kind, Body = subquery });
+
+        var report = Run(Delta(baseline, effective), Input("Order.Get", m));
+
+        var entry = Assert.Single(report.Entries);
+        Assert.Equal(Classification.Safe, entry.Classification);
+        Assert.Empty(entry.Reasons);
+    }
+
+    [Fact]
+    public void ExistsSelectStar_IsSafe_WhenAColumnOfItsTableIsDropped()
+    {
+        var baseline = Schema(Table("orders", Col("id"), Col("notes", "varchar")));
+        var effective = Schema(Table("orders", Col("id")));
+
+        var m = Select("orders", "id");
+        m.Subqueries.Add(new SubqueryRef { Kind = SubqueryKind.Exists, Body = Select("orders", "*") });
+        m.ExistsExpressions.Add(Select("orders", "*"));
+
+        var report = Run(Delta(baseline, effective), Input("Order.Get", m));
+
+        Assert.Equal(Classification.Safe, Assert.Single(report.Entries).Classification);
+    }
+
+    [Fact]
+    public void InSubquerySelectStar_IsBreaking_WhenAColumnOfItsTableIsDropped()
+    {
+        var baseline = Schema(Table("orders", Col("id")), Table("items", Col("order_id"), Col("sku", "varchar")));
+        var effective = Schema(Table("orders", Col("id")), Table("items", Col("order_id")));
+
+        var m = Select("orders", "id");
+        m.Subqueries.Add(new SubqueryRef { Kind = SubqueryKind.In, Body = Select("items", "*") });
+
+        var report = Run(Delta(baseline, effective), Input("Order.Get", m));
+
+        var entry = Assert.Single(report.Entries);
+        Assert.Equal(Classification.Breaking, entry.Classification);
+        Assert.Single(entry.Reasons, r => r.SchemaObject == "items.sku" && r.ChangeKind == "removed");
+    }
+
     [Fact]
     public void Breaking_WhenReferencedTableRemoved()
     {

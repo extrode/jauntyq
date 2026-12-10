@@ -26,6 +26,9 @@ condensed.
 - Migrations: MySQL ``DROP INDEX `PRIMARY` ON t`` now drops the table's primary key. Before, the
   index entry went but the columns kept `IsPrimaryKey`, so upsert and by-key methods were still
   generated against a key that no longer exists.
+- Migration impact: a `*` inside a subquery no longer counts as reading the outer query's tables,
+  and a `*` in an `EXISTS (...)` select list reads no column at all. Before, dropping any column of
+  the outer table (or of the EXISTS table) marked the query BREAKING (JNT9004).
 
 ## [0.8.0] - 2026-12-10
 

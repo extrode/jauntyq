@@ -52,13 +52,14 @@ public sealed class ReferencedObjects
     /// correlated reference (<c>o.total</c> inside
     /// <c>exists (select 1 from items i where ...)</c>) names an outer table;
     /// the subquery's own tables shadow it. A CTE body cannot be correlated
-    /// and gets none. Without this, a migration that only
+    /// and gets none. An EXISTS body (<paramref name="existsBody"/>) returns no
+    /// values, so its <c>*</c> projection reads no column. Without this, a migration that only
     /// touched a column referenced inside a subquery/CTE body, a WHERE/SET
     /// predicate, or an ORDER BY clause produced a false SAFE verdict: the
     /// query's dependency on that column was never recorded at all.
     /// </summary>
     private static void ResolveInto(QueryModel model, HashSet<string> tables, HashSet<ReferencedColumn> columns,
-        Dictionary<string, string>? outerAliases = null, List<string>? outerScope = null)
+        Dictionary<string, string>? outerAliases = null, List<string>? outerScope = null, bool existsBody = false)
     {
         // alias -> real table name; also every real table name maps to itself.
         var aliasToTable = outerAliases == null
@@ -98,10 +99,11 @@ public sealed class ReferencedObjects
             // Unqualified: attribute to every in-scope table (over-approximation).
             // Inside a predicate subquery that includes the enclosing
             // statement's tables, since an unqualified column the subquery's own
-            // tables lack is a correlated reference to one of them.
+            // tables lack is a correlated reference to one of them. A "*" is
+            // not: it expands to the subquery's own FROM tables only.
             foreach (var table in inScope)
                 columns.Add(new ReferencedColumn(table, column));
-            if (outerScope != null)
+            if (outerScope != null && column != "*")
             {
                 foreach (var table in outerScope)
                     columns.Add(new ReferencedColumn(table, column));
@@ -120,6 +122,8 @@ public sealed class ReferencedObjects
                     AddColumn(tableAlias, columnName);
                 continue;
             }
+            if (existsBody && c.ColumnName == "*")
+                continue;
             AddColumn(c.TableAlias, c.ColumnName);
         }
 
@@ -187,10 +191,10 @@ public sealed class ReferencedObjects
         // Nested statement scopes: each resolved against its own FROM/JOIN
         // tables, not this statement's aliasToTable/inScope.
         foreach (var sq in model.Subqueries)
-            ResolveInto(sq.Body, tables, columns, aliasToTable, Concat(inScope, outerScope));
+            ResolveInto(sq.Body, tables, columns, aliasToTable, Concat(inScope, outerScope), sq.Kind == SubqueryKind.Exists);
 
         foreach (var body in model.ExistsExpressions)
-            ResolveInto(body, tables, columns, aliasToTable, Concat(inScope, outerScope));
+            ResolveInto(body, tables, columns, aliasToTable, Concat(inScope, outerScope), existsBody: true);
 
         foreach (var cte in model.Ctes)
             ResolveInto(cte.Body, tables, columns);
