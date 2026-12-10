@@ -23,6 +23,9 @@ condensed.
 - Migrations: SQL Server `DROP INDEX a ON t1, b ON t2` now drops every listed index. Before, only
   the first was dropped and the rest were ignored without a diagnostic. `DROP INDEX a ON` with no
   table now raises JNT9001.
+- Migrations: MySQL ``DROP INDEX `PRIMARY` ON t`` now drops the table's primary key. Before, the
+  index entry went but the columns kept `IsPrimaryKey`, so upsert and by-key methods were still
+  generated against a key that no longer exists.
 
 ## [0.8.0] - 2026-12-10
 

@@ -1386,6 +1386,33 @@ alter table products add supplier_note nvarchar(50) null;
         Assert.Equal("IX_A", Assert.Single(schema.Tables["t2"].Indexes).Name);
     }
 
+    [Theory]
+    [InlineData("mysql", "DROP INDEX `PRIMARY` ON t;", false)]
+    [InlineData("mysql", "DROP INDEX `primary` ON other;", true)]
+    [InlineData("sqlserver", "DROP INDEX [PRIMARY] ON t;", true)]
+    public void DropIndex_MySqlPrimary_DropsThePrimaryKey(string dialect, string sql, bool keyKept)
+    {
+        var snapshot = new DatabaseSchema { Dialect = dialect };
+        snapshot.Tables["t"] = new TableSchema
+        {
+            Name = "t",
+            Columns = new Dictionary<string, ColumnSchema>
+            {
+                ["id"] = new() { Name = "id", DbType = "int", IsPrimaryKey = true },
+                ["name"] = new() { Name = "name", DbType = "varchar", MaxLength = 20 }
+            }
+        };
+        snapshot.Tables["t"].Indexes.Add(new IndexSchema { Name = "PRIMARY", Columns = new List<string> { "id" }, IsUnique = true });
+        snapshot.Tables["other"] = new TableSchema { Name = "other" };
+
+        var (schema, errors) = Apply(snapshot, sql);
+
+        Assert.Empty(errors);
+        Assert.Equal(keyKept, schema.Tables["t"].Columns["id"].IsPrimaryKey);
+        Assert.Equal(keyKept ? 1 : 0, CrudColumnRules.PrimaryKeyColumns(schema.Tables["t"].Columns.Values).Count);
+        Assert.False(schema.Tables["t"].Columns["id"].IsNullable);
+    }
+
     [Fact]
     public void DropIndex_OnWithoutTable_IsUnsupported()
     {
