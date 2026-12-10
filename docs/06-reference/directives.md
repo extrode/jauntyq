@@ -96,7 +96,8 @@ Declares the result shape explicitly. Three forms:
 - `-- @result (int Id, string Name)`, inline column list; generates a
   query-specific DTO. Names must match the SELECT aliases after PascalCasing
   (case-insensitive), one per column (`JNT3012` otherwise). The DTO keeps
-  the declared order; each column is read as its declared type.
+  the declared order. Each declared type must be the column's own type, or
+  that type with `?` (`JNT3012` otherwise).
 
 ```sql
 -- @result void

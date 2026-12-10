@@ -140,11 +140,41 @@ public class SqlPathClassificationTests
 
         GeneratorRunResult result = RunGenerator(
             ImmutableArray.Create<AdditionalText>(
-                new InMemoryAdditionalText("/p/shop/db/A.sql", "SELECT product_id FROM products"),
+                new InMemoryAdditionalText("/p/shop/A.sql", "SELECT product_id FROM products"),
+                new InMemoryAdditionalText("/p/shop/B.sql", "SELECT product_id FROM products"),
                 new InMemoryAdditionalText("/p/shop/schema/jaunty.schema.json", schemaJson)),
             new FixedProjectDirOptionsProvider("/p/shop/"));
 
-        Assert.Contains("Queries.A.g.cs", result.GeneratedSources.Select(s => s.HintName));
+        var hints = result.GeneratedSources.Select(s => s.HintName).ToList();
+        Assert.Contains("Queries.A.g.cs", hints);
+        Assert.Contains("Queries.B.g.cs", hints);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Generator_WithProjectDir_SingleEntityFolderDirectlyUnderProjectDir_KeepsEntityName(bool withSiblingFolder)
+    {
+        const string schemaJson = """
+            { "dialect": "sqlserver", "tables": { "products": { "name": "products", "columns": {
+              "product_id": { "name": "product_id", "dbType": "int", "isNullable": false } } } }, "foreignKeys": [] }
+            """;
+
+        var texts = new List<AdditionalText>
+        {
+            new InMemoryAdditionalText("/p/shop/Products/GetAll.sql", "SELECT product_id FROM products"),
+            new InMemoryAdditionalText("/p/shop/Products/GetById.sql", "SELECT product_id FROM products"),
+            new InMemoryAdditionalText("/p/shop/schema/jaunty.schema.json", schemaJson),
+        };
+        if (withSiblingFolder)
+            texts.Add(new InMemoryAdditionalText("/p/shop/Orders/Get.sql", "SELECT product_id FROM products"));
+
+        GeneratorRunResult result = RunGenerator(texts.ToImmutableArray(), new FixedProjectDirOptionsProvider("/p/shop/"));
+
+        var hints = result.GeneratedSources.Select(s => s.HintName).ToList();
+        Assert.Contains("Products.GetAll.g.cs", hints);
+        Assert.Contains("Products.GetById.g.cs", hints);
+        Assert.DoesNotContain("Queries.GetAll.g.cs", hints);
     }
 
     [Fact]

@@ -503,6 +503,22 @@ public partial class JauntyQGenerator : IIncrementalGenerator
             return FileResult.WithDiagnostics(entityName, methodName, diagnostics.ToImmutable());
         }
 
+        // -- @result TypeName / (T1 Name1, ...) preconditions (JNT3003), the
+        // same rule as @first above: both shape a result set, and a plain
+        // INSERT/UPDATE/DELETE reaches EmitCrud, which returns rows affected
+        // and reads neither, so the directive would be silently ignored.
+        if ((directives.ResultTypeName != null || directives.InlineColumns != null)
+            && queryModel.StatementType != StatementType.Select
+            && !queryModel.HasReturning)
+        {
+            string form = directives.ResultTypeName ?? "(...)";
+            diagnostics.Add(DiagnosticInfo.From(JauntyDiagnostics.JNT3003,
+                $"-- @result {form} is only valid on a SELECT or on a statement with a RETURNING clause: " +
+                $"a plain {queryModel.StatementType.ToString().ToUpperInvariant()} returns the rows-affected count, " +
+                "so the directive would be silently ignored. Remove it (or write -- @result void), or add RETURNING."));
+            return FileResult.WithDiagnostics(entityName, methodName, diagnostics.ToImmutable());
+        }
+
         // -- @each preconditions (JNT3003). Runtime IN-list expansion is
         // implemented for SELECT queries only; left ungated on a CRUD
         // statement, the directive would be SILENTLY ignored (the parameter
@@ -860,6 +876,23 @@ public partial class JauntyQGenerator : IIncrementalGenerator
             return DiagnosticInfo.From(JauntyDiagnostics.JNT3012,
                 $"-- @result ({string.Join(", ", declared.ConvertAll(d => $"{d.Type} {d.Name}"))}) does not match the query's columns: " +
                 string.Join("; ", problems) + ". Declare exactly the query's columns, named after their aliases.");
+
+        // The reader call is emitted for the declared type, and providers do
+        // not agree on conversions: SqlDataReader.GetInt64 on an int column
+        // throws where Npgsql widens. A non-nullable declaration over a
+        // nullable column throws on the first NULL. So the declared type must
+        // be the column's own type, or its nullable form.
+        foreach (var d in declared)
+        {
+            var source = projection.Columns.Find(c => ResultColumnMatches(c, d));
+            string declaredType = NormalizeResultType(d.Type);
+            if (declaredType != source.Type && declaredType != source.Type + "?")
+                problems.Add($"it declares '{d.Type} {d.Name}', but the column '{source.SourceName}' reads as '{source.Type}'");
+        }
+        if (problems.Count > 0)
+            return DiagnosticInfo.From(JauntyDiagnostics.JNT3012,
+                $"-- @result ({string.Join(", ", declared.ConvertAll(d => $"{d.Type} {d.Name}"))}) does not match the query's column types: " +
+                string.Join("; ", problems) + ". Declare each column as the type it reads as, or that type with '?'.");
 
         var columns = new System.Collections.Generic.List<ProjectionColumn>(declared.Count);
         for (int i = 0; i < declared.Count; i++)

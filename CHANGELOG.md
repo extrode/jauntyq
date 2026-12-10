@@ -23,6 +23,19 @@ condensed.
   (`with r as (select legacy_at from orders) select ... from r where legacy_at = @at`) now binds
   as `DbType.DateTime`, as the direct form does, instead of `DateTime2`, which made equality
   matches drop rows. The parameter's other column facets now also resolve through CTEs.
+- `-- @result TypeName` and `-- @result (T1 Name1, ...)` on a plain INSERT, UPDATE or DELETE (no
+  RETURNING) are now JNT3003. Before, the directive was dropped without a word and the method
+  returned rows affected.
+- `-- @result (T1 Name1, ...)` now checks each declared type against the column (JNT3012). The
+  column was read with the declared type, so `long` over a SQL Server `int` column built clean and
+  threw InvalidCastException on the first row, and a non-nullable type over a nullable column threw
+  on the first NULL. Declare the column's own type, or that type with `?`.
+- With `ProjectDir` set (every real build), a single entity folder directly under the project folder
+  (`Products/GetAll.sql`) generated `Queries.GetAll` instead of `Products.GetAll`, and adding a
+  second folder beside it renamed those methods. A folder directly under the project folder is now
+  always an entity folder, as in 0.7. A project whose only query files sit in one folder directly
+  under the project (`db/A.sql`, nothing deeper) gets that folder's name as the entity again, not
+  `Queries`.
 
 ## [0.8.0] - 2026-12-10
 

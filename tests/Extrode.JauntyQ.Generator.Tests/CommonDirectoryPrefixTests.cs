@@ -17,4 +17,15 @@ public class CommonDirectoryPrefixTests
     [InlineData("db/", "db/sub/B/y.sql", "db/subway/A/x.sql")]
     public void ComputeCommonDirectoryPrefix(string expected, params string[] paths)
         => Assert.Equal(expected, JauntyQGenerator.ComputeCommonDirectoryPrefix(ImmutableArray.Create(paths)));
+
+    [Theory]
+    [InlineData("/p/shop/", "/p/shop/Products/GetAll.sql", "/p/shop/Products/GetById.sql")]
+    [InlineData("/p/shop/", "/p/shop/Products/GetAll.sql", "/p/shop/Orders/Get.sql")]
+    [InlineData("/p/shop/", "/p/shop/A.sql", "/p/shop/Products/GetAll.sql")]
+    [InlineData("/p/shop/db/", "/p/shop/db/Ping.sql", "/p/shop/db/Products/GetAll.sql")]
+    [InlineData("/p/shop/db/", "/p/shop/db/Products/GetAll.sql", "/p/shop/db/Orders/Get.sql")]
+    [InlineData("C:/p/shop/", @"C:\p\shop\Products\GetAll.sql")]
+    public void ComputeCommonDirectoryPrefix_WithProjectDir(string expected, params string[] paths)
+        => Assert.Equal(expected, JauntyQGenerator.ComputeCommonDirectoryPrefix(ImmutableArray.Create(paths),
+            paths[0].StartsWith("C:") ? @"C:\p\shop\" : "/p/shop/"));
 }
