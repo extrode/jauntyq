@@ -912,4 +912,32 @@ public class ImpactClassifierTests
             fromReport.Reasons.Select(r => (r.SchemaObject, r.ChangeKind, r.Effect)),
             single.Reasons.Select(r => (r.SchemaObject, r.ChangeKind, r.Effect)));
     }
+
+    [Fact]
+    public void Risky_WhenUniqueIndexOfReferencedTableDropped()
+    {
+        var before = Table("users", Col("id"), Col("email", "text"), Col("name", "text"));
+        before.Indexes.Add(new IndexSchema { Name = "ux_users_email", IsUnique = true, Columns = new List<string> { "email" } });
+        var baseline = Schema(before);
+        var effective = Schema(Table("users", Col("id"), Col("email", "text"), Col("name", "text")));
+        var upsert = Select("users", "email", "name");
+        upsert.StatementType = StatementType.Insert;
+
+        var report = Run(Delta(baseline, effective), Input("User.Upsert", upsert));
+
+        var entry = Assert.Single(report.Entries);
+        Assert.Equal(Classification.Risky, entry.Classification);
+        Assert.Single(entry.Reasons, r => r.SchemaObject == "users.ux_users_email" && r.ChangeKind == "index");
+    }
+
+    [Fact]
+    public void Safe_WhenOnlyACaseOnlySiblingOfTheReferencedTableDropped()
+    {
+        var baseline = Schema(Table("Orders", Col("id")), Table("orders", Col("id")));
+        var effective = Schema(Table("orders", Col("id")));
+
+        var report = Run(Delta(baseline, effective), Input("Order.Get", Select("orders", "id")));
+
+        Assert.Equal(Classification.Safe, Assert.Single(report.Entries).Classification);
+    }
 }

@@ -50,8 +50,14 @@ public static class ImpactClassifier
         foreach (var table in q.Referenced.Tables)
         {
             if (delta.IsTableRemoved(table))
+            {
                 breaking.Add(new ImpactReason(table, "removed",
                     "table referenced by the query no longer exists"));
+                continue;
+            }
+
+            foreach (var ix in delta.FindIndexChanges(table))
+                risky.Add(new ImpactReason($"{table}.{ix.Index}", "index", DescribeIndexChange(ix)));
         }
 
         foreach (var col in q.Referenced.Columns)
@@ -181,6 +187,14 @@ public static class ImpactClassifier
         }
         return string.Join("; ", parts);
     }
+
+    private static string DescribeIndexChange(IndexChange change) => change.Kind switch
+    {
+        IndexChangeKind.Added => "index added",
+        IndexChangeKind.Removed => "index removed (an ON CONFLICT target or uniqueness the query relies on may be gone)",
+        IndexChangeKind.Uniqueness => "index uniqueness changed",
+        _ => "changed"
+    };
 
     private static string Fmt(int? value) => value?.ToString() ?? "-";
 }

@@ -7,9 +7,9 @@ namespace Extrode.JauntyQ.Analysis.Diff;
 /// baseline and the post-migration effective schema (the output of
 /// <c>SchemaSimulator.Apply</c>). Composes the existing schema model — it is a
 /// field-by-field structural comparison, not a new diffing engine. Tables and
-/// columns are matched by name (case-insensitive); ordinal/position changes are
-/// intentionally ignored here because a query references columns by name, not by
-/// position (positional drift is the separate concern of <c>schema verify</c>).
+/// columns are matched by name (exact, else case-insensitive when unambiguous);
+/// ordinal/position changes are intentionally ignored here because a query
+/// references columns by name, not by position (positional drift is the separate concern of <c>schema verify</c>).
 /// </summary>
 public static class StructuralSchemaDiff
 {
@@ -25,7 +25,7 @@ public static class StructuralSchemaDiff
             // simulator re-adds a dropped-and-recreated table under the
             // migration's spelling, so an ordinal lookup reported
             // 'Customers' removed and 'customers' added for what is one table.
-            var after = FindTable(effective, table.Name);
+            var after = FindTable(effective, table.Name, baseline);
             if (after == null)
             {
                 removedTables.Add(table.Name);
@@ -39,11 +39,11 @@ public static class StructuralSchemaDiff
 
         foreach (var table in effective.Tables.Values)
         {
-            if (FindTable(baseline, table.Name) == null)
+            if (FindTable(baseline, table.Name, effective) == null)
                 addedTables.Add(table.Name);
         }
 
-        return new SchemaDelta(addedTables, removedTables, modifiedTables);
+        return new SchemaDelta(addedTables, removedTables, modifiedTables, effective.Tables.Keys);
     }
 
     private static TableDelta? CompareTable(TableSchema baseline, TableSchema effective, DatabaseSchema baselineSchema, DatabaseSchema effectiveSchema)
@@ -57,7 +57,7 @@ public static class StructuralSchemaDiff
 
         foreach (var col in baseline.Columns.Values)
         {
-            if (!TryFindColumn(effectiveByName, col.Name, out var after))
+            if (!TryFindColumn(effectiveByName, baselineByName, col.Name, out var after))
             {
                 removed.Add(col.Name);
                 continue;
@@ -70,15 +70,36 @@ public static class StructuralSchemaDiff
 
         foreach (var col in effective.Columns.Values)
         {
-            if (!TryFindColumn(baselineByName, col.Name, out _))
+            if (!TryFindColumn(baselineByName, effectiveByName, col.Name, out _))
                 added.Add(col.Name);
         }
 
-        if (added.Count == 0 && removed.Count == 0 && modified.Count == 0)
+        // Previously undiffed: a DROP INDEX left the delta empty, so an upsert
+        // whose ON CONFLICT target was the dropped unique index was Safe.
+        var indexes = new List<IndexChange>();
+        foreach (var ix in baseline.Indexes)
+        {
+            var after = FindIndex(effective.Indexes, ix.Name, baseline.Indexes);
+            if (after == null)
+                indexes.Add(new IndexChange(ix.Name, IndexChangeKind.Removed));
+            else if (ix.IsUnique != after.IsUnique)
+                indexes.Add(new IndexChange(ix.Name, IndexChangeKind.Uniqueness));
+        }
+        foreach (var ix in effective.Indexes)
+        {
+            if (FindIndex(baseline.Indexes, ix.Name, effective.Indexes) == null)
+                indexes.Add(new IndexChange(ix.Name, IndexChangeKind.Added));
+        }
+
+        if (added.Count == 0 && removed.Count == 0 && modified.Count == 0 && indexes.Count == 0)
             return null;
 
-        return new TableDelta(effective.Name, added, removed, modified);
+        return new TableDelta(effective.Name, added, removed, modified, indexes, effective.Columns.Keys);
     }
+
+    private static IndexSchema? FindIndex(List<IndexSchema> indexes, string name, List<IndexSchema> own) =>
+        indexes.Find(ix => string.Equals(ix.Name, name, StringComparison.Ordinal))
+            ?? FindFolded(indexes, own, ix => ix.Name, name);
 
     private static List<ColumnChangeKind> DiffColumn(ColumnSchema before, ColumnSchema after, DatabaseSchema baselineSchema, DatabaseSchema effectiveSchema)
     {
@@ -140,16 +161,41 @@ public static class StructuralSchemaDiff
         return true;
     }
 
-    private static TableSchema? FindTable(DatabaseSchema schema, string name)
+    private static TableSchema? FindTable(DatabaseSchema schema, string name, DatabaseSchema own)
     {
         if (schema.Tables.TryGetValue(name, out var exact))
             return exact;
-        foreach (var table in schema.Tables.Values)
+        return FindFolded(schema.Tables.Values, own.Tables.Values, t => t.Name, name);
+    }
+
+    /// <summary>
+    /// The case-insensitive fallback after an exact miss, taken only when it is
+    /// unambiguous: <paramref name="name"/> has no case-only sibling among
+    /// <paramref name="own"/> (the side it came from) and exactly one candidate
+    /// matches. Without the first check, dropping "Orders" beside a surviving
+    /// "orders" matched the survivor and the drop went unreported.
+    /// </summary>
+    private static T? FindFolded<T>(IEnumerable<T> candidates, IEnumerable<T> own, Func<T, string> nameOf, string name) where T : class
+    {
+        int siblings = 0;
+        foreach (var o in own)
         {
-            if (string.Equals(table.Name, name, StringComparison.OrdinalIgnoreCase))
-                return table;
+            if (string.Equals(nameOf(o), name, StringComparison.OrdinalIgnoreCase))
+                siblings++;
         }
-        return null;
+        if (siblings > 1)
+            return null;
+
+        T? match = null;
+        foreach (var c in candidates)
+        {
+            if (!string.Equals(nameOf(c), name, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (match != null)
+                return null;
+            match = c;
+        }
+        return match;
     }
 
     private static Dictionary<string, ColumnSchema> ByName(IEnumerable<ColumnSchema> columns)
@@ -160,18 +206,11 @@ public static class StructuralSchemaDiff
         return map;
     }
 
-    private static bool TryFindColumn(Dictionary<string, ColumnSchema> map, string name, out ColumnSchema column)
+    private static bool TryFindColumn(Dictionary<string, ColumnSchema> map, Dictionary<string, ColumnSchema> own, string name, out ColumnSchema column)
     {
         if (map.TryGetValue(name, out column!))
             return true;
-        foreach (var c in map.Values)
-        {
-            if (string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))
-            {
-                column = c;
-                return true;
-            }
-        }
-        return false;
+        column = FindFolded(map.Values, own.Values, c => c.Name, name)!;
+        return column != null;
     }
 }
