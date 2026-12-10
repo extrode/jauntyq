@@ -16,7 +16,7 @@ condensed.
 - JNT8008 no longer misses an N+1 when the parent joins `USING` past a CTE: the N+1 analyzer picks the USING left side itself instead of overwriting the validator's CTE-aware resolution with a CTE-blind one that pinned the wrong table.
 - `-- @result (T1 Name1, ...)` accepts `global::` and `System.*` spellings (`global::System.DateTime`, `System.Int64`) as their keyword forms instead of reporting JNT3012, and reads them the same way.
 - On SQL Server, the JNT3003 for `-- @result` or `-- @first` on an INSERT/UPDATE/DELETE with an OUTPUT clause now says the generated method does not read OUTPUT rows, instead of suggesting RETURNING, which SQL Server lacks.
-- An unqualified parameter whose column two CTEs expose (`where stamp = @at`) no longer takes the first CTE's facets (size, `DbType.DateTime` vs `DateTime2`); it is left unresolved, as an ambiguous match is.
+- An unqualified parameter whose column two CTEs expose (`where stamp = @at`) no longer takes the first CTE's facets (size, `DbType.DateTime` vs `DateTime2`, nullability); its C# type still comes from the first match.
 - Postgres `BulkInsert` (binary `COPY`) now writes `date`, `time` and `time with time zone`
   columns as `NpgsqlDbType.Date`/`Time`/`TimeTz`. Before, Npgsql picked the wire type from the
   CLR type (`DateTime` as timestamp, `TimeSpan` as interval, `DateTimeOffset` as timestamptz), and
