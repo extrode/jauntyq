@@ -1367,6 +1367,34 @@ alter table products add supplier_note nvarchar(50) null;
     }
 
     [Theory]
+    [InlineData("DROP INDEX IX_A ON t1, UX_B ON t2;")]
+    [InlineData("DROP INDEX IF EXISTS IX_A ON dbo.t1, UX_B ON [dbo].[t2];")]
+    public void DropIndex_SqlServer_SeveralOnClauses_DropsEveryIndex(string sql)
+    {
+        var snapshot = new DatabaseSchema { Dialect = "sqlserver" };
+        snapshot.Tables["t1"] = new TableSchema { Name = "t1" };
+        snapshot.Tables["t1"].Indexes.Add(new IndexSchema { Name = "IX_A", Columns = new List<string> { "a" } });
+        snapshot.Tables["t1"].Indexes.Add(new IndexSchema { Name = "UX_B", Columns = new List<string> { "b" }, IsUnique = true });
+        snapshot.Tables["t2"] = new TableSchema { Name = "t2" };
+        snapshot.Tables["t2"].Indexes.Add(new IndexSchema { Name = "IX_A", Columns = new List<string> { "a" } });
+        snapshot.Tables["t2"].Indexes.Add(new IndexSchema { Name = "UX_B", Columns = new List<string> { "b" }, IsUnique = true });
+
+        var (schema, errors) = Apply(snapshot, sql);
+
+        Assert.Empty(errors);
+        Assert.Equal("UX_B", Assert.Single(schema.Tables["t1"].Indexes).Name);
+        Assert.Equal("IX_A", Assert.Single(schema.Tables["t2"].Indexes).Name);
+    }
+
+    [Fact]
+    public void DropIndex_OnWithoutTable_IsUnsupported()
+    {
+        var stmt = Assert.Single(MigrationParser.Parse("DROP INDEX IX_A ON ;"));
+
+        Assert.Equal(MigrationStatementKind.Unsupported, stmt.Kind);
+    }
+
+    [Theory]
     [InlineData("DROP INDEX \"IxA\";", "ixa")]
     [InlineData("DROP INDEX IxA;", "IxA")]
     [InlineData("DROP INDEX public.\"IxA\";", "ixa")]

@@ -80,7 +80,7 @@ public static class MigrationParser
             return ParseAlterTable(tokens, raw);
 
         if (Is(tokens, 0, "DROP") && Is(tokens, 1, "INDEX"))
-            return new List<MigrationStatement> { ParseDropIndex(tokens, raw) };
+            return ParseDropIndex(tokens, raw);
 
         // Statements that cannot change the table/column model.
         if ((Is(tokens, 0, "CREATE") && (Is(tokens, 1, "INDEX") || Is(tokens, 1, "UNIQUE"))) ||
@@ -226,12 +226,14 @@ public static class MigrationParser
     }
 
     // DROP INDEX [CONCURRENTLY] [IF EXISTS] name [, name ...] [ON table] [CASCADE|RESTRICT]
-    // Each name keeps its qualifier (SQL Server's "table.name", Postgres's
-    // "schema.name"), which the simulator reads per dialect. An unquoted name
-    // folds to lower case as Postgres does; other dialects match it ignoring case.
-    private static MigrationStatement ParseDropIndex(List<Token> tokens, string raw)
+    // SQL Server also takes "name ON table [, name ON table ...]": one statement
+    // per ON clause. Each name keeps its qualifier (SQL Server's "table.name",
+    // Postgres's "schema.name"), which the simulator reads per dialect. An
+    // unquoted name folds to lower case as Postgres does; other dialects match
+    // it ignoring case.
+    private static List<MigrationStatement> ParseDropIndex(List<Token> tokens, string raw)
     {
-        var stmt = new MigrationStatement { Kind = MigrationStatementKind.DropIndex, RawText = raw };
+        var results = new List<MigrationStatement>();
         int pos = 2;
         if (Is(tokens, pos, "CONCURRENTLY"))
             pos++;
@@ -239,28 +241,36 @@ public static class MigrationParser
             pos += 2;
         while (true)
         {
-            if (pos >= tokens.Count || tokens[pos].Type != TokenType.Identifier)
-                return Unsupported(raw);
-            string name = tokens[pos].Value;
-            bool quoted = tokens[pos].IsQuoted;
-            pos++;
-            while (IsSymbol(tokens, pos, ".") && pos + 1 < tokens.Count && tokens[pos + 1].Type == TokenType.Identifier)
+            var stmt = new MigrationStatement { Kind = MigrationStatementKind.DropIndex, RawText = raw };
+            while (true)
             {
-                name += "." + tokens[pos + 1].Value;
-                quoted = tokens[pos + 1].IsQuoted;
-                pos += 2;
+                if (pos >= tokens.Count || tokens[pos].Type != TokenType.Identifier)
+                    return new List<MigrationStatement> { Unsupported(raw) };
+                string name = tokens[pos].Value;
+                bool quoted = tokens[pos].IsQuoted;
+                pos++;
+                while (IsSymbol(tokens, pos, ".") && pos + 1 < tokens.Count && tokens[pos + 1].Type == TokenType.Identifier)
+                {
+                    name += "." + tokens[pos + 1].Value;
+                    quoted = tokens[pos + 1].IsQuoted;
+                    pos += 2;
+                }
+                stmt.ColumnNames.Add(quoted ? name : name.ToLowerInvariant());
+                if (!IsSymbol(tokens, pos, ","))
+                    break;
+                pos++;
             }
-            stmt.ColumnNames.Add(quoted ? name : name.ToLowerInvariant());
-            if (!IsSymbol(tokens, pos, ","))
-                break;
-            pos++;
-        }
-        if (Is(tokens, pos, "ON"))
-        {
+            results.Add(stmt);
+            if (!Is(tokens, pos, "ON"))
+                return results;
             pos++;
             stmt.TableName = ReadObjectName(tokens, ref pos);
+            if (stmt.TableName.Length == 0)
+                return new List<MigrationStatement> { Unsupported(raw) };
+            if (!IsSymbol(tokens, pos, ","))
+                return results;
+            pos++;
         }
-        return stmt;
     }
 
     /// <summary>One comma-separated action clause within an ALTER TABLE

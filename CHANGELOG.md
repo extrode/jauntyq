@@ -20,6 +20,9 @@ condensed.
   in a `PRIMARY KEY (...)` or `REFERENCES t (...)` column list, and after MySQL's `AFTER`. Before,
   `DROP COLUMN count` raised a false JNT9001 and kept the column, `PRIMARY KEY (count)` set no key,
   and `AFTER count` placed the new column last.
+- Migrations: SQL Server `DROP INDEX a ON t1, b ON t2` now drops every listed index. Before, only
+  the first was dropped and the rest were ignored without a diagnostic. `DROP INDEX a ON` with no
+  table now raises JNT9001.
 
 ## [0.8.0] - 2026-12-10
 
