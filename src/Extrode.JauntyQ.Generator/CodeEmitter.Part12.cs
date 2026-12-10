@@ -152,7 +152,7 @@ public static partial class CodeEmitter
     /// For <paramref name="dialect"/> "mysql", a backslash inside '...' or
     /// "..." escapes the next character (as in SqlTokenizer), so <c>\'</c>
     /// never closes the literal. For "postgres" the same holds inside an
-    /// <c>E'...'</c> string only.
+    /// <c>E'...'</c> string only. On "mysql", <c>#</c> starts a line comment.
     /// </summary>
     internal static string IndentSqlContinuationLines(string sql, int column, string? dialect = null)
     {
@@ -215,6 +215,9 @@ public static partial class CodeEmitter
                 case '-' when i + 1 < sql.Length && sql[i + 1] == '-':
                     sb.Append('-');
                     i++;
+                    inLineComment = true;
+                    break;
+                case '#' when backslashEscapes:
                     inLineComment = true;
                     break;
                 case '/' when i + 1 < sql.Length && sql[i + 1] == '*':

@@ -21,6 +21,10 @@ condensed.
   runtime "parameter not defined" error).
 - The CommandText indent formatter now knows Postgres `E'...'` strings. A newline inside a later
   string literal is no longer padded with spaces, which had changed the value sent to the database.
+- With dialect `mysql`, `#` now starts a comment to end of line in the tokenizer, the `-- @each`
+  splitter and the CommandText indent formatter. Before, `name # display name` became an
+  expression (false JNT3004), `@t # scoped` broke the tenant-scope proof, and `# don't` gave a
+  false JNT1002. On other dialects `#` is still an operator.
 
 ## [0.8.0] - 2026-12-10
 

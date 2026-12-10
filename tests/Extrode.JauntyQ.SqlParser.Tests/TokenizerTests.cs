@@ -762,4 +762,30 @@ select product_id /* inline comment */ from products");
         Assert.Equal("it\\'s", literal.Value);
         Assert.DoesNotContain(tokens, t => t.Type == TokenType.Unterminated);
     }
+
+    [Theory]
+    [InlineData("select id,\n       name   # display name\nfrom users")]
+    [InlineData("select id, name # don't\nfrom users")]
+    [InlineData("select id, name#x\nfrom users")]
+    [InlineData("select id, name\nfrom users # trailing")]
+    public void MySql_HashComment_IsSkippedToEndOfLine(string sql)
+    {
+        var tokens = SqlTokenizer.Tokenize(sql, "mysql");
+        var expected = SqlTokenizer.Tokenize("select id, name from users");
+
+        Assert.Equal(expected.Select(t => (t.Type, t.Value)), tokens.Select(t => (t.Type, t.Value)));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("postgres")]
+    [InlineData("sqlite")]
+    [InlineData("sqlserver")]
+    public void OtherDialects_Hash_StaysASymbol(string? dialect)
+    {
+        var tokens = SqlTokenizer.Tokenize("select a # b from t", dialect);
+
+        Assert.Contains(tokens, t => t.Type == TokenType.Symbol && t.Value == "#");
+        Assert.Contains(tokens, t => t.Type == TokenType.Identifier && t.Value == "b");
+    }
 }

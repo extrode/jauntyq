@@ -115,4 +115,14 @@ public class MySqlBackslashIndentTests
     {
         Assert.Equal(expected, CodeEmitter.IndentSqlContinuationLines(sql, 2, dialect));
     }
+
+    [Fact]
+    public void MySql_HashComment_IsIgnored()
+    {
+        string sql = "select product_id,\n       product_name   # don't show\nfrom products\nwhere product_id = @Id # scoped";
+        string src = RunAndCollectSources(sql, "mysql");
+
+        Assert.Contains("# don't show\n" + Pad + "from products", src);
+        Assert.Contains("ProductName", src);
+    }
 }

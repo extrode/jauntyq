@@ -85,11 +85,14 @@ public static class SqlTokenizer
 
     public static List<Token> Tokenize(string sql, string? dialect)
     {
-        // dialect is the schema dialect name. Only "mysql" changes tokenizing:
-        // MySQL (NO_BACKSLASH_ESCAPES off, its default) treats '\' inside
-        // '...' and "..." as escaping the next character, so 'p\' does not
-        // close the literal. Null/any other dialect keeps '\' literal.
-        bool backslashEscapes = string.Equals(dialect, "mysql", StringComparison.OrdinalIgnoreCase);
+        // dialect is the schema dialect name. With "mysql":
+        // - MySQL (NO_BACKSLASH_ESCAPES off, its default) treats '\' inside
+        //   '...' and "..." as escaping the next character, so 'p\' does not
+        //   close the literal. Null/any other dialect keeps '\' literal.
+        // - '#' starts a comment to end of line, like '--'. Elsewhere it stays
+        //   a symbol (Postgres bitwise XOR).
+        bool isMySql = string.Equals(dialect, "mysql", StringComparison.OrdinalIgnoreCase);
+        bool backslashEscapes = isMySql;
         // Postgres turns the same escapes on per literal with an E prefix
         // (E'it\'s'); a plain '...' keeps '\' literal there.
         bool escapeStrings = string.Equals(dialect, "postgres", StringComparison.OrdinalIgnoreCase);
@@ -119,8 +122,8 @@ public static class SqlTokenizer
                 continue;
             }
 
-            // Single-line comment: -- ...
-            if (pos + 1 < len && sql[pos] == '-' && sql[pos + 1] == '-')
+            // Single-line comment: -- ... (and # ... on MySQL)
+            if ((pos + 1 < len && sql[pos] == '-' && sql[pos + 1] == '-') || (isMySql && sql[pos] == '#'))
             {
                 while (pos < len && sql[pos] != '\n')
                     pos++;
@@ -545,7 +548,7 @@ public static class SqlTokenizer
         '.' => ".",
         '!' => "!",
         // Operator characters that appear inside expressions (modulo, bitwise,
-        // Postgres concat/cast/json halves, MySQL '#', SQLite '?'). They only
+        // Postgres concat/cast/json halves and XOR '#', SQLite '?'). They only
         // need to BE tokens: an identifier followed by any symbol makes the
         // projection item an expression, which routes it through the explicit
         // alias + -- @type flow instead of mis-parsing as plain columns.

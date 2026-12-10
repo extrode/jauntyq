@@ -76,4 +76,22 @@ public class CodeEmitterSqlScanTests
     {
         Assert.Equal(expected, CodeEmitter.IndentSqlContinuationLines(sql, 2));
     }
+
+    [Theory]
+    [InlineData("mysql", "where x = 1 # don't @Ids\nand id in (@Ids)", new[] { "where x = 1 # don't @Ids\nand id in (", "@Ids", ")" })]
+    [InlineData("postgres", "where x # @Ids\nand id in (@Ids)", new[] { "where x # ", "@Ids", "\nand id in (", "@Ids", ")" })]
+    public void SplitSqlForEach_MySqlHashComment(string dialect, string sql, string[] expected)
+    {
+        var segments = CodeEmitter.SplitSqlForEach(sql, new() { "Ids" }, dialect);
+
+        Assert.Equal(expected, segments.ConvertAll(s => s.IsEachRef ? "@" + s.Value : s.Value));
+    }
+
+    [Theory]
+    [InlineData("mysql", "a # don't\nb\nc 'x\ny'", "a # don't\n  b\n  c 'x\ny'")]
+    [InlineData("postgres", "a # b\nc", "a # b\n  c")]
+    public void IndentSqlContinuationLines_MySqlHashComment(string dialect, string sql, string expected)
+    {
+        Assert.Equal(expected, CodeEmitter.IndentSqlContinuationLines(sql, 2, dialect));
+    }
 }

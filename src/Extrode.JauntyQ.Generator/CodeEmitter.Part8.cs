@@ -350,7 +350,7 @@ public static partial class CodeEmitter
         {
             // Regions where '@' is plain text, copied through verbatim:
             // 'string' (with '' escape), "ident"/`ident` (doubled-char escape),
-            // [ident], -- line comments, /* block comments */.
+            // [ident], -- line comments (and # on MySQL), /* block comments */.
             char c = sql[i];
             if (c == '\'' || c == '"' || c == '`')
             {
@@ -370,7 +370,7 @@ public static partial class CodeEmitter
                 i = end;
                 continue;
             }
-            if (c == '-' && i + 1 < sql.Length && sql[i + 1] == '-')
+            if ((c == '-' && i + 1 < sql.Length && sql[i + 1] == '-') || (mysql && c == '#'))
             {
                 int end = i;
                 while (end < sql.Length && sql[end] != '\n')
