@@ -123,7 +123,7 @@ WHERE p.category_id = @CategoryId AND p.unit_price >= @MinPrice
 
 Marks a parameter for runtime IN-list expansion. The C# parameter becomes
 `IReadOnlyList<T>`, and each `@Name` occurrence in the SQL is expanded to
-`@Name0, @Name1, ...` at call time. Repeatable. SELECT-only, and cannot
+`@__Name_0, @__Name_1, ...` at call time (the `__` prefix is reserved, so these never clash with a parameter of your own). Repeatable. SELECT-only, and cannot
 combine with `-- @proc` (`JNT3003` otherwise).
 
 ```sql

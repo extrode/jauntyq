@@ -146,7 +146,7 @@ public class EachDirectiveTests
 
         Assert.Contains("var __each_Ids = new StringBuilder();", src);
         Assert.Contains("for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)", src);
-        Assert.Contains("__each_Ids.Append(\"@Ids\").Append(__i_Ids);", src);
+        Assert.Contains("__each_Ids.Append(\"@__Ids_\").Append(__i_Ids);", src);
         Assert.Contains("cmd.CommandText = ", src);
         Assert.Contains("__each_Ids.ToString()", src);
         // the fast-path single-verbatim-string form (no concatenation) must
@@ -182,6 +182,44 @@ public class EachDirectiveTests
         Assert.Contains("__each_Ids.ToString()", src);
     }
 
+    private static string EachElementPrefix(string src, string name)
+    {
+        string expanded = System.Text.RegularExpressions.Regex.Match(
+            src, $"__each_{name}\\.Append\\(\"(@\\w+)\"\\)\\.Append\\(__i_{name}\\);").Groups[1].Value;
+        string bound = System.Text.RegularExpressions.Regex.Match(
+            src, $"ParameterName = \"(@\\w+)\" \\+ __ib_{name};").Groups[1].Value;
+        Assert.NotEqual("", expanded);
+        Assert.Equal(expanded, bound);
+        return expanded;
+    }
+
+    [Fact]
+    public void Each_ElementNames_DoNotClashWithScalarParam()
+    {
+        string sql = "-- @each Ids\n-- @params Ids0:int\nselect product_id from products where product_id in (@Ids) and product_id = @Ids0";
+        var result = Run(sql);
+        string src = QuerySource(result);
+
+        string prefix = EachElementPrefix(src, "Ids");
+        Assert.Contains("ParameterName = \"@Ids0\";", src);
+        for (int i = 0; i < 100; i++)
+            Assert.NotEqual("@Ids0", prefix + i);
+    }
+
+    [Fact]
+    public void Each_ElementNames_DoNotClashAcrossTwoEachParams()
+    {
+        string sql = "-- @each Ids\n-- @each Ids1\nselect product_id from products where product_id in (@Ids) and product_id in (@Ids1)";
+        var result = Run(sql);
+        string src = QuerySource(result);
+
+        string a = EachElementPrefix(src, "Ids");
+        string b = EachElementPrefix(src, "Ids1");
+        for (int i = 0; i < 100; i++)
+            for (int j = 0; j < 100; j++)
+                Assert.NotEqual(a + i, b + j);
+    }
+
     [Fact]
     public void NonEach_StillUsesSingleVerbatimCommandText()
     {
@@ -204,7 +242,7 @@ public class EachDirectiveTests
         Assert.Contains("for (int __ib_Ids = 0; __ib_Ids < Ids.Count; __ib_Ids++)", src);
         Assert.Contains("var __p0_element = Ids[__ib_Ids];", src);
         Assert.Contains("DbParameter __p0 = __cmd.CreateParameter();", src);
-        Assert.Contains("__p0.ParameterName = \"@Ids\" + __ib_Ids;", src);
+        Assert.Contains("__p0.ParameterName = \"@__Ids_\" + __ib_Ids;", src);
         Assert.Contains("__p0.Value = __p0_element;", src);
         Assert.Contains("__cmd.Parameters.Add(__p0);", src);
     }
@@ -216,7 +254,7 @@ public class EachDirectiveTests
         string src = QuerySource(result);
 
         Assert.Contains("for (int __ib_Ids = 0; __ib_Ids < Ids.Count; __ib_Ids++)", src);
-        Assert.Contains("new NpgsqlParameter<int> { ParameterName = \"@Ids\" + __ib_Ids, TypedValue = Ids[__ib_Ids] }", src);
+        Assert.Contains("new NpgsqlParameter<int> { ParameterName = \"@__Ids_\" + __ib_Ids, TypedValue = Ids[__ib_Ids] }", src);
     }
 
     [Fact]

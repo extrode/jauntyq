@@ -1396,7 +1396,7 @@ namespace Extrode.JauntyQ.Generated
                 for (int __i_Codes = 0; __i_Codes < Codes.Count; __i_Codes++)
                 {
                     if (__i_Codes > 0) __each_Codes.Append(',');
-                    __each_Codes.Append("@Codes").Append(__i_Codes);
+                    __each_Codes.Append("@__Codes_").Append(__i_Codes);
                 }
                 __cmd.CommandText = @"select id, code
 from customers
@@ -1404,7 +1404,7 @@ where code in (" + __each_Codes.ToString() + @") and name like @Pattern";
 
                 for (int __ib_Codes = 0; __ib_Codes < Codes.Count; __ib_Codes++)
                 {
-                    var __p0 = new NpgsqlParameter { ParameterName = "@Codes" + __ib_Codes };
+                    var __p0 = new NpgsqlParameter { ParameterName = "@__Codes_" + __ib_Codes };
                     __p0.DbType = DbType.String;
                     __p0.Value = (object?)Codes[__ib_Codes] ?? DBNull.Value;
                     __cmd.Parameters.Add(__p0);
@@ -1456,7 +1456,7 @@ where code in (" + __each_Codes.ToString() + @") and name like @Pattern";
                 for (int __i_Codes = 0; __i_Codes < Codes.Count; __i_Codes++)
                 {
                     if (__i_Codes > 0) __each_Codes.Append(',');
-                    __each_Codes.Append("@Codes").Append(__i_Codes);
+                    __each_Codes.Append("@__Codes_").Append(__i_Codes);
                 }
                 __cmd.CommandText = @"select id, code
 from customers
@@ -1464,7 +1464,7 @@ where code in (" + __each_Codes.ToString() + @") and name like @Pattern";
 
                 for (int __ib_Codes = 0; __ib_Codes < Codes.Count; __ib_Codes++)
                 {
-                    var __p0 = new NpgsqlParameter { ParameterName = "@Codes" + __ib_Codes };
+                    var __p0 = new NpgsqlParameter { ParameterName = "@__Codes_" + __ib_Codes };
                     __p0.DbType = DbType.String;
                     __p0.Value = (object?)Codes[__ib_Codes] ?? DBNull.Value;
                     __cmd.Parameters.Add(__p0);
@@ -1516,7 +1516,7 @@ where code in (" + __each_Codes.ToString() + @") and name like @Pattern";
                 for (int __i_Codes = 0; __i_Codes < Codes.Count; __i_Codes++)
                 {
                     if (__i_Codes > 0) __each_Codes.Append(',');
-                    __each_Codes.Append("@Codes").Append(__i_Codes);
+                    __each_Codes.Append("@__Codes_").Append(__i_Codes);
                 }
                 __cmd.CommandText = @"select id, code
 from customers
@@ -1524,7 +1524,7 @@ where code in (" + __each_Codes.ToString() + @") and name like @Pattern";
 
                 for (int __ib_Codes = 0; __ib_Codes < Codes.Count; __ib_Codes++)
                 {
-                    var __p0 = new NpgsqlParameter { ParameterName = "@Codes" + __ib_Codes };
+                    var __p0 = new NpgsqlParameter { ParameterName = "@__Codes_" + __ib_Codes };
                     __p0.DbType = DbType.String;
                     __p0.Value = (object?)Codes[__ib_Codes] ?? DBNull.Value;
                     __cmd.Parameters.Add(__p0);
@@ -1576,7 +1576,7 @@ where code in (" + __each_Codes.ToString() + @") and name like @Pattern";
                 for (int __i_Codes = 0; __i_Codes < Codes.Count; __i_Codes++)
                 {
                     if (__i_Codes > 0) __each_Codes.Append(',');
-                    __each_Codes.Append("@Codes").Append(__i_Codes);
+                    __each_Codes.Append("@__Codes_").Append(__i_Codes);
                 }
                 __cmd.CommandText = @"select id, code
 from customers
@@ -1584,7 +1584,7 @@ where code in (" + __each_Codes.ToString() + @") and name like @Pattern";
 
                 for (int __ib_Codes = 0; __ib_Codes < Codes.Count; __ib_Codes++)
                 {
-                    var __p0 = new NpgsqlParameter { ParameterName = "@Codes" + __ib_Codes };
+                    var __p0 = new NpgsqlParameter { ParameterName = "@__Codes_" + __ib_Codes };
                     __p0.DbType = DbType.String;
                     __p0.Value = (object?)Codes[__ib_Codes] ?? DBNull.Value;
                     __cmd.Parameters.Add(__p0);
@@ -1672,7 +1672,7 @@ namespace Extrode.JauntyQ.Generated
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select id, name
 from customers
@@ -1680,7 +1680,7 @@ where id in (" + __each_Ids.ToString() + @")";
 
                 for (int __ib_Ids = 0; __ib_Ids < Ids.Count; __ib_Ids++)
                 {
-                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@Ids" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
+                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@__Ids_" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
                 }
 
                 using DbDataReader __reader = __cmd.ExecuteReader(CommandBehavior.SingleResult);
@@ -1722,7 +1722,7 @@ where id in (" + __each_Ids.ToString() + @")";
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select id, name
 from customers
@@ -1730,7 +1730,7 @@ where id in (" + __each_Ids.ToString() + @")";
 
                 for (int __ib_Ids = 0; __ib_Ids < Ids.Count; __ib_Ids++)
                 {
-                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@Ids" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
+                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@__Ids_" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
                 }
 
                 using DbDataReader __reader = __cmd.ExecuteReader(CommandBehavior.SingleResult);
@@ -1772,7 +1772,7 @@ where id in (" + __each_Ids.ToString() + @")";
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select id, name
 from customers
@@ -1780,7 +1780,7 @@ where id in (" + __each_Ids.ToString() + @")";
 
                 for (int __ib_Ids = 0; __ib_Ids < Ids.Count; __ib_Ids++)
                 {
-                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@Ids" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
+                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@__Ids_" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
                 }
 
                 using DbDataReader __reader = await __cmd.ExecuteReaderAsync(CommandBehavior.SingleResult, cancellationToken).ConfigureAwait(false);
@@ -1822,7 +1822,7 @@ where id in (" + __each_Ids.ToString() + @")";
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select id, name
 from customers
@@ -1830,7 +1830,7 @@ where id in (" + __each_Ids.ToString() + @")";
 
                 for (int __ib_Ids = 0; __ib_Ids < Ids.Count; __ib_Ids++)
                 {
-                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@Ids" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
+                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@__Ids_" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
                 }
 
                 using DbDataReader __reader = await __cmd.ExecuteReaderAsync(CommandBehavior.SingleResult, cancellationToken).ConfigureAwait(false);
@@ -1912,7 +1912,7 @@ namespace Extrode.JauntyQ.Generated
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select c.id, -- the key
        c.""name"", /* multi
@@ -1922,7 +1922,7 @@ where c.id in (" + __each_Ids.ToString() + @") and c.""name"" <> 'x -- y /* z */
 
                 for (int __ib_Ids = 0; __ib_Ids < Ids.Count; __ib_Ids++)
                 {
-                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@Ids" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
+                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@__Ids_" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
                 }
 
                 using DbDataReader __reader = __cmd.ExecuteReader(CommandBehavior.SingleResult);
@@ -1964,7 +1964,7 @@ where c.id in (" + __each_Ids.ToString() + @") and c.""name"" <> 'x -- y /* z */
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select c.id, -- the key
        c.""name"", /* multi
@@ -1974,7 +1974,7 @@ where c.id in (" + __each_Ids.ToString() + @") and c.""name"" <> 'x -- y /* z */
 
                 for (int __ib_Ids = 0; __ib_Ids < Ids.Count; __ib_Ids++)
                 {
-                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@Ids" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
+                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@__Ids_" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
                 }
 
                 using DbDataReader __reader = __cmd.ExecuteReader(CommandBehavior.SingleResult);
@@ -2016,7 +2016,7 @@ where c.id in (" + __each_Ids.ToString() + @") and c.""name"" <> 'x -- y /* z */
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select c.id, -- the key
        c.""name"", /* multi
@@ -2026,7 +2026,7 @@ where c.id in (" + __each_Ids.ToString() + @") and c.""name"" <> 'x -- y /* z */
 
                 for (int __ib_Ids = 0; __ib_Ids < Ids.Count; __ib_Ids++)
                 {
-                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@Ids" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
+                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@__Ids_" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
                 }
 
                 using DbDataReader __reader = await __cmd.ExecuteReaderAsync(CommandBehavior.SingleResult, cancellationToken).ConfigureAwait(false);
@@ -2068,7 +2068,7 @@ where c.id in (" + __each_Ids.ToString() + @") and c.""name"" <> 'x -- y /* z */
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select c.id, -- the key
        c.""name"", /* multi
@@ -2078,7 +2078,7 @@ where c.id in (" + __each_Ids.ToString() + @") and c.""name"" <> 'x -- y /* z */
 
                 for (int __ib_Ids = 0; __ib_Ids < Ids.Count; __ib_Ids++)
                 {
-                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@Ids" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
+                    __cmd.Parameters.Add(new NpgsqlParameter<int> { ParameterName = "@__Ids_" + __ib_Ids, TypedValue = Ids[__ib_Ids] });
                 }
 
                 using DbDataReader __reader = await __cmd.ExecuteReaderAsync(CommandBehavior.SingleResult, cancellationToken).ConfigureAwait(false);

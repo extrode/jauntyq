@@ -1531,7 +1531,7 @@ namespace Extrode.JauntyQ.Generated
                 for (int __i_Codes = 0; __i_Codes < Codes.Count; __i_Codes++)
                 {
                     if (__i_Codes > 0) __each_Codes.Append(',');
-                    __each_Codes.Append("@Codes").Append(__i_Codes);
+                    __each_Codes.Append("@__Codes_").Append(__i_Codes);
                 }
                 __cmd.CommandText = @"select id, code
 from customers
@@ -1541,7 +1541,7 @@ where code in (" + __each_Codes.ToString() + @") and name like @Pattern";
                 {
                     var __p0_element = Codes[__ib_Codes];
                     DbParameter __p0 = __cmd.CreateParameter();
-                    __p0.ParameterName = "@Codes" + __ib_Codes;
+                    __p0.ParameterName = "@__Codes_" + __ib_Codes;
                     __p0.DbType = DbType.String;
                     __p0.Size = __p0_element.Length > 5 ? __p0_element.Length : 5;
                     __p0.Value = (object?)__p0_element ?? DBNull.Value;
@@ -1596,7 +1596,7 @@ where code in (" + __each_Codes.ToString() + @") and name like @Pattern";
                 for (int __i_Codes = 0; __i_Codes < Codes.Count; __i_Codes++)
                 {
                     if (__i_Codes > 0) __each_Codes.Append(',');
-                    __each_Codes.Append("@Codes").Append(__i_Codes);
+                    __each_Codes.Append("@__Codes_").Append(__i_Codes);
                 }
                 __cmd.CommandText = @"select id, code
 from customers
@@ -1606,7 +1606,7 @@ where code in (" + __each_Codes.ToString() + @") and name like @Pattern";
                 {
                     var __p0_element = Codes[__ib_Codes];
                     DbParameter __p0 = __cmd.CreateParameter();
-                    __p0.ParameterName = "@Codes" + __ib_Codes;
+                    __p0.ParameterName = "@__Codes_" + __ib_Codes;
                     __p0.DbType = DbType.String;
                     __p0.Size = __p0_element.Length > 5 ? __p0_element.Length : 5;
                     __p0.Value = (object?)__p0_element ?? DBNull.Value;
@@ -1661,7 +1661,7 @@ where code in (" + __each_Codes.ToString() + @") and name like @Pattern";
                 for (int __i_Codes = 0; __i_Codes < Codes.Count; __i_Codes++)
                 {
                     if (__i_Codes > 0) __each_Codes.Append(',');
-                    __each_Codes.Append("@Codes").Append(__i_Codes);
+                    __each_Codes.Append("@__Codes_").Append(__i_Codes);
                 }
                 __cmd.CommandText = @"select id, code
 from customers
@@ -1671,7 +1671,7 @@ where code in (" + __each_Codes.ToString() + @") and name like @Pattern";
                 {
                     var __p0_element = Codes[__ib_Codes];
                     DbParameter __p0 = __cmd.CreateParameter();
-                    __p0.ParameterName = "@Codes" + __ib_Codes;
+                    __p0.ParameterName = "@__Codes_" + __ib_Codes;
                     __p0.DbType = DbType.String;
                     __p0.Size = __p0_element.Length > 5 ? __p0_element.Length : 5;
                     __p0.Value = (object?)__p0_element ?? DBNull.Value;
@@ -1726,7 +1726,7 @@ where code in (" + __each_Codes.ToString() + @") and name like @Pattern";
                 for (int __i_Codes = 0; __i_Codes < Codes.Count; __i_Codes++)
                 {
                     if (__i_Codes > 0) __each_Codes.Append(',');
-                    __each_Codes.Append("@Codes").Append(__i_Codes);
+                    __each_Codes.Append("@__Codes_").Append(__i_Codes);
                 }
                 __cmd.CommandText = @"select id, code
 from customers
@@ -1736,7 +1736,7 @@ where code in (" + __each_Codes.ToString() + @") and name like @Pattern";
                 {
                     var __p0_element = Codes[__ib_Codes];
                     DbParameter __p0 = __cmd.CreateParameter();
-                    __p0.ParameterName = "@Codes" + __ib_Codes;
+                    __p0.ParameterName = "@__Codes_" + __ib_Codes;
                     __p0.DbType = DbType.String;
                     __p0.Size = __p0_element.Length > 5 ? __p0_element.Length : 5;
                     __p0.Value = (object?)__p0_element ?? DBNull.Value;
@@ -1825,7 +1825,7 @@ namespace Extrode.JauntyQ.Generated
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select id, name
 from customers
@@ -1835,7 +1835,7 @@ where id in (" + __each_Ids.ToString() + @")";
                 {
                     var __p0_element = Ids[__ib_Ids];
                     DbParameter __p0 = __cmd.CreateParameter();
-                    __p0.ParameterName = "@Ids" + __ib_Ids;
+                    __p0.ParameterName = "@__Ids_" + __ib_Ids;
                     __p0.DbType = DbType.Int32;
                     __p0.Value = __p0_element;
                     __cmd.Parameters.Add(__p0);
@@ -1880,7 +1880,7 @@ where id in (" + __each_Ids.ToString() + @")";
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select id, name
 from customers
@@ -1890,7 +1890,7 @@ where id in (" + __each_Ids.ToString() + @")";
                 {
                     var __p0_element = Ids[__ib_Ids];
                     DbParameter __p0 = __cmd.CreateParameter();
-                    __p0.ParameterName = "@Ids" + __ib_Ids;
+                    __p0.ParameterName = "@__Ids_" + __ib_Ids;
                     __p0.DbType = DbType.Int32;
                     __p0.Value = __p0_element;
                     __cmd.Parameters.Add(__p0);
@@ -1935,7 +1935,7 @@ where id in (" + __each_Ids.ToString() + @")";
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select id, name
 from customers
@@ -1945,7 +1945,7 @@ where id in (" + __each_Ids.ToString() + @")";
                 {
                     var __p0_element = Ids[__ib_Ids];
                     DbParameter __p0 = __cmd.CreateParameter();
-                    __p0.ParameterName = "@Ids" + __ib_Ids;
+                    __p0.ParameterName = "@__Ids_" + __ib_Ids;
                     __p0.DbType = DbType.Int32;
                     __p0.Value = __p0_element;
                     __cmd.Parameters.Add(__p0);
@@ -1990,7 +1990,7 @@ where id in (" + __each_Ids.ToString() + @")";
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select id, name
 from customers
@@ -2000,7 +2000,7 @@ where id in (" + __each_Ids.ToString() + @")";
                 {
                     var __p0_element = Ids[__ib_Ids];
                     DbParameter __p0 = __cmd.CreateParameter();
-                    __p0.ParameterName = "@Ids" + __ib_Ids;
+                    __p0.ParameterName = "@__Ids_" + __ib_Ids;
                     __p0.DbType = DbType.Int32;
                     __p0.Value = __p0_element;
                     __cmd.Parameters.Add(__p0);
@@ -2083,7 +2083,7 @@ namespace Extrode.JauntyQ.Generated
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select c.id, -- the key
        c.[name], /* multi
@@ -2095,7 +2095,7 @@ where c.id in (" + __each_Ids.ToString() + @") and c.[name] <> 'x -- y /* z */'"
                 {
                     var __p0_element = Ids[__ib_Ids];
                     DbParameter __p0 = __cmd.CreateParameter();
-                    __p0.ParameterName = "@Ids" + __ib_Ids;
+                    __p0.ParameterName = "@__Ids_" + __ib_Ids;
                     __p0.DbType = DbType.Int32;
                     __p0.Value = __p0_element;
                     __cmd.Parameters.Add(__p0);
@@ -2140,7 +2140,7 @@ where c.id in (" + __each_Ids.ToString() + @") and c.[name] <> 'x -- y /* z */'"
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select c.id, -- the key
        c.[name], /* multi
@@ -2152,7 +2152,7 @@ where c.id in (" + __each_Ids.ToString() + @") and c.[name] <> 'x -- y /* z */'"
                 {
                     var __p0_element = Ids[__ib_Ids];
                     DbParameter __p0 = __cmd.CreateParameter();
-                    __p0.ParameterName = "@Ids" + __ib_Ids;
+                    __p0.ParameterName = "@__Ids_" + __ib_Ids;
                     __p0.DbType = DbType.Int32;
                     __p0.Value = __p0_element;
                     __cmd.Parameters.Add(__p0);
@@ -2197,7 +2197,7 @@ where c.id in (" + __each_Ids.ToString() + @") and c.[name] <> 'x -- y /* z */'"
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select c.id, -- the key
        c.[name], /* multi
@@ -2209,7 +2209,7 @@ where c.id in (" + __each_Ids.ToString() + @") and c.[name] <> 'x -- y /* z */'"
                 {
                     var __p0_element = Ids[__ib_Ids];
                     DbParameter __p0 = __cmd.CreateParameter();
-                    __p0.ParameterName = "@Ids" + __ib_Ids;
+                    __p0.ParameterName = "@__Ids_" + __ib_Ids;
                     __p0.DbType = DbType.Int32;
                     __p0.Value = __p0_element;
                     __cmd.Parameters.Add(__p0);
@@ -2254,7 +2254,7 @@ where c.id in (" + __each_Ids.ToString() + @") and c.[name] <> 'x -- y /* z */'"
                 for (int __i_Ids = 0; __i_Ids < Ids.Count; __i_Ids++)
                 {
                     if (__i_Ids > 0) __each_Ids.Append(',');
-                    __each_Ids.Append("@Ids").Append(__i_Ids);
+                    __each_Ids.Append("@__Ids_").Append(__i_Ids);
                 }
                 __cmd.CommandText = @"select c.id, -- the key
        c.[name], /* multi
@@ -2266,7 +2266,7 @@ where c.id in (" + __each_Ids.ToString() + @") and c.[name] <> 'x -- y /* z */'"
                 {
                     var __p0_element = Ids[__ib_Ids];
                     DbParameter __p0 = __cmd.CreateParameter();
-                    __p0.ParameterName = "@Ids" + __ib_Ids;
+                    __p0.ParameterName = "@__Ids_" + __ib_Ids;
                     __p0.DbType = DbType.Int32;
                     __p0.Value = __p0_element;
                     __cmd.Parameters.Add(__p0);

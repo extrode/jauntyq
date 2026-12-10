@@ -37,7 +37,7 @@ public class DirectiveModel
     /// directive: -- @each &lt;ParamName&gt; (e.g. -- @each Ids). The emitted
     /// C# parameter becomes IReadOnlyList&lt;T&gt; (T inferred the same way as
     /// a scalar bound parameter), and every "@ParamName" occurrence in the SQL
-    /// text is expanded at runtime into "@ParamName0,@ParamName1,...".
+    /// text is expanded at runtime into "@__ParamName_0,@__ParamName_1,...".
     /// </summary>
     public List<string>? EachParams { get; set; }
 
