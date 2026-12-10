@@ -1,12 +1,14 @@
 # Produced 2026-12-10 by audit round 2026-12-10b. Not run by the agent: the user runs it.
-#   1. Removes the four worktrees the round used, once each branch is merged into dev and its
-#      tree is clean: .worktrees/fix-audit-1210b-{each-names,cli,schema-diff} and
-#      .worktrees/worker-aud1210b-fix-schema-diff (a worker worktree whose own removal failed).
-#      Branches are kept; deleting them is the user's call.
-# Dry run by default; -Execute (or -e) acts.
+#   1. Removes the worktrees the round used: .worktrees/fix-audit-1210b-{each-names,cli,schema-diff}.
+#      `git worktree remove` (never --force) refuses a dirty tree; the branches and their commits stay.
+#   2. Deletes .worktrees/worker-aud1210b-fix-schema-diff, a partial copy a landed worker left behind
+#      when its own removal failed. Checked at run time: inside .worktrees/, untracked, not a
+#      registered worktree, no .git of its own. Its contents are listed before anything is deleted.
+# Dry run by default; -Execute (or -e) acts; section 2 also needs -DeleteWorkerLeftover.
 #   pwsh -NoProfile scripts/cleanup/audit-1210b-worktrees-2026-12-10.ps1
 #   pwsh -NoProfile scripts/cleanup/audit-1210b-worktrees-2026-12-10.ps1 -e
-param([Alias('e')][switch]$Execute)
+#   pwsh -NoProfile scripts/cleanup/audit-1210b-worktrees-2026-12-10.ps1 -e -DeleteWorkerLeftover
+param([Alias('e')][switch]$Execute, [switch]$DeleteWorkerLeftover)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $repo = (git rev-parse --show-toplevel).Trim()
@@ -21,51 +23,70 @@ $mode = if ($Execute) { 'EXECUTE' } else { 'DRY RUN' }
 Write-Host "== $mode =="
 $failed = $false
 
+function Test-RegisteredWorktree([string]$fullPath) {
+    $want = 'worktree ' + ($fullPath -replace '\\', '/')
+    foreach ($line in (git worktree list --porcelain)) {
+        if ([string]::Equals($line, $want, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+    }
+    return $false
+}
+
 Write-Host ''
 Write-Host '1. Audit-round worktrees'
-$names = @('fix-audit-1210b-each-names', 'fix-audit-1210b-cli', 'fix-audit-1210b-schema-diff', 'worker-aud1210b-fix-schema-diff')
-foreach ($name in $names) {
+foreach ($name in @('fix-audit-1210b-each-names', 'fix-audit-1210b-cli', 'fix-audit-1210b-schema-diff')) {
     $path = Join-Path $repo ".worktrees/$name"
     if (-not (Test-Path -LiteralPath $path)) {
         Write-Host "skip:  $path no longer exists"
         continue
     }
-    $registered = (git worktree list --porcelain) -match [regex]::Escape(($path -replace '\\', '/'))
-    $head = (git -C $path rev-parse HEAD 2>$null)
-    if ($registered -and $head) {
-        git merge-base --is-ancestor $head dev
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host "refuse: $path HEAD $head is not merged into dev. Left alone."
-            $failed = $true
-            continue
-        }
-        if (git -C $path status --porcelain) {
-            Write-Host "refuse: $path has uncommitted changes. Left alone."
-            $failed = $true
-            continue
-        }
-        if ($Execute) {
-            git worktree remove $path
-            if ($LASTEXITCODE -ne 0) { Write-Host "failed: git worktree remove $path"; $failed = $true; continue }
-            Write-Host "removed: $path"
-        } else {
-            Write-Host "would remove (git worktree remove): $path"
-        }
+    if (-not (Test-RegisteredWorktree $path) -or -not (Test-Path -LiteralPath (Join-Path $path '.git'))) {
+        Write-Host "refuse: $path is not a registered worktree. Left alone."
+        $failed = $true
+        continue
+    }
+    $ignored = @(git -C $path status --porcelain --ignored | Where-Object { $_ -like '!! *' })
+    Write-Host "       $path holds $($ignored.Count) ignored path(s), removed with it:"
+    $ignored | Select-Object -First 10 | ForEach-Object { Write-Host "         $_" }
+    if ($Execute) {
+        git worktree remove $path
+        if ($LASTEXITCODE -ne 0) { Write-Host "  refused by git (dirty or locked). Left alone."; $failed = $true; continue }
+        Write-Host "removed: $path"
     } else {
-        if (Get-ChildItem -LiteralPath $path -Force | Where-Object { $_.Name -ne '.git' } | Select-Object -First 1) {
-            Write-Host "refuse: $path is not a registered worktree and is not empty. Left alone."
-            $failed = $true
-            continue
-        }
-        if ($Execute) {
+        Write-Host "would remove (git worktree remove): $path"
+    }
+}
+
+Write-Host ''
+Write-Host '2. Landed worker leftover (needs -DeleteWorkerLeftover)'
+$rel = '.worktrees/worker-aud1210b-fix-schema-diff'
+$path = Join-Path $repo $rel
+if (-not (Test-Path -LiteralPath $path)) {
+    Write-Host "skip:  $path no longer exists"
+} else {
+    git ls-files --error-unmatch -- $rel > $null 2>&1
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "refuse: $rel is tracked by git. Propose it as a commit instead. Left alone."
+        $failed = $true
+    } elseif ((Test-RegisteredWorktree $path) -or (Test-Path -LiteralPath (Join-Path $path '.git'))) {
+        Write-Host "refuse: $path is a worktree; use git worktree remove. Left alone."
+        $failed = $true
+    } else {
+        $files = @(Get-ChildItem -LiteralPath $path -Recurse -File -Force)
+        Write-Host "       $($files.Count) file(s); top level:"
+        Get-ChildItem -LiteralPath $path -Force | ForEach-Object { Write-Host "         $($_.Name)" }
+        if ($Execute -and $DeleteWorkerLeftover) {
             Remove-Item -LiteralPath $path -Recurse -Force
-            git worktree prune
-            Write-Host "deleted leftover dir: $path"
+            Write-Host "deleted: $path"
         } else {
-            Write-Host "would delete leftover dir and prune: $path"
+            Write-Host "would delete: $path"
         }
     }
 }
 
-if ($failed) { exit 1 }
+Write-Host ''
+if ($Execute) { git worktree prune }
+Write-Host 'Remaining worktrees:'
+git worktree list
+
+if ($Execute -and $failed) { exit 1 }
 exit 0
