@@ -923,12 +923,30 @@ public class ImpactClassifierTests
         var effective = Schema(Table("users", Col("id"), Col("email", "text"), Col("name", "text")));
         var upsert = Select("users", "email", "name");
         upsert.StatementType = StatementType.Insert;
+        upsert.TargetTable = "users";
 
         var report = Run(Delta(baseline, effective), Input("User.Upsert", upsert));
 
         var entry = Assert.Single(report.Entries);
         Assert.Equal(Classification.Risky, entry.Classification);
         Assert.Single(entry.Reasons, r => r.SchemaObject == "users.ux_users_email" && r.ChangeKind == "index");
+    }
+
+    [Fact]
+    public void Safe_WhenUpdateOnlyReadsTableWhoseUniqueIndexDropped()
+    {
+        var before = Table("customers", Col("id"), Col("email", "text"));
+        before.Indexes.Add(new IndexSchema { Name = "ux_customers_email", IsUnique = true, Columns = new List<string> { "email" } });
+        var baseline = Schema(Table("orders", Col("id"), Col("status", "text")), before);
+        var effective = Schema(Table("orders", Col("id"), Col("status", "text")), Table("customers", Col("id"), Col("email", "text")));
+        var update = Select("orders", "status");
+        update.Tables.Add(new TableRef { TableName = "customers" });
+        update.StatementType = StatementType.Update;
+        update.TargetTable = "orders";
+
+        var report = Run(Delta(baseline, effective), Input("Order.SetStatus", update));
+
+        Assert.Equal(Classification.Safe, Assert.Single(report.Entries).Classification);
     }
 
     [Fact]
@@ -961,6 +979,7 @@ public class ImpactClassifierTests
         var delta = StructuralSchemaDiff.Compute(baseline, effective, created);
         var insert = Select("users", "id", "email");
         insert.StatementType = StatementType.Insert;
+        insert.TargetTable = "users";
 
         var report = Run(delta, Input("User.Insert", insert));
 

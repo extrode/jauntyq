@@ -144,6 +144,7 @@ class Extrode.JauntyQ.Analysis.Impact.ReferencedObjects
     prop Columns:IReadOnlyCollection<ReferencedColumn>
     prop StatementType:StatementType
     prop Tables:IReadOnlyCollection<String>
+    prop TargetTable:String
 class Extrode.JauntyQ.Analysis.Migrations.MigrationFileNames
     method FindDuplicates(IEnumerable<String>):List<ValueTuple<String,String,String>>
 class Extrode.JauntyQ.Analysis.Migrations.MigrationOrder

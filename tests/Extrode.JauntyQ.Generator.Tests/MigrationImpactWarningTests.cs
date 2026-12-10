@@ -129,6 +129,16 @@ public class MigrationImpactWarningTests
     }
 
     [Fact]
+    public void DroppedUniqueIndex_InsertIntoItsTable_RaisesJNT9004()
+    {
+        var result = Run(
+            ("db/Products/Insert.sql", "insert into products (product_name, reorder_level) values (@product_name, @reorder_level)"),
+            ("db/migrations/0001_drop_ux.sql", "drop index ux_products_name on products"));
+
+        Assert.Contains(result.Diagnostics, d => d.Id == "JNT9004" && d.GetMessage().Contains("ux_products_name"));
+    }
+
+    [Fact]
     public void NoMigrations_NoImpactWarnings()
     {
         var result = Run(("db/Products/GetName.sql", "select product_id, product_name\nfrom products"));

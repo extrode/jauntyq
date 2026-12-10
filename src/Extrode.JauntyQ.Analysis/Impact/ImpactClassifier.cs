@@ -59,8 +59,11 @@ public static class ImpactClassifier
 
             // A unique index decides whether a write succeeds or which row an
             // upsert's ON CONFLICT targets; it cannot change what a SELECT or a
-            // DELETE does.
+            // DELETE does, nor a table the INSERT or UPDATE only reads.
             if (q.Referenced.StatementType is not (StatementType.Insert or StatementType.Update))
+                continue;
+            if (q.Referenced.TargetTable is not { } target
+                || !string.Equals(target, table, StringComparison.OrdinalIgnoreCase))
                 continue;
             foreach (var ix in delta.FindIndexChanges(table))
                 risky.Add(new ImpactReason($"{table}.{ix.Index}", "index", DescribeIndexChange(ix)));
