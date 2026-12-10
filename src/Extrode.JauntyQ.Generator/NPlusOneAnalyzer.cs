@@ -567,6 +567,7 @@ internal static class NPlusOneAnalyzer
                 facts.TableRefCounts.TryGetValue(tableKey, out int count);
                 facts.TableRefCounts[tableKey] = count + 1;
             }
+            QueryValidator.ResolveUsingJoins(query, aliasToTable, schema, null);
 
             // Filter columns from parameter bindings, keyed by the operator the
             // parser captured. Unresolvable bindings (subquery-local aliases,

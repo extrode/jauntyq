@@ -127,6 +127,7 @@ public static partial class QueryValidator
                 aliasToTable[kv.Key] = kv.Value;
         }
         AddTableAliases(query, aliasToTable);
+        ResolveUsingJoins(query, aliasToTable, schema, virtualTables);
 
         // JNT2001: Table exists. A CTE name in scope is a virtual table and
         // never errors here; but a CTE that exposes NO columns (a body without

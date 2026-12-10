@@ -11,6 +11,12 @@ condensed.
 
 ## [Unreleased]
 
+### Fixed
+- `JOIN ... USING (col)` now pairs `col` with the nearest earlier table that has it, not always the
+  table just before the join. `from orders o join customers c on ... join shipments s using (order_id)`
+  no longer reports a false JNT2002 against `customers`, and the FK/index hints and impact analysis
+  see `o.order_id = s.order_id`. New `JoinRef.UsingLeftCandidates` lists the earlier tables.
+
 ## [0.8.0] - 2026-12-10
 
 ### Added

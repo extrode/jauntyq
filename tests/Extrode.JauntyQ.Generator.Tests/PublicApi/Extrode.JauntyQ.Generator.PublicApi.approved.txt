@@ -547,6 +547,7 @@ class Extrode.JauntyQ.SqlParser.IR.JoinRef
     prop LeftTable:String
     prop RightColumn:String
     prop RightTable:String
+    prop UsingLeftCandidates:List<String>
 class Extrode.JauntyQ.SqlParser.IR.LiteralBinding
     ctor .ctor()
     prop BackslashEscapes:Boolean

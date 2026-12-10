@@ -221,8 +221,11 @@ public static partial class SqlParser
     /// <summary>
     /// <c>USING (col1 [, col2 ...])</c> is sugar for <c>ON left.col1 = right.col1
     /// [AND left.col2 = right.col2 ...]</c>, matching same-named columns between
-    /// the just-joined table (the last entry in model.Tables) and the table
-    /// immediately preceding it in the FROM/JOIN chain. <paramref name="pos"/>
+    /// the just-joined table (the last entry in model.Tables) and the left join
+    /// tree: any earlier table in the FROM/JOIN chain. Which earlier table holds
+    /// the column needs the schema, so each pair carries every earlier table as
+    /// a candidate, nearest first (<see cref="JoinRef.UsingLeftCandidates"/>),
+    /// with the nearest as the provisional left side. <paramref name="pos"/>
     /// points just past the USING keyword.
     /// </summary>
     private static int ParseUsingClause(List<Token> tokens, int pos, QueryModel model)
@@ -245,13 +248,19 @@ public static partial class SqlParser
             {
                 string col = StripQualifier(tokens[pos].Value);
                 right.UsingColumns.Add(col);
-                model.Joins.Add(new JoinRef
+                var join = new JoinRef
                 {
                     LeftTable = leftKey,
                     LeftColumn = col,
                     RightTable = rightKey,
                     RightColumn = col
-                });
+                };
+                for (int i = model.Tables.Count - 2; i >= 0; i--)
+                {
+                    var earlier = model.Tables[i];
+                    join.UsingLeftCandidates.Add(!string.IsNullOrEmpty(earlier.Alias) ? earlier.Alias : earlier.TableName);
+                }
+                model.Joins.Add(join);
             }
             pos++; // "(", identifier or ","
         }

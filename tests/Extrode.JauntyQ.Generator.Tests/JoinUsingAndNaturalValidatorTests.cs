@@ -1,0 +1,72 @@
+using Extrode.JauntyQ.Generator;
+using Extrode.JauntyQ.Schema;
+using Extrode.JauntyQ.SqlParser;
+using Extrode.JauntyQ.SqlParser.IR;
+using Xunit;
+
+namespace Extrode.JauntyQ.Generator.Tests;
+
+[Trait("Category", "AuditRegression")]
+public class JoinUsingAndNaturalValidatorTests
+{
+    private static TableSchema Table(string name, params string[] columns)
+    {
+        var cols = new Dictionary<string, ColumnSchema>();
+        foreach (var c in columns)
+            cols[c] = new ColumnSchema { Name = c, DbType = "int", IsNullable = false };
+        return new TableSchema { Name = name, Columns = cols };
+    }
+
+    private static DatabaseSchema Schema() => new()
+    {
+        Tables = new Dictionary<string, TableSchema>
+        {
+            ["orders"] = Table("orders", "order_id", "customer_id"),
+            ["customers"] = Table("customers", "customer_id", "name"),
+            ["shipments"] = Table("shipments", "shipment_id", "order_id")
+        }
+    };
+
+    private static QueryModel ParseSql(string sql)
+        => SqlParser.SqlParser.Parse(SqlTokenizer.Tokenize(sql), "TestQuery");
+
+    [Fact]
+    public void AUsingColumnFromAnEarlierTable_IsNotReportedMissing()
+    {
+        var query = ParseSql(@"
+select c.name, s.shipment_id from orders o
+join customers c on c.customer_id = o.customer_id
+join shipments s using (order_id)");
+
+        var errors = QueryValidator.Validate(query, Schema());
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void AUsingColumnFromAnEarlierTable_PairsWithThatTable()
+    {
+        var query = ParseSql(@"
+select c.name, s.shipment_id from orders o
+join customers c on c.customer_id = o.customer_id
+join shipments s using (order_id)");
+
+        QueryValidator.Validate(query, Schema());
+
+        var join = Assert.Single(query.Joins, j => j.RightTable == "s");
+        Assert.Equal("o", join.LeftTable);
+    }
+
+    [Fact]
+    public void AUsingColumnNoEarlierTableHas_IsStillReportedMissing()
+    {
+        var query = ParseSql(@"
+select s.shipment_id from orders o
+join customers c on c.customer_id = o.customer_id
+join shipments s using (shipment_id)");
+
+        var errors = QueryValidator.Validate(query, Schema());
+
+        Assert.Contains(errors, e => e.Code == "JNT2002" && e.Message.Contains("shipment_id") && e.Message.Contains("customers"));
+    }
+}
