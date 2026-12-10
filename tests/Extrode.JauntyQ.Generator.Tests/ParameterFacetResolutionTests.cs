@@ -34,6 +34,19 @@ public class ParameterFacetResolutionTests
   }
 }";
 
+    private const string SqlServerOrdersSchemaJson = @"{
+  ""dialect"": ""sqlserver"",
+  ""tables"": {
+    ""orders"": {
+      ""name"": ""orders"",
+      ""columns"": {
+        ""id"": { ""name"": ""id"", ""dbType"": ""int"", ""isNullable"": false, ""isPrimaryKey"": true },
+        ""legacy_at"": { ""name"": ""legacy_at"", ""dbType"": ""datetime"", ""isNullable"": false }
+      }
+    }
+  }
+}";
+
     private static string Generate(string schemaJson, string sql, string path, string hintName)
     {
         var compilation = CSharpCompilation.Create("ParameterFacetTestAssembly",
@@ -76,5 +89,29 @@ public class ParameterFacetResolutionTests
             "db/Docs/DeleteByBody.sql", "Docs.DeleteByBody.g.cs");
 
         Assert.Contains(".NpgsqlDbType = NpgsqlDbType.Jsonb;", source);
+    }
+
+    [Theory]
+    [InlineData("with r as (select id, legacy_at from orders) select id from r where legacy_at = @at")]
+    [InlineData("with r as (select id, legacy_at from orders) select id from r where r.legacy_at = @at")]
+    [InlineData("with r (rid, stamp) as (select id, legacy_at from orders) select rid from r where stamp = @at")]
+    public void SqlServerDateTimeParameter_ComparedThroughCte_KeepsLegacyDateTime(string sql)
+    {
+        string source = Generate(SqlServerOrdersSchemaJson, sql,
+            "db/Orders/ByLegacy.sql", "Orders.ByLegacy.g.cs");
+
+        Assert.Contains("__p0.DbType = DbType.DateTime;", source);
+        Assert.DoesNotContain("DbType.DateTime2", source);
+    }
+
+    [Fact]
+    public void SqlServerEachDateTimeParameter_ComparedThroughCte_KeepsLegacyDateTime()
+    {
+        string source = Generate(SqlServerOrdersSchemaJson,
+            "-- @each ats\nwith r as (select id, legacy_at from orders) select id from r where legacy_at in (@ats)",
+            "db/Orders/ByLegacy.sql", "Orders.ByLegacy.g.cs");
+
+        Assert.Contains("DbType.DateTime;", source);
+        Assert.DoesNotContain("DbType.DateTime2", source);
     }
 }
