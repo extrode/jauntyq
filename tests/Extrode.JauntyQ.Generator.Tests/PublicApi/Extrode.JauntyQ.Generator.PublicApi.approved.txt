@@ -139,6 +139,7 @@ class Extrode.JauntyQ.Analysis.Migrations.MigrationOrder
     method Compare(String,String):Int32
 class Extrode.JauntyQ.Analysis.Migrations.MigrationParser
     method Parse(String):List<MigrationStatement>
+    method Parse(String,String):List<MigrationStatement>
 class Extrode.JauntyQ.Analysis.Migrations.MigrationStatement
     ctor .ctor()
     prop CharsetIsUnicode:Dictionary<String,Boolean>
