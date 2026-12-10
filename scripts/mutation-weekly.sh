@@ -6,7 +6,7 @@
 #
 #   scripts/mutation-weekly.sh --install     write and load the launchd agent (Sundays 02:00)
 #   scripts/mutation-weekly.sh --uninstall   unload and remove it
-#   scripts/mutation-weekly.sh --dry-run     print what a run would do; mutates nothing
+#   scripts/mutation-weekly.sh --dry-run     print what a run would do; only fetches
 #   scripts/mutation-weekly.sh               run now
 #
 # A run works in its own worktree (<repo>/.worktrees/mutation-weekly, detached at origin/dev), so
@@ -50,7 +50,9 @@ targets=(
 install() {
   mkdir -p "$launch_dir" "$repo/tmp/mutation-weekly"
   # The agent reads the script from origin/dev at run time, so a merged change to it takes effect
-  # the next Sunday without reinstalling, whatever branch the main checkout is on.
+  # the next Sunday without reinstalling, whatever branch the main checkout is on. It is read
+  # through <(...), not piped into bash's stdin, where a child reading stdin would swallow the
+  # rest of the script.
   cat > "$plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -61,7 +63,7 @@ install() {
   <array>
     <string>/bin/bash</string>
     <string>-c</string>
-    <string>git -C "\$MW_REPO" fetch -q $remote dev &amp;&amp; git -C "\$MW_REPO" show $remote/dev:scripts/mutation-weekly.sh | bash -s</string>
+    <string>git -C "\$MW_REPO" fetch -q $remote dev &amp;&amp; bash &lt;(git -C "\$MW_REPO" show $remote/dev:scripts/mutation-weekly.sh)</string>
   </array>
   <key>EnvironmentVariables</key>
   <dict>
@@ -95,10 +97,28 @@ case "${1:-}" in
   *) sed -n 2,25p "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac
 
+lock=$repo/tmp/mutation-weekly/run.lock
+started_engines=0
+cleanup() {
+  if [ $started_engines = 1 ]; then (cd "$wt" && ./scripts/mutation-engines.sh --stop) || true; fi
+  rmdir "$lock" 2>/dev/null || true
+}
+if [ $dry = 0 ]; then
+  mkdir -p "$repo/tmp/mutation-weekly"
+  if ! mkdir "$lock" 2>/dev/null; then
+    echo "another run holds $lock; remove it if no run is going" >&2
+    exit 1
+  fi
+  trap cleanup EXIT
+  trap 'exit 143' TERM INT HUP
+fi
+
 git -C "$repo" fetch -q "$remote" dev
 head=$(git -C "$repo" rev-parse "refs/remotes/$remote/dev")
 if [ $dry = 0 ]; then
-  if [ -d "$wt" ]; then
+  # .git, not the directory: in a leftover directory without it, git -C would find the main
+  # checkout and detach that instead.
+  if [ -e "$wt/.git" ]; then
     git -C "$wt" checkout -q --detach "$head"
   else
     git -C "$repo" worktree add -q --detach "$wt" "$head"
@@ -114,31 +134,39 @@ say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*"; }
 say "mutation-weekly at ${head:0:10} (concurrency $concurrency, cap $cap per target)"
 
 engines=no
+why="Docker down"
 if docker info > /dev/null 2>&1; then engines=yes; else say "Docker is down: targets that need database engines are skipped"; fi
 
 restored=0
-started_engines=0
 summary=()
 for t in "${targets[@]}"; do
   IFS='|' read -r name dir config needs <<< "$t"
   marker=$state/last-$name
   last=$(cat "$marker" 2>/dev/null || true)
   if [ -n "$last" ] && [ "$last" = "$head" ]; then summary+=("$name: unchanged since last run"); continue; fi
-  if [ "$needs" = yes ] && [ $engines = no ]; then summary+=("$name: SKIPPED, Docker down"); continue; fi
+  if [ "$needs" = yes ] && [ $engines = no ]; then summary+=("$name: SKIPPED, $why"); continue; fi
   since=
   if [ -n "$last" ] && git -C "$repo" merge-base --is-ancestor "$last" "$head" 2>/dev/null; then since="--since:$last"; fi
   args=(--concurrency "$concurrency")
   [ -z "$config" ] || args+=(--config-file "$config")
   [ -z "$since" ] || args+=("$since")
   if [ $dry = 1 ]; then summary+=("$name: would run dotnet-stryker ${args[*]} in tests/$dir"); continue; fi
-  if [ $restored = 0 ]; then (cd "$wt" && dotnet restore JauntyQ.slnx -v q); restored=1; fi
+  if [ $restored = 0 ]; then (cd "$wt" && dotnet restore JauntyQ.slnx -v q < /dev/null); restored=1; fi
   if [ "$needs" = yes ] && [ $started_engines = 0 ]; then
-    eval "$(cd "$wt" && ./scripts/mutation-engines.sh --quiet)"
     started_engines=1
+    if exports=$(cd "$wt" && ./scripts/mutation-engines.sh --quiet < /dev/null); then
+      eval "$exports"
+    else
+      engines=no
+      why="engines failed to start"
+      say "database engines failed to start: targets that need them are skipped"
+      summary+=("$name: SKIPPED, $why")
+      continue
+    fi
   fi
   say "== $name: dotnet-stryker ${args[*]}"
   set +e
-  (cd "$wt/tests/$dir" && gtimeout "$cap" dotnet-stryker "${args[@]}")
+  (cd "$wt/tests/$dir" && gtimeout "$cap" dotnet-stryker "${args[@]}" < /dev/null)
   rc=$?
   set -e
   if [ $rc = 0 ]; then
@@ -150,7 +178,5 @@ for t in "${targets[@]}"; do
     summary+=("$name: FAILED rc=$rc; marker left at ${last:0:10}")
   fi
 done
-if [ $started_engines = 1 ]; then (cd "$wt" && ./scripts/mutation-engines.sh --stop) || true; fi
-
 say "summary:"
 for s in "${summary[@]}"; do echo "  $s"; done

@@ -21,7 +21,7 @@ git init -q --bare "$t/origin.git"
 git init -q -b dev "$t/repo"
 mkdir -p "$t/repo/scripts" "$t/repo/tests"
 cp "$here/mutation-weekly.sh" "$t/repo/scripts/"
-printf '#!/usr/bin/env bash\n[ "$1" = --stop ] && echo stopped >> "$STRYKER_LOG" && exit 0\necho "export ENGINES=1"\n' > "$t/repo/scripts/mutation-engines.sh"
+printf '#!/usr/bin/env bash\n[ "$1" = --stop ] && echo stopped >> "$STRYKER_LOG" && exit 0\n[ -z "${ENGINES_FAIL:-}" ] || exit 1\necho "export ENGINES=1"\n' > "$t/repo/scripts/mutation-engines.sh"
 chmod +x "$t/repo/scripts/mutation-engines.sh"
 for d in SqlParser Analysis Cli Generator Schema.Extraction; do mkdir -p "$t/repo/tests/Extrode.JauntyQ.$d.Tests" && touch "$t/repo/tests/Extrode.JauntyQ.$d.Tests/.keep"; done
 printf 'tmp/\n.worktrees/\n' > "$t/repo/.gitignore"
@@ -53,9 +53,33 @@ ok 'grep -q "^Extrode.JauntyQ.SqlParser.Tests --concurrency 8 --since:$first$" "
 ok 'grep -q "^Extrode.JauntyQ.Generator.Tests --concurrency 8$" "$STRYKER_LOG" && grep -q "^stopped$" "$STRYKER_LOG"' "Docker up: engine targets run in full, engines stopped after"
 ok 'grep -q "emitter-2: FAILED rc=1" <<<"$out" && [ ! -e "$t/repo/.worktrees/mutation-weekly/tmp/mutation-weekly/last-emitter-2" ] && [ -e "$t/repo/.worktrees/mutation-weekly/tmp/mutation-weekly/last-emitter-3" ]' "a failed target keeps no marker; the rest go on"
 
+state="$t/repo/.worktrees/mutation-weekly/tmp/mutation-weekly"
+git -C "$t/repo" commit -q --allow-empty -m "fix: engines" && git -C "$t/repo" push -q origin dev
+: > "$STRYKER_LOG"
+out=$(DOCKER_UP=1 ENGINES_FAIL=1 mw); rc=$?
+ok '[ $rc = 0 ] && grep -q "generator: SKIPPED, engines failed to start" <<<"$out" && grep -q "emitter-4: SKIPPED, engines failed to start" <<<"$out" && ! grep -q Generator "$STRYKER_LOG" && grep -q SqlParser "$STRYKER_LOG"' "engines that fail to start skip their targets; the rest run"
+
+git -C "$t/repo" commit -q --allow-empty -m "fix: abort" && git -C "$t/repo" push -q origin dev
+rm "$state/last-generator" && mkdir "$state/last-generator"
+: > "$STRYKER_LOG"
+out=$(DOCKER_UP=1 mw); rc=$?
+ok '[ $rc != 0 ] && grep -q "^stopped$" "$STRYKER_LOG" && [ ! -e "$t/repo/tmp/mutation-weekly/run.lock" ]' "an aborted run still stops the engines and frees the lock"
+rmdir "$state/last-generator"
+
+mkdir -p "$t/repo/tmp/mutation-weekly/run.lock"
+: > "$STRYKER_LOG"
+out=$(mw); rc=$?
+ok '[ $rc = 1 ] && grep -q "another run holds" <<<"$out" && [ ! -s "$STRYKER_LOG" ]' "a second run refuses while the lock is held"
+rmdir "$t/repo/tmp/mutation-weekly/run.lock"
+
+git -C "$t/repo" worktree remove --force "$t/repo/.worktrees/mutation-weekly"
+mkdir -p "$t/repo/.worktrees/mutation-weekly/StrykerOutput"
+out=$(mw); rc=$?
+ok '[ $rc != 0 ] && [ "$(git -C "$t/repo" branch --show-current)" = dev ]' "a leftover worktree directory without .git never moves the main checkout"
+
 out=$(mw --install); rc=$?
 ok '[ $rc = 0 ] && grep -q "<string>$t/repo</string>" "$MW_LAUNCH_DIR/com.extrode.jauntyq.mutation-weekly.plist" && grep -q "^bootstrap gui/" "$LAUNCH_LOG"' "--install writes the plist and loads it"
-ok 'grep -q "show origin/dev:scripts/mutation-weekly.sh" "$MW_LAUNCH_DIR/com.extrode.jauntyq.mutation-weekly.plist"' "the agent runs the script from origin/dev"
+ok 'grep -q "bash &lt;(git -C \"\$MW_REPO\" show origin/dev:scripts/mutation-weekly.sh)" "$MW_LAUNCH_DIR/com.extrode.jauntyq.mutation-weekly.plist"' "the agent runs the script from origin/dev, not through stdin"
 out=$(mw --uninstall); rc=$?
 ok '[ $rc = 0 ] && [ ! -e "$MW_LAUNCH_DIR/com.extrode.jauntyq.mutation-weekly.plist" ] && grep -q "^bootout gui/" "$LAUNCH_LOG"' "--uninstall unloads and removes it"
 out=$(mw --bogus); rc=$?
