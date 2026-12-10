@@ -224,8 +224,13 @@ public static partial class CodeEmitter
         return null;
     }
 
+    // An UPDATE/DELETE target alias lives on QueryModel.TargetAlias, not on
+    // Tables[0]; it wins over a same-named key, as in AddTableAliases.
     private static string? ResolveAlias(string alias, QueryModel query)
     {
+        if (query.TargetAlias.Length > 0 && query.Tables.Count > 0 &&
+            string.Equals(query.TargetAlias, alias, StringComparison.OrdinalIgnoreCase))
+            return query.Tables[0].TableName;
         foreach (var table in query.Tables)
         {
             string key = !string.IsNullOrEmpty(table.Alias) ? table.Alias : table.TableName;

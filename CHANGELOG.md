@@ -11,6 +11,11 @@ condensed.
 
 ## [Unreleased]
 
+### Fixed
+- A parameter qualified with an UPDATE/DELETE target alias (`update users u set u.nickname = @nick`)
+  now resolves to the target table's column. Before, it lost the column's facets: no write-length
+  guard or parameter size, no `NpgsqlDbType.Jsonb` on a `jsonb` column, and wrong nullability.
+
 ## [0.8.0] - 2026-12-10
 
 ### Added
