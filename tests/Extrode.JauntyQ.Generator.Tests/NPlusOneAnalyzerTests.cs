@@ -456,6 +456,31 @@ public class NPlusOneAnalyzerTests
         Assert.DoesNotContain(diagnostics, d => d.Id == "JNT8008");
     }
 
+    [Theory]
+    [InlineData("join tags t using (order_id)")]
+    [InlineData("join tags t on t.order_id = c.order_id")]
+    public void ParentJoiningTagsThroughACte_DoesNotPinOrders_JNT8008OnChild(string tagJoin)
+    {
+        var schema = SchemaJson.Replace(
+            @"  ""tables"": {",
+            @"  ""tables"": {
+    ""tags"": {
+      ""name"": ""tags"",
+      ""columns"": {
+        ""tag_id"": { ""name"": ""tag_id"", ""dbType"": ""int"", ""isNullable"": false, ""isPrimaryKey"": true },
+        ""order_id"": { ""name"": ""order_id"", ""dbType"": ""int"", ""isNullable"": false }
+      },
+      ""indexes"": []
+    },");
+        var result = Run(schema,
+            ("db/Orders/GetTagged.sql",
+                "with c as (select order_id from orders)\nselect o.order_id, o.customer_name\nfrom orders o\ncross join c\n" + tagJoin + "\nwhere t.tag_id = @tag_id"),
+            ("db/OrderItems/GetByOrderId.sql", ChildGetByOrderId));
+
+        var diag = Assert.Single(result.Diagnostics, d => d.Id == "JNT8008");
+        Assert.Contains("Orders.GetTagged", diag.GetMessage());
+    }
+
     [Fact]
     public void JoiningAndPlainParentCollectionsCoexist_FiresNamingThePlainOne()
     {

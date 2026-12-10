@@ -100,7 +100,7 @@ public static partial class SqlParser
                 }
             }
 
-            model.Tables.Add(new TableRef { TableName = tableName, Alias = alias });
+            model.Tables.Add(new TableRef { TableName = tableName, Alias = alias, StartsFromItem = true });
 
             if (pos < tokens.Count && tokens[pos].Type == TokenType.Symbol && tokens[pos].Value == ",")
             {
@@ -226,9 +226,10 @@ public static partial class SqlParser
     /// <c>USING (col1 [, col2 ...])</c> is sugar for <c>ON left.col1 = right.col1
     /// [AND left.col2 = right.col2 ...]</c>, matching same-named columns between
     /// the just-joined table (the last entry in model.Tables) and the left join
-    /// tree: any earlier table in the FROM/JOIN chain. Which earlier table holds
-    /// the column needs the schema, so each pair carries every earlier table as
-    /// a candidate, nearest first (<see cref="JoinRef.UsingLeftCandidates"/>),
+    /// tree: the earlier tables of the current FROM item, back to the one that
+    /// began it (<see cref="TableRef.StartsFromItem"/>). Which of them holds
+    /// the column needs the schema, so each pair carries every one as a
+    /// candidate, nearest first (<see cref="JoinRef.UsingLeftCandidates"/>),
     /// with the nearest as the provisional left side. <paramref name="pos"/>
     /// points just past the USING keyword.
     /// </summary>
@@ -263,6 +264,8 @@ public static partial class SqlParser
                 {
                     var earlier = model.Tables[i];
                     join.UsingLeftCandidates.Add(!string.IsNullOrEmpty(earlier.Alias) ? earlier.Alias : earlier.TableName);
+                    if (earlier.StartsFromItem)
+                        break;
                 }
                 model.Joins.Add(join);
             }

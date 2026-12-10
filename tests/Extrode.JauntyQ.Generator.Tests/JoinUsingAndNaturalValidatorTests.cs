@@ -99,4 +99,36 @@ join shipments s using (shipment_id)");
 
         Assert.DoesNotContain(errors, e => e.Code == "JNT8001");
     }
+
+    private static DatabaseSchema CommaSchema() => new()
+    {
+        Tables = new Dictionary<string, TableSchema>
+        {
+            ["a"] = Table("a", "id", "cid"),
+            ["c"] = Table("c", "id"),
+            ["b"] = Table("b", "cid", "x")
+        }
+    };
+
+    [Fact]
+    public void AUsingColumnOnlyInAnEarlierCommaItem_IsReportedMissing()
+    {
+        var query = ParseSql("select b.x from a, c join b using (cid)");
+
+        var errors = QueryValidator.Validate(query, CommaSchema());
+
+        Assert.Contains(errors, e => e.Code == "JNT2002" && e.Message.Contains("'cid'") && e.Message.Contains("'c'"));
+        Assert.Equal("c", Assert.Single(query.Joins).LeftTable);
+    }
+
+    [Fact]
+    public void AUsingColumnFromAnEarlierJoinedTable_StillPairsWithIt()
+    {
+        var query = ParseSql("select b.x from a join c on c.id = a.id join b using (cid)");
+
+        var errors = QueryValidator.Validate(query, CommaSchema());
+
+        Assert.DoesNotContain(errors, e => e.Code == "JNT2002");
+        Assert.Equal("a", Assert.Single(query.Joins, j => j.RightTable == "b").LeftTable);
+    }
 }

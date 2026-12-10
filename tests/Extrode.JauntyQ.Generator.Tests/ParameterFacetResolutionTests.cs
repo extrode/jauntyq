@@ -47,6 +47,26 @@ public class ParameterFacetResolutionTests
   }
 }";
 
+    private const string SqlServerTwoStampsSchemaJson = @"{
+  ""dialect"": ""sqlserver"",
+  ""tables"": {
+    ""legacy"": {
+      ""name"": ""legacy"",
+      ""columns"": {
+        ""id"": { ""name"": ""id"", ""dbType"": ""int"", ""isNullable"": false, ""isPrimaryKey"": true },
+        ""stamp"": { ""name"": ""stamp"", ""dbType"": ""datetime"", ""isNullable"": false }
+      }
+    },
+    ""modern"": {
+      ""name"": ""modern"",
+      ""columns"": {
+        ""id"": { ""name"": ""id"", ""dbType"": ""int"", ""isNullable"": false, ""isPrimaryKey"": true },
+        ""stamp"": { ""name"": ""stamp"", ""dbType"": ""datetime2"", ""isNullable"": false }
+      }
+    }
+  }
+}";
+
     private static string Generate(string schemaJson, string sql, string path, string hintName)
     {
         var compilation = CSharpCompilation.Create("ParameterFacetTestAssembly",
@@ -113,5 +133,31 @@ public class ParameterFacetResolutionTests
 
         Assert.Contains("DbType.DateTime;", source);
         Assert.DoesNotContain("DbType.DateTime2", source);
+    }
+
+    [Fact]
+    public void UnqualifiedParameter_ExposedByTwoCtes_DoesNotTakeTheFirstCte()
+    {
+        string legacyFirst = Generate(SqlServerTwoStampsSchemaJson,
+            "with l as (select stamp from legacy), m as (select stamp from modern) select l.stamp as seen from l cross join m where stamp = @at",
+            "db/Legacy/ByStamp.sql", "Legacy.ByStamp.g.cs");
+        string modernFirst = Generate(SqlServerTwoStampsSchemaJson,
+            "with m as (select stamp from modern), l as (select stamp from legacy) select l.stamp as seen from m cross join l where stamp = @at",
+            "db/Legacy/ByStamp.sql", "Legacy.ByStamp.g.cs");
+
+        Assert.Contains("__p0.DbType = DbType.DateTime2;", legacyFirst);
+        Assert.DoesNotContain("__p0.DbType = DbType.DateTime;", legacyFirst);
+        Assert.Contains("__p0.DbType = DbType.DateTime2;", modernFirst);
+        Assert.DoesNotContain("__p0.DbType = DbType.DateTime;", modernFirst);
+    }
+
+    [Fact]
+    public void UnqualifiedParameter_ExposedByOneCte_ResolvesThroughIt()
+    {
+        string source = Generate(SqlServerTwoStampsSchemaJson,
+            "with l as (select stamp from legacy), m as (select id from modern) select l.stamp as seen from l cross join m where stamp = @at",
+            "db/Legacy/ByStamp.sql", "Legacy.ByStamp.g.cs");
+
+        Assert.Contains("__p0.DbType = DbType.DateTime;", source);
     }
 }

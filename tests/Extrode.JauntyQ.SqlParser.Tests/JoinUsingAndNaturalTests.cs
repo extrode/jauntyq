@@ -59,4 +59,12 @@ public class JoinUsingAndNaturalTests
 
         Assert.All(model.Tables, t => Assert.False(t.Natural));
     }
+
+    [Fact]
+    public void AUsingJoin_StopsItsCandidatesAtTheTableThatBeganItsFromItem()
+    {
+        var model = ParseSql("select b.x from a, c join b using (cid)");
+
+        Assert.Equal(new[] { "c" }, Assert.Single(model.Joins).UsingLeftCandidates);
+    }
 }

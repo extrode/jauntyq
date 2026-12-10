@@ -66,18 +66,23 @@ public static partial class CodeEmitter
         }
 
         // Not in any schema table: the column may be reached through a CTE,
-        // as ResolveColumnType already allows for the parameter's type.
+        // as ResolveColumnType already allows for the parameter's type. Two
+        // CTEs exposing it make the name ambiguous: leave it unresolved.
+        ColumnSchema? match = null;
+        string? matchTable = null;
         for (int i = targetOutOfScope ? 1 : 0; i < query.Tables.Count; i++)
         {
             var table = query.Tables[i];
             var viaCte = ProjectionBuilder.ResolveThroughCtes(table.TableName, param.BoundColumnName, ctes, schema, depth: 0);
-            if (viaCte != null)
-            {
-                tableName = table.TableName;
-                return viaCte;
-            }
+            if (viaCte == null)
+                continue;
+            if (match != null)
+                return null;
+            match = viaCte;
+            matchTable = table.TableName;
         }
-        return null;
+        tableName = matchTable;
+        return match;
     }
 
     private static EmittedParam CreateEmittedParam(string name, string csharpType, bool isNullable,
