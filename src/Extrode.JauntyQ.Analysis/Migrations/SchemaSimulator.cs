@@ -428,6 +428,16 @@ public static class SchemaSimulator
                 table.Indexes.RemoveAll(ix => string.Equals(ix.Name, n.Substring(dot + 1), nameComparison));
             }
         }
+        // MySQL names the primary key's index PRIMARY: dropping it drops the key.
+        if (string.Equals(schema.Dialect, "mysql", StringComparison.OrdinalIgnoreCase) && stmt.TableName.Length > 0 &&
+            stmt.ColumnNames.Exists(n => string.Equals(n, "PRIMARY", StringComparison.OrdinalIgnoreCase)))
+        {
+            foreach (var table in tables)
+            {
+                foreach (var column in table.Columns.Values)
+                    column.IsPrimaryKey = false;
+            }
+        }
     }
 
     /// <summary>

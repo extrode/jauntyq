@@ -26,6 +26,92 @@ public class MigrationParserTests
     }
 
     [Theory]
+    [InlineData("count", "drop not null", false, "int", true)]
+    [InlineData("sum", "drop not null", false, "int", true)]
+    [InlineData("avg", "set not null", true, "int", false)]
+    [InlineData("min", "drop default", false, "int", false)]
+    [InlineData("count", "type bigint", false, "bigint", false)]
+    [InlineData("max", "set data type bigint", false, "bigint", false)]
+    public void AlterColumn_ColumnNamedLikeAnAggregate_AppliesTheChange(string name, string action, bool nullableBefore, string dbType, bool nullable)
+    {
+        var snapshot = new DatabaseSchema { Dialect = "postgres" };
+        snapshot.Tables["page_stats"] = new TableSchema
+        {
+            Name = "page_stats",
+            Columns = new Dictionary<string, ColumnSchema>
+            {
+                [name] = new() { Name = name, DbType = "int", IsNullable = nullableBefore }
+            }
+        };
+
+        var (schema, errors) = SchemaSimulatorTests.Apply(snapshot, $"alter table page_stats alter column {name} {action};");
+
+        Assert.Empty(errors);
+        var column = schema.Tables["page_stats"].Columns[name];
+        Assert.Equal(dbType, column.DbType);
+        Assert.Equal(nullable, column.IsNullable);
+    }
+
+    [Theory]
+    [InlineData("alter table page_stats drop column count;")]
+    [InlineData("alter table page_stats drop column if exists count cascade;")]
+    [InlineData("alter table page_stats drop column id, drop column count;")]
+    public void DropColumn_ColumnNamedLikeAnAggregate_IsDropped(string sql)
+    {
+        var snapshot = new DatabaseSchema { Dialect = "postgres" };
+        snapshot.Tables["page_stats"] = new TableSchema
+        {
+            Name = "page_stats",
+            Columns = new Dictionary<string, ColumnSchema>
+            {
+                ["id"] = new() { Name = "id", DbType = "int" },
+                ["count"] = new() { Name = "count", DbType = "int" },
+                ["hits"] = new() { Name = "hits", DbType = "int" }
+            }
+        };
+
+        var (schema, errors) = SchemaSimulatorTests.Apply(snapshot, sql);
+
+        Assert.Empty(errors);
+        Assert.False(schema.Tables["page_stats"].Columns.ContainsKey("count"));
+        Assert.True(schema.Tables["page_stats"].Columns.ContainsKey("hits"));
+    }
+
+    [Theory]
+    [InlineData("create table t (count int not null, label varchar(10), primary key (count))")]
+    [InlineData("create table t (count int not null, label varchar(10), constraint pk_t primary key clustered (count))")]
+    [InlineData("create table t (count int not null, label varchar(10)); alter table t add primary key (count)")]
+    public void PrimaryKeyList_ColumnNamedLikeAnAggregate_IsTheKey(string sql)
+    {
+        var (schema, errors) = SchemaSimulatorTests.Apply(new DatabaseSchema { Dialect = "sqlserver" }, sql);
+
+        Assert.Empty(errors);
+        Assert.True(schema.Tables["t"].Columns["count"].IsPrimaryKey);
+        Assert.False(schema.Tables["t"].Columns["label"].IsPrimaryKey);
+    }
+
+    [Fact]
+    public void AddColumn_AfterColumnNamedLikeAnAggregate_IsPlacedAfterIt()
+    {
+        var snapshot = new DatabaseSchema { Dialect = "mysql" };
+        snapshot.Tables["t"] = new TableSchema
+        {
+            Name = "t",
+            Columns = new Dictionary<string, ColumnSchema>
+            {
+                ["id"] = new() { Name = "id", DbType = "int" },
+                ["count"] = new() { Name = "count", DbType = "int" },
+                ["hits"] = new() { Name = "hits", DbType = "int" }
+            }
+        };
+
+        var (schema, errors) = SchemaSimulatorTests.Apply(snapshot, "alter table t add column x int after count");
+
+        Assert.Empty(errors);
+        Assert.Equal(new[] { "id", "count", "x", "hits" }, schema.Tables["t"].Columns.Keys.ToArray());
+    }
+
+    [Theory]
     [InlineData("alter table orders add column shipped_at timestamptz","timestamp with time zone", "System.DateTime?")]
     [InlineData("alter table orders add column shipped_at timestamptz(3) not null", "timestamp with time zone", "System.DateTime")]
     [InlineData("alter table orders add column shipped_at timetz", "time with time zone", "System.DateTimeOffset?")]
@@ -1038,7 +1124,7 @@ public class SchemaSimulatorTests
         return schema;
     }
 
-    private static (DatabaseSchema Schema, List<AnalysisDiagnostic> Errors) Apply(DatabaseSchema snapshot, string sql, string file = "0001_test.sql")
+    internal static (DatabaseSchema Schema, List<AnalysisDiagnostic> Errors) Apply(DatabaseSchema snapshot, string sql, string file = "0001_test.sql")
     {
         var errors = new List<AnalysisDiagnostic>();
         var effective = SchemaSimulator.Apply(snapshot,
@@ -1278,6 +1364,61 @@ alter table products add supplier_note nvarchar(50) null;
         Assert.Empty(errors);
         Assert.Empty(schema.Tables["Orders"].Indexes);
         Assert.Equal("IX_Status", Assert.Single(schema.Tables["Customers"].Indexes).Name);
+    }
+
+    [Theory]
+    [InlineData("DROP INDEX IX_A ON t1, UX_B ON t2;")]
+    [InlineData("DROP INDEX IF EXISTS IX_A ON dbo.t1, UX_B ON [dbo].[t2];")]
+    public void DropIndex_SqlServer_SeveralOnClauses_DropsEveryIndex(string sql)
+    {
+        var snapshot = new DatabaseSchema { Dialect = "sqlserver" };
+        snapshot.Tables["t1"] = new TableSchema { Name = "t1" };
+        snapshot.Tables["t1"].Indexes.Add(new IndexSchema { Name = "IX_A", Columns = new List<string> { "a" } });
+        snapshot.Tables["t1"].Indexes.Add(new IndexSchema { Name = "UX_B", Columns = new List<string> { "b" }, IsUnique = true });
+        snapshot.Tables["t2"] = new TableSchema { Name = "t2" };
+        snapshot.Tables["t2"].Indexes.Add(new IndexSchema { Name = "IX_A", Columns = new List<string> { "a" } });
+        snapshot.Tables["t2"].Indexes.Add(new IndexSchema { Name = "UX_B", Columns = new List<string> { "b" }, IsUnique = true });
+
+        var (schema, errors) = Apply(snapshot, sql);
+
+        Assert.Empty(errors);
+        Assert.Equal("UX_B", Assert.Single(schema.Tables["t1"].Indexes).Name);
+        Assert.Equal("IX_A", Assert.Single(schema.Tables["t2"].Indexes).Name);
+    }
+
+    [Theory]
+    [InlineData("mysql", "DROP INDEX `PRIMARY` ON t;", false)]
+    [InlineData("mysql", "DROP INDEX `primary` ON other;", true)]
+    [InlineData("sqlserver", "DROP INDEX [PRIMARY] ON t;", true)]
+    public void DropIndex_MySqlPrimary_DropsThePrimaryKey(string dialect, string sql, bool keyKept)
+    {
+        var snapshot = new DatabaseSchema { Dialect = dialect };
+        snapshot.Tables["t"] = new TableSchema
+        {
+            Name = "t",
+            Columns = new Dictionary<string, ColumnSchema>
+            {
+                ["id"] = new() { Name = "id", DbType = "int", IsPrimaryKey = true },
+                ["name"] = new() { Name = "name", DbType = "varchar", MaxLength = 20 }
+            }
+        };
+        snapshot.Tables["t"].Indexes.Add(new IndexSchema { Name = "PRIMARY", Columns = new List<string> { "id" }, IsUnique = true });
+        snapshot.Tables["other"] = new TableSchema { Name = "other" };
+
+        var (schema, errors) = Apply(snapshot, sql);
+
+        Assert.Empty(errors);
+        Assert.Equal(keyKept, schema.Tables["t"].Columns["id"].IsPrimaryKey);
+        Assert.Equal(keyKept ? 1 : 0, CrudColumnRules.PrimaryKeyColumns(schema.Tables["t"].Columns.Values).Count);
+        Assert.False(schema.Tables["t"].Columns["id"].IsNullable);
+    }
+
+    [Fact]
+    public void DropIndex_OnWithoutTable_IsUnsupported()
+    {
+        var stmt = Assert.Single(MigrationParser.Parse("DROP INDEX IX_A ON ;"));
+
+        Assert.Equal(MigrationStatementKind.Unsupported, stmt.Kind);
     }
 
     [Theory]

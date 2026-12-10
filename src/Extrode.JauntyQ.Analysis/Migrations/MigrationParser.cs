@@ -88,7 +88,7 @@ public static class MigrationParser
             return ParseAlterTable(tokens, raw);
 
         if (Is(tokens, 0, "DROP") && Is(tokens, 1, "INDEX"))
-            return new List<MigrationStatement> { ParseDropIndex(tokens, raw) };
+            return ParseDropIndex(tokens, raw);
 
         // Statements that cannot change the table/column model.
         if ((Is(tokens, 0, "CREATE") && (Is(tokens, 1, "INDEX") || Is(tokens, 1, "UNIQUE"))) ||
@@ -234,12 +234,14 @@ public static class MigrationParser
     }
 
     // DROP INDEX [CONCURRENTLY] [IF EXISTS] name [, name ...] [ON table] [CASCADE|RESTRICT]
-    // Each name keeps its qualifier (SQL Server's "table.name", Postgres's
-    // "schema.name"), which the simulator reads per dialect. An unquoted name
-    // folds to lower case as Postgres does; other dialects match it ignoring case.
-    private static MigrationStatement ParseDropIndex(List<Token> tokens, string raw)
+    // SQL Server also takes "name ON table [, name ON table ...]": one statement
+    // per ON clause. Each name keeps its qualifier (SQL Server's "table.name",
+    // Postgres's "schema.name"), which the simulator reads per dialect. An
+    // unquoted name folds to lower case as Postgres does; other dialects match
+    // it ignoring case.
+    private static List<MigrationStatement> ParseDropIndex(List<Token> tokens, string raw)
     {
-        var stmt = new MigrationStatement { Kind = MigrationStatementKind.DropIndex, RawText = raw };
+        var results = new List<MigrationStatement>();
         int pos = 2;
         if (Is(tokens, pos, "CONCURRENTLY"))
             pos++;
@@ -247,28 +249,36 @@ public static class MigrationParser
             pos += 2;
         while (true)
         {
-            if (pos >= tokens.Count || tokens[pos].Type != TokenType.Identifier)
-                return Unsupported(raw);
-            string name = tokens[pos].Value;
-            bool quoted = tokens[pos].IsQuoted;
-            pos++;
-            while (IsSymbol(tokens, pos, ".") && pos + 1 < tokens.Count && tokens[pos + 1].Type == TokenType.Identifier)
+            var stmt = new MigrationStatement { Kind = MigrationStatementKind.DropIndex, RawText = raw };
+            while (true)
             {
-                name += "." + tokens[pos + 1].Value;
-                quoted = tokens[pos + 1].IsQuoted;
-                pos += 2;
+                if (pos >= tokens.Count || tokens[pos].Type != TokenType.Identifier)
+                    return new List<MigrationStatement> { Unsupported(raw) };
+                string name = tokens[pos].Value;
+                bool quoted = tokens[pos].IsQuoted;
+                pos++;
+                while (IsSymbol(tokens, pos, ".") && pos + 1 < tokens.Count && tokens[pos + 1].Type == TokenType.Identifier)
+                {
+                    name += "." + tokens[pos + 1].Value;
+                    quoted = tokens[pos + 1].IsQuoted;
+                    pos += 2;
+                }
+                stmt.ColumnNames.Add(quoted ? name : name.ToLowerInvariant());
+                if (!IsSymbol(tokens, pos, ","))
+                    break;
+                pos++;
             }
-            stmt.ColumnNames.Add(quoted ? name : name.ToLowerInvariant());
-            if (!IsSymbol(tokens, pos, ","))
-                break;
-            pos++;
-        }
-        if (Is(tokens, pos, "ON"))
-        {
+            results.Add(stmt);
+            if (!Is(tokens, pos, "ON"))
+                return results;
             pos++;
             stmt.TableName = ReadObjectName(tokens, ref pos);
+            if (stmt.TableName.Length == 0)
+                return new List<MigrationStatement> { Unsupported(raw) };
+            if (!IsSymbol(tokens, pos, ","))
+                return results;
+            pos++;
         }
-        return stmt;
     }
 
     /// <summary>One comma-separated action clause within an ALTER TABLE
@@ -436,15 +446,15 @@ public static class MigrationParser
         }
         for (int i = start; i < first.Count; i++)
         {
-            if (first[i].Type == TokenType.Identifier && !(stmt.ColumnNames.Count > 0 && IsDropDependencyKeyword(first[i])))
-                stmt.ColumnNames.Add(BareName(first[i].Value));
+            if (IsColumnName(first[i]) && !(stmt.ColumnNames.Count > 0 && IsDropDependencyKeyword(first[i])))
+                stmt.ColumnNames.Add(ColumnName(first[i]));
         }
         for (int i = 1; i < bodies.Count; i++)
         {
             foreach (var t in bodies[i])
             {
-                if (t.Type == TokenType.Identifier && !(stmt.ColumnNames.Count > 0 && IsDropDependencyKeyword(t)))
-                    stmt.ColumnNames.Add(BareName(t.Value));
+                if (IsColumnName(t) && !(stmt.ColumnNames.Count > 0 && IsDropDependencyKeyword(t)))
+                    stmt.ColumnNames.Add(ColumnName(t));
             }
         }
         return stmt.ColumnNames.Count > 0 ? stmt : Unsupported(raw);
@@ -497,7 +507,7 @@ public static class MigrationParser
         // ParseColumnDef's def[1]-is-identifier check always fails),
         // reporting a fully-modelable nullability change or no-op as
         // JNT9001 unmodeled. Recognize the four forms directly instead.
-        if (isAlterColumn && p < body.Count && body[p].Type == TokenType.Identifier &&
+        if (isAlterColumn && p < body.Count && IsColumnName(body[p]) &&
             (Is(body, p + 1, "SET") || Is(body, p + 1, "DROP")))
         {
             bool isDrop = Is(body, p + 1, "DROP");
@@ -510,7 +520,7 @@ public static class MigrationParser
                     RawText = raw,
                     NullableAfter = isDrop
                 };
-                nullStmt.ColumnNames.Add(BareName(body[p].Value));
+                nullStmt.ColumnNames.Add(ColumnName(body[p]));
                 return nullStmt;
             }
             if (Is(body, p + 2, "DEFAULT"))
@@ -535,7 +545,7 @@ public static class MigrationParser
         // pre-migration value regardless of what's parsed here), so there's
         // no correct way to model this; report it as unmodeled instead of
         // silently corrupting the column's type and facets.
-        if (isAlterColumn && p < body.Count && body[p].Type == TokenType.Identifier &&
+        if (isAlterColumn && p < body.Count && IsColumnName(body[p]) &&
             (Is(body, p + 1, "ADD") || Is(body, p + 1, "DROP") || Is(body, p + 1, "SET")) &&
             (Is(body, p + 2, "GENERATED") || Is(body, p + 2, "IDENTITY")))
         {
@@ -557,7 +567,7 @@ public static class MigrationParser
         {
             if (Is(body, typeAt, "SET") && Is(body, typeAt + 1, "DATA") && Is(body, typeAt + 2, "TYPE"))
                 typeAt += 2;
-            if (p < body.Count && body[p].Type == TokenType.Identifier && Is(body, typeAt, "TYPE"))
+            if (p < body.Count && IsColumnName(body[p]) && Is(body, typeAt, "TYPE"))
                 typeOnly = true;
         }
 
@@ -944,9 +954,9 @@ public static class MigrationParser
                 pos++;
                 continue;
             }
-            if (Is(def, pos, "AFTER") && pos + 1 < def.Count && def[pos + 1].Type == TokenType.Identifier)
+            if (Is(def, pos, "AFTER") && pos + 1 < def.Count && IsColumnName(def[pos + 1]))
             {
-                after = BareName(def[pos + 1].Value);
+                after = ColumnName(def[pos + 1]);
                 pos += 2;
                 continue;
             }
@@ -1124,8 +1134,8 @@ public static class MigrationParser
         {
             if (tokens[i].Type == TokenType.Symbol && tokens[i].Value == ")")
                 break;
-            if (tokens[i].Type == TokenType.Identifier)
-                names.Add(BareName(tokens[i].Value));
+            if (IsColumnName(tokens[i]))
+                names.Add(ColumnName(tokens[i]));
         }
         return names;
     }

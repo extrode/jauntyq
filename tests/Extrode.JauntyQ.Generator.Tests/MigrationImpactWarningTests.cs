@@ -91,18 +91,16 @@ public class MigrationImpactWarningTests
     }
 
     [Fact]
-    public void DroppedColumnUnderSelectStar_EmitsJNT9004()
+    public void DroppedColumnUnderExistsSelectStar_IsSafe_NoJNT9004()
     {
         var result = Run(
             ("db/Products/AnyProducts.sql",
                 "select p.product_id\nfrom products p\nwhere exists (select * from products q where q.product_id = p.product_id)"),
             ("db/migrations/0001_drop_reorder.sql", "alter table products drop column reorder_level"));
 
-        // A top-level "*" is JNT3002; a subquery "*" passes validation, so the
-        // dropped column it returned surfaces here as BREAKING
-        var warning = Assert.Single(result.Diagnostics, d => d.Id == "JNT9004");
-        Assert.Contains("products.reorder_level", warning.GetMessage());
-        Assert.EndsWith("(BREAKING: a pending migration removed what this query reads)", warning.GetMessage());
+        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "JNT9004");
+        Assert.DoesNotContain(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        Assert.Contains(result.Results[0].GeneratedSources, s => s.HintName == "Products.AnyProducts.g.cs");
     }
 
     [Fact]

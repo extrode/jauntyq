@@ -56,6 +56,23 @@ condensed.
   is now typed `int`, like a direct `COUNT`, instead of `long`, which threw `InvalidCastException`.
 - SQL Server: a `bit` column compared with `<>`, `<`, `>`, `<=` or `>=` against a literal other than 0/1
   no longer raises a false JNT5002; only equality and writes are checked, as for the other literal arms.
+- Migrations: `ALTER COLUMN` on a column named `count`, `sum`, `avg`, `min` or `max` (postgres
+  `SET`/`DROP NOT NULL`, `SET`/`DROP DEFAULT`, `[SET DATA] TYPE`) now applies the change. Since
+  0.8.0 the action keyword was read as the column's new type (`drop not null` gave type `drop`,
+  NOT NULL).
+- Migrations: a column named `count`, `sum`, `avg`, `min` or `max` is now accepted in `DROP COLUMN`,
+  in a `PRIMARY KEY (...)` or `REFERENCES t (...)` column list, and after MySQL's `AFTER`. Before,
+  `DROP COLUMN count` raised a false JNT9001 and kept the column, `PRIMARY KEY (count)` set no key,
+  and `AFTER count` placed the new column last.
+- Migrations: SQL Server `DROP INDEX a ON t1, b ON t2` now drops every listed index. Before, only
+  the first was dropped and the rest were ignored without a diagnostic. `DROP INDEX a ON` with no
+  table now raises JNT9001.
+- Migrations: MySQL ``DROP INDEX `PRIMARY` ON t`` now drops the table's primary key. Before, the
+  index entry went but the columns kept `IsPrimaryKey`, so upsert and by-key methods were still
+  generated against a key that no longer exists.
+- Migration impact: a `*` inside a subquery no longer counts as reading the outer query's tables,
+  and a `*` in an `EXISTS (...)` select list reads no column at all. Before, dropping any column of
+  the outer table (or of the EXISTS table) marked the query BREAKING (JNT9004).
 
 ## [0.8.0] - 2026-12-10
 
