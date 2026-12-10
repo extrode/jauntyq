@@ -270,6 +270,19 @@ public class ResultDirectiveTests
         Assert.Equal(Source(keyword, "Events.Recent.g.cs"), source);
     }
 
+    [Theory]
+    [InlineData("-- @result (int ProductId)\ninsert into products (product_name) output inserted.product_id values (@productName)")]
+    [InlineData("-- @first\ninsert into products (product_name) output inserted.product_id values (@productName)")]
+    public void ResultOrFirst_OnSqlServerOutputClause_ReportsJNT3003WithoutReturning(string sql)
+    {
+        var result = RunWith(SqlServerSchemaJson, ("db/Products/Add.sql", sql));
+
+        string message = Message(result, "JNT3003")!;
+        Assert.Contains("OUTPUT", message);
+        Assert.DoesNotContain("RETURNING", message);
+        Assert.Null(Source(result, "Products.Add.g.cs"));
+    }
+
     [Fact]
     public void Inline_MissingColumn_ReportsJNT3012NamingIt()
     {

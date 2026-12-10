@@ -496,10 +496,13 @@ public partial class JauntyQGenerator : IIncrementalGenerator
             && queryModel.StatementType != StatementType.Select
             && !queryModel.HasReturning)
         {
-            diagnostics.Add(DiagnosticInfo.From(JauntyDiagnostics.JNT3003,
-                "-- @first is only valid on a SELECT or on a statement with a RETURNING clause: " +
-                $"a plain {queryModel.StatementType.ToString().ToUpperInvariant()} produces no rows for it to " +
-                "reduce, so the directive would be silently ignored. Remove it, or add RETURNING."));
+            diagnostics.Add(DiagnosticInfo.From(JauntyDiagnostics.JNT3003, HasOutputClause(tokens)
+                ? "-- @first is not valid here: the generated " +
+                  "method does not read the rows of an OUTPUT clause, so the directive would be silently ignored. " +
+                  "Remove it, or the OUTPUT clause."
+                : "-- @first is only valid on a SELECT or on a statement with a RETURNING clause: " +
+                  $"a plain {queryModel.StatementType.ToString().ToUpperInvariant()} produces no rows for it to " +
+                  "reduce, so the directive would be silently ignored. Remove it, or add RETURNING."));
             return FileResult.WithDiagnostics(entityName, methodName, diagnostics.ToImmutable());
         }
 
@@ -512,10 +515,13 @@ public partial class JauntyQGenerator : IIncrementalGenerator
             && !queryModel.HasReturning)
         {
             string form = directives.ResultTypeName ?? "(...)";
-            diagnostics.Add(DiagnosticInfo.From(JauntyDiagnostics.JNT3003,
-                $"-- @result {form} is only valid on a SELECT or on a statement with a RETURNING clause: " +
-                $"a plain {queryModel.StatementType.ToString().ToUpperInvariant()} returns the rows-affected count, " +
-                "so the directive would be silently ignored. Remove it (or write -- @result void), or add RETURNING."));
+            diagnostics.Add(DiagnosticInfo.From(JauntyDiagnostics.JNT3003, HasOutputClause(tokens)
+                ? $"-- @result {form} is not valid here: the " +
+                  "generated method does not read the rows of an OUTPUT clause and returns the rows-affected count, " +
+                  "so the directive would be silently ignored. Remove it, or the OUTPUT clause."
+                : $"-- @result {form} is only valid on a SELECT or on a statement with a RETURNING clause: " +
+                  $"a plain {queryModel.StatementType.ToString().ToUpperInvariant()} returns the rows-affected count, " +
+                  "so the directive would be silently ignored. Remove it (or write -- @result void), or add RETURNING."));
             return FileResult.WithDiagnostics(entityName, methodName, diagnostics.ToImmutable());
         }
 
