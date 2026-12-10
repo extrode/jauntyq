@@ -638,6 +638,7 @@ class Extrode.JauntyQ.SqlParser.IR.TableRef
     prop Join:JoinKind
     prop Natural:Boolean
     prop OnAtoms:List<PredicateAtom>
+    prop StartsFromItem:Boolean
     prop TableName:String
     prop UsingColumns:List<String>
 enum Extrode.JauntyQ.SqlParser.IR.UpsertKind

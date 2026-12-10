@@ -53,4 +53,12 @@ public class TableRef
     /// applies the merge.
     /// </summary>
     public bool Natural { get; set; }
+
+    /// <summary>
+    /// True when this table begins a FROM item: the first FROM table, a table
+    /// after a top-level comma, or an UPDATE/DELETE target. A USING join's
+    /// left tree stops here; <see cref="JoinKind.None"/> alone cannot tell
+    /// this from an INNER JOIN.
+    /// </summary>
+    public bool StartsFromItem { get; set; }
 }

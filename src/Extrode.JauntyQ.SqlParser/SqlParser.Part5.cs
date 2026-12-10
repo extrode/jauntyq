@@ -361,7 +361,7 @@ public static partial class SqlParser
         {
             string tableName = StripQualifier(tokens[pos].Value);
             model.TargetTable = tableName;
-            model.Tables.Add(new TableRef { TableName = tableName, Alias = string.Empty });
+            model.Tables.Add(new TableRef { TableName = tableName, Alias = string.Empty, StartsFromItem = true });
             model.TargetAlias = ReadTargetAlias(tokens, pos + 1);
         }
 
