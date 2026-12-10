@@ -44,7 +44,7 @@ public class MigrationParserTests
             }
         };
 
-        var (schema, errors) = Apply(snapshot, $"alter table page_stats alter column {name} {action};");
+        var (schema, errors) = SchemaSimulatorTests.Apply(snapshot, $"alter table page_stats alter column {name} {action};");
 
         Assert.Empty(errors);
         var column = schema.Tables["page_stats"].Columns[name];
@@ -70,7 +70,7 @@ public class MigrationParserTests
             }
         };
 
-        var (schema, errors) = Apply(snapshot, sql);
+        var (schema, errors) = SchemaSimulatorTests.Apply(snapshot, sql);
 
         Assert.Empty(errors);
         Assert.False(schema.Tables["page_stats"].Columns.ContainsKey("count"));
@@ -83,7 +83,7 @@ public class MigrationParserTests
     [InlineData("create table t (count int not null, label varchar(10)); alter table t add primary key (count)")]
     public void PrimaryKeyList_ColumnNamedLikeAnAggregate_IsTheKey(string sql)
     {
-        var (schema, errors) = Apply(new DatabaseSchema { Dialect = "sqlserver" }, sql);
+        var (schema, errors) = SchemaSimulatorTests.Apply(new DatabaseSchema { Dialect = "sqlserver" }, sql);
 
         Assert.Empty(errors);
         Assert.True(schema.Tables["t"].Columns["count"].IsPrimaryKey);
@@ -105,7 +105,7 @@ public class MigrationParserTests
             }
         };
 
-        var (schema, errors) = Apply(snapshot, "alter table t add column x int after count");
+        var (schema, errors) = SchemaSimulatorTests.Apply(snapshot, "alter table t add column x int after count");
 
         Assert.Empty(errors);
         Assert.Equal(new[] { "id", "count", "x", "hits" }, schema.Tables["t"].Columns.Keys.ToArray());
@@ -1124,7 +1124,7 @@ public class SchemaSimulatorTests
         return schema;
     }
 
-    private static (DatabaseSchema Schema, List<AnalysisDiagnostic> Errors) Apply(DatabaseSchema snapshot, string sql, string file = "0001_test.sql")
+    internal static (DatabaseSchema Schema, List<AnalysisDiagnostic> Errors) Apply(DatabaseSchema snapshot, string sql, string file = "0001_test.sql")
     {
         var errors = new List<AnalysisDiagnostic>();
         var effective = SchemaSimulator.Apply(snapshot,
