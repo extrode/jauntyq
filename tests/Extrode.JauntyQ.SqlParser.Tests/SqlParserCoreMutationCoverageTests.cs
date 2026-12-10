@@ -118,6 +118,24 @@ public class SqlParserCoreMutationCoverageTests
         Assert.False(col.InferredNotNull);
     }
 
+    [Theory]
+    [InlineData("SELECT id, payload IS DOCUMENT AS b FROM feeds", false)]
+    [InlineData("SELECT id, payload IS NOT DOCUMENT AS b FROM feeds", false)]
+    [InlineData("SELECT id, body IS NORMALIZED AS b FROM feeds", false)]
+    [InlineData("SELECT id, body IS NOT NFC NORMALIZED AS b FROM feeds", false)]
+    [InlineData("SELECT id, body IS JSON OBJECT AS b FROM feeds", false)]
+    [InlineData("SELECT id, y IS NULL AND payload IS DOCUMENT AS b FROM feeds", false)]
+    [InlineData("SELECT id, flag IS TRUE AS b FROM feeds", true)]
+    [InlineData("SELECT id, flag IS NOT false AS b FROM feeds", true)]
+    [InlineData("SELECT id, flag IS UNKNOWN AS b FROM feeds", true)]
+    [InlineData("SELECT id, a IS NOT DISTINCT FROM b AS b FROM feeds", true)]
+    public void TopLevelIs_NotNullOnlyForNeverNullForms(string sql, bool notNull)
+    {
+        var col = Expr(ParseSql(sql), "b");
+        Assert.Equal("boolean", col.InferredDbType);
+        Assert.Equal(notNull, col.InferredNotNull);
+    }
+
     [Fact]
     public void IsNullBesideComparison_InfersNullableBoolean()
     {

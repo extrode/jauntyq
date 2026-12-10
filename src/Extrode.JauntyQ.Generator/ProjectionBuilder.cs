@@ -314,10 +314,16 @@ public static class ProjectionBuilder
                 // No inference -> unresolved, exactly as before.
                 if (string.IsNullOrEmpty(source.InferredDbType))
                     return null;
+                // Same SQL Server COUNT downgrade as BuildExpressionColumn:
+                // the parser's only "bigint" claim is COUNT, which is int there.
+                string inferred = source.InferredDbType!;
+                if (inferred == "bigint" &&
+                    string.Equals(schema.Dialect, "sqlserver", StringComparison.OrdinalIgnoreCase))
+                    inferred = "int";
                 return new ColumnSchema
                 {
                     Name = columnName,
-                    DbType = source.InferredDbType!,
+                    DbType = inferred,
                     IsNullable = !source.InferredNotNull
                 };
             }

@@ -49,6 +49,13 @@ condensed.
   splitter and the CommandText indent formatter. Before, `name # display name` became an
   expression (false JNT3004), `@t # scoped` broke the tenant-scope proof, and `# don't` gave a
   false JNT1002. On other dialects `#` is still an operator.
+- Parser: a top-level Postgres `IS [NOT] DOCUMENT`, `IS [NOT] [form] NORMALIZED` or `IS JSON`
+  predicate now infers a nullable boolean (`bool?`). Only `IS [NOT] NULL`, `IS [NOT] TRUE/FALSE/UNKNOWN`
+  and `IS [NOT] DISTINCT FROM` still infer NOT NULL; a NULL argument no longer throws at read time.
+- SQL Server: a `COUNT` projected through a CTE (`with c as (select count(*) as n ...) select c.n from c`)
+  is now typed `int`, like a direct `COUNT`, instead of `long`, which threw `InvalidCastException`.
+- SQL Server: a `bit` column compared with `<>`, `<`, `>`, `<=` or `>=` against a literal other than 0/1
+  no longer raises a false JNT5002; only equality and writes are checked, as for the other literal arms.
 
 ## [0.8.0] - 2026-12-10
 
