@@ -13,8 +13,13 @@ namespace Extrode.JauntyQ.Analysis.Diff;
 /// </summary>
 public static class StructuralSchemaDiff
 {
-    public static SchemaDelta Compute(DatabaseSchema baseline, DatabaseSchema effective)
+    // createdTables: the tables the migration created, as recorded by
+    // SchemaSimulator.Apply. The simulator does not model CREATE INDEX or inline
+    // UNIQUE/PRIMARY KEY as indexes, so a created table has none; its index
+    // changes are skipped rather than reported as every unique index removed.
+    public static SchemaDelta Compute(DatabaseSchema baseline, DatabaseSchema effective, IEnumerable<string>? createdTables = null)
     {
+        var created = new HashSet<string>(createdTables ?? Array.Empty<string>(), StringComparer.Ordinal);
         var addedTables = new List<string>();
         var removedTables = new List<string>();
         var modifiedTables = new List<TableDelta>();
@@ -32,7 +37,7 @@ public static class StructuralSchemaDiff
                 continue;
             }
 
-            var delta = CompareTable(table, after, baseline, effective);
+            var delta = CompareTable(table, after, baseline, effective, created.Contains(after.Name));
             if (delta != null)
                 modifiedTables.Add(delta);
         }
@@ -46,7 +51,7 @@ public static class StructuralSchemaDiff
         return new SchemaDelta(addedTables, removedTables, modifiedTables, effective.Tables.Keys);
     }
 
-    private static TableDelta? CompareTable(TableSchema baseline, TableSchema effective, DatabaseSchema baselineSchema, DatabaseSchema effectiveSchema)
+    private static TableDelta? CompareTable(TableSchema baseline, TableSchema effective, DatabaseSchema baselineSchema, DatabaseSchema effectiveSchema, bool recreated)
     {
         var added = new List<string>();
         var removed = new List<string>();
@@ -79,7 +84,7 @@ public static class StructuralSchemaDiff
         // Only unique indexes are recorded when added or removed: a plain index
         // changes speed, never what a query returns or whether it succeeds.
         var indexes = new List<IndexChange>();
-        foreach (var ix in baseline.Indexes)
+        foreach (var ix in recreated ? new List<IndexSchema>() : baseline.Indexes)
         {
             var after = FindIndex(effective.Indexes, ix.Name, baseline.Indexes);
             if (after == null)
@@ -90,7 +95,7 @@ public static class StructuralSchemaDiff
             else if (ix.IsUnique != after.IsUnique)
                 indexes.Add(new IndexChange(ix.Name, IndexChangeKind.Uniqueness));
         }
-        foreach (var ix in effective.Indexes)
+        foreach (var ix in recreated ? new List<IndexSchema>() : effective.Indexes)
         {
             if (ix.IsUnique && FindIndex(baseline.Indexes, ix.Name, effective.Indexes) == null)
                 indexes.Add(new IndexChange(ix.Name, IndexChangeKind.Added));

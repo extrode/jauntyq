@@ -152,7 +152,8 @@ public sealed class SchemaDelta
     public IReadOnlyList<IndexChange> FindIndexChanges(string table) =>
         FindTableDelta(table)?.IndexChanges ?? Array.Empty<IndexChange>();
 
-    private TableDelta? FindTableDelta(string table) =>
+    /// <summary>The delta of a surviving modified table, matched as column lookups match it; null if unchanged.</summary>
+    internal TableDelta? FindTableDelta(string table) =>
         Find(ModifiedTables, t => t.Table, table, _effectiveTables);
 
     /// <summary>The exact match, else a case-insensitive one unless

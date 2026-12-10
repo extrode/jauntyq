@@ -171,10 +171,11 @@ internal sealed class SchemaState
             // post-migration world, so a breaking migration fails this build
             // instead of the deploy.
             var snapshotDiagnostics = ImmutableArray.CreateBuilder<DiagnosticInfo>();
-            var effectiveFromJson = ApplyMigrations(snapshot, migrations, snapshotDiagnostics);
+            var createdTables = new System.Collections.Generic.HashSet<string>();
+            var effectiveFromJson = ApplyMigrations(snapshot, migrations, snapshotDiagnostics, createdTables);
             // SchemaSimulator.Apply works on a clone, so `snapshot` is still the
             // pre-migration baseline for the impact delta.
-            var jsonDelta = StructuralSchemaDiff.Compute(snapshot, effectiveFromJson);
+            var jsonDelta = StructuralSchemaDiff.Compute(snapshot, effectiveFromJson, createdTables);
             return new SchemaState(effectiveFromJson, parseFailed: false,
                 snapshotDiagnostics.ToImmutable(), jsonDelta);
         }
@@ -213,14 +214,15 @@ internal sealed class SchemaState
         var baseSchema = new DatabaseSchema { Dialect = dialectOverride! };
         var ddlDiagnostics = ImmutableArray.CreateBuilder<DiagnosticInfo>();
         var ddlBuilt = ApplyMigrations(baseSchema, ddlFiles, ddlDiagnostics);
+        var migrationCreated = new System.Collections.Generic.HashSet<string>();
         var effective = migrations.IsDefaultOrEmpty
             ? ddlBuilt
-            : ApplyMigrations(ddlBuilt, migrations, ddlDiagnostics);
+            : ApplyMigrations(ddlBuilt, migrations, ddlDiagnostics, migrationCreated);
 
         // Impact delta only when migrations were applied on top of the DDL base.
         var ddlDelta = migrations.IsDefaultOrEmpty
             ? null
-            : StructuralSchemaDiff.Compute(ddlBuilt, effective);
+            : StructuralSchemaDiff.Compute(ddlBuilt, effective, migrationCreated);
 
         return new SchemaState(effective, parseFailed: false, ddlDiagnostics.ToImmutable(), ddlDelta);
     }
@@ -235,7 +237,8 @@ internal sealed class SchemaState
     private static DatabaseSchema ApplyMigrations(
         DatabaseSchema baseSchema,
         ImmutableArray<(string Name, string Text)> files,
-        ImmutableArray<DiagnosticInfo>.Builder diagnostics)
+        ImmutableArray<DiagnosticInfo>.Builder diagnostics,
+        System.Collections.Generic.ICollection<string>? createdTables = null)
     {
         var ordered = new System.Collections.Generic.List<(string Name, string Text)>(files);
         ordered.Sort(static (a, b) => MigrationOrder.Compare(a.Name, b.Name));
@@ -245,7 +248,7 @@ internal sealed class SchemaState
             parsed.Add((file.Name, MigrationParser.Parse(file.Text, baseSchema.Dialect)));
 
         var diags = new System.Collections.Generic.List<AnalysisDiagnostic>();
-        var effective = SchemaSimulator.Apply(baseSchema, parsed, diags);
+        var effective = SchemaSimulator.Apply(baseSchema, parsed, diags, createdTables);
 
         foreach (var d in diags)
             diagnostics.Add(DiagnosticInfo.From(MigrationDescriptor(d.Code), d.Message));
