@@ -20,6 +20,10 @@ condensed.
   under the bare parent-table name; SQL Server already dropped it. Before, a join to a same-named
   table in the extracted schema matched the foreign key, so JNT8006 stayed silent and the N+1
   analysis paired the child with the wrong parent.
+- SQL Server: alias types and table-type members over a non-string type (`int`, `datetime2`,
+  `decimal`, ...) no longer record their storage bytes as MaxLength, and `text`/`ntext`/`image`
+  aliases report the INFORMATION_SCHEMA length instead of 16. Before, a migration adding a column
+  of such an alias raised a false JNT5001, and re-declaring one reported a max-length change.
 
 ## [0.8.0] - 2026-12-10
 

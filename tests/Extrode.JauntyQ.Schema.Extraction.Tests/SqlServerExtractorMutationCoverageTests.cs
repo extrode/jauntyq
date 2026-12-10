@@ -219,13 +219,13 @@ public class SqlServerExtractorMutationCoverageTests : IClassFixture<SqlServerMu
             Assert.Equal(UserTypeKind.Alias, types[name].Kind);
         }
 
-        Assert.Equal(("decimal", false, 9, 12, 4), Facets(types["dec_t"]));
-        Assert.Equal(("numeric", true, 5, 9, 3), Facets(types["num_t"]));
-        Assert.Equal(("money", true, 8, 19, 4), Facets(types["cash_t"]));
-        Assert.Equal(("smallmoney", true, 4, 10, 4), Facets(types["small_cash_t"]));
+        Assert.Equal(("decimal", false, (int?)null, 12, 4), Facets(types["dec_t"]));
+        Assert.Equal(("numeric", true, (int?)null, 9, 3), Facets(types["num_t"]));
+        Assert.Equal(("money", true, (int?)null, 19, 4), Facets(types["cash_t"]));
+        Assert.Equal(("smallmoney", true, (int?)null, 10, 4), Facets(types["small_cash_t"]));
         Assert.Equal(("varchar", false, 20, (int?)null, (int?)null), Facets(types["code_t"]));
         Assert.Equal(("nvarchar", true, 50, (int?)null, (int?)null), Facets(types["label_t"]));
-        Assert.Equal(("int", true, 4, (int?)null, (int?)null), Facets(types["count_t"]));
+        Assert.Equal(("int", true, (int?)null, (int?)null, (int?)null), Facets(types["count_t"]));
 
         static (string?, bool, int?, int?, int?) Facets(UserTypeSchema t) =>
             (t.UnderlyingDbType, t.IsNullable, t.MaxLength, t.Precision, t.Scale);
@@ -246,11 +246,11 @@ public class SqlServerExtractorMutationCoverageTests : IClassFixture<SqlServerMu
             {
                 ("sku", "varchar", false, 20, null, null),
                 ("label", "nvarchar", true, 30, null, null),
-                ("price", "decimal", false, 9, 10, 2),
-                ("ratio", "numeric", true, 5, 6, 3),
-                ("amount", "money", true, 8, 19, 4),
-                ("fee", "smallmoney", true, 4, 10, 4),
-                ("qty", "int", false, 4, null, null),
+                ("price", "decimal", false, null, 10, 2),
+                ("ratio", "numeric", true, null, 6, 3),
+                ("amount", "money", true, null, 19, 4),
+                ("fee", "smallmoney", true, null, 10, 4),
+                ("qty", "int", false, null, null, null),
                 ("body", "nvarchar", true, -1, null, null)
             },
             tt.Members.Select(m => (m.Name, m.DbType, m.IsNullable, m.MaxLength, m.Precision, m.Scale)));
