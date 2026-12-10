@@ -11,6 +11,9 @@ condensed.
 
 ## [Unreleased]
 
+### Fixed
+- `-- @each` list elements are now bound as `@__ids_0`, `@__ids_1`, ... instead of `@ids0`, `@ids1`, .... The old names could equal another parameter of the same query: a scalar `@ids0`, or element 0 of a second `-- @each ids1` once `ids` had 11 or more elements. The command then carried the same parameter name twice, which a driver can reject or resolve to the wrong value. User parameters cannot start with `__` (JNT2012), so the new names cannot clash.
+
 ## [0.8.1] - 2026-12-10
 
 ### Fixed

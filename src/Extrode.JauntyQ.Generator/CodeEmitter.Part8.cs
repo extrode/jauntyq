@@ -306,6 +306,9 @@ public static partial class CodeEmitter
             return;
         }
 
+        // Element names are @__{name}_{i}: JNT2012 bars user parameters from the
+        // "__" prefix, so they cannot equal a scalar (@ids0) or another @each
+        // list's elements (@a10 vs @a1 element 0). Binding in Part3 must match.
         foreach (var ep in eachParams)
         {
             string loopVar = $"__i_{ep.Name}";
@@ -313,7 +316,7 @@ public static partial class CodeEmitter
             sb.AppendLine($"                for (int {loopVar} = 0; {loopVar} < {ep.CSharpName}.Count; {loopVar}++)");
             sb.AppendLine("                {");
             sb.AppendLine($"                    if ({loopVar} > 0) __each_{ep.Name}.Append(',');");
-            sb.AppendLine($"                    __each_{ep.Name}.Append(\"@{ep.Name}\").Append({loopVar});");
+            sb.AppendLine($"                    __each_{ep.Name}.Append(\"@__{ep.Name}_\").Append({loopVar});");
             sb.AppendLine("                }");
         }
 

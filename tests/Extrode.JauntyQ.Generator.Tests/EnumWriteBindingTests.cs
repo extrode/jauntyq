@@ -167,7 +167,7 @@ public class EnumWriteBindingTests
              "-- @each status\nselect id, status from orders where status in (@status)"));
 
         Assert.Matches(
-            @"ParameterName = ""@status"" \+ __ib_status \};\s*\r?\n\s*\w+\.NpgsqlDbType = NpgsqlDbType\.Unknown;",
+            @"ParameterName = ""@__status_"" \+ __ib_status \};\s*\r?\n\s*\w+\.NpgsqlDbType = NpgsqlDbType\.Unknown;",
             src);
     }
 
@@ -183,7 +183,7 @@ public class EnumWriteBindingTests
              "-- @each status\nselect id, status from orders where status in (@status)"));
 
         Assert.Matches(
-            @"ParameterName = ""@status"" \+ __ib_status;\s*\r?\n\s*\w+\.DbType = DbType\.String;",
+            @"ParameterName = ""@__status_"" \+ __ib_status;\s*\r?\n\s*\w+\.DbType = DbType\.String;",
             src);
     }
 

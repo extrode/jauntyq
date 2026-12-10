@@ -355,13 +355,13 @@ public static partial class CodeEmitter
             if (string.Equals(dialect, "postgres", StringComparison.OrdinalIgnoreCase))
             {
                 string npgsqlParameterTypeForEnum = TypeRef(schema, "NpgsqlParameter", "Npgsql");
-                sb.AppendLine($"                    var {varName} = new {npgsqlParameterTypeForEnum} {{ ParameterName = \"@{param.Name}\" + {loopVar} }};");
+                sb.AppendLine($"                    var {varName} = new {npgsqlParameterTypeForEnum} {{ ParameterName = \"@__{param.Name}_\" + {loopVar} }};");
                 sb.AppendLine($"                    {varName}.NpgsqlDbType = {npgsqlDbTypeEnum}.Unknown;");
             }
             else
             {
                 sb.AppendLine($"                    DbParameter {varName} = __cmd.CreateParameter();");
-                sb.AppendLine($"                    {varName}.ParameterName = \"@{param.Name}\" + {loopVar};");
+                sb.AppendLine($"                    {varName}.ParameterName = \"@__{param.Name}_\" + {loopVar};");
                 sb.AppendLine($"                    {varName}.DbType = {dbTypeEnum}.String;");
             }
             // A nullable enum element is OrderStatus?, which ToWire cannot
@@ -383,11 +383,11 @@ public static partial class CodeEmitter
             sb.AppendLine("                {");
             if (IsNonNullableValueType(elementType, schema))
             {
-                sb.AppendLine($"                    __cmd.Parameters.Add(new {npgsqlParameterType}<{ShortenValueTypeName(schema, elementType)}> {{ ParameterName = \"@{param.Name}\" + {loopVar}, TypedValue = {param.CSharpName}[{loopVar}] }});");
+                sb.AppendLine($"                    __cmd.Parameters.Add(new {npgsqlParameterType}<{ShortenValueTypeName(schema, elementType)}> {{ ParameterName = \"@__{param.Name}_\" + {loopVar}, TypedValue = {param.CSharpName}[{loopVar}] }});");
             }
             else
             {
-                sb.AppendLine($"                    var {varName} = new {npgsqlParameterType} {{ ParameterName = \"@{param.Name}\" + {loopVar} }};");
+                sb.AppendLine($"                    var {varName} = new {npgsqlParameterType} {{ ParameterName = \"@__{param.Name}_\" + {loopVar} }};");
                 if (adoDbType != null)
                     sb.AppendLine($"                    {varName}.DbType = {dbTypeEnum}.{adoDbType};");
                 sb.AppendLine($"                    {varName}.Value = (object?){param.CSharpName}[{loopVar}] ?? {dbNull}.Value;");
@@ -407,7 +407,7 @@ public static partial class CodeEmitter
         // and emits a spurious CS8602 on the second dereference.
         sb.AppendLine($"                    var {elementVar} = {param.CSharpName}[{loopVar}];");
         sb.AppendLine($"                    DbParameter {varName} = __cmd.CreateParameter();");
-        sb.AppendLine($"                    {varName}.ParameterName = \"@{param.Name}\" + {loopVar};");
+        sb.AppendLine($"                    {varName}.ParameterName = \"@__{param.Name}_\" + {loopVar};");
         if (adoDbType != null)
             sb.AppendLine($"                    {varName}.DbType = {dbTypeEnum}.{adoDbType};");
         // -- @each params are always comparison (IN-list) params, never write
