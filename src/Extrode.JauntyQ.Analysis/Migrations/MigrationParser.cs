@@ -428,15 +428,15 @@ public static class MigrationParser
         }
         for (int i = start; i < first.Count; i++)
         {
-            if (first[i].Type == TokenType.Identifier && !(stmt.ColumnNames.Count > 0 && IsDropDependencyKeyword(first[i])))
-                stmt.ColumnNames.Add(BareName(first[i].Value));
+            if (IsColumnName(first[i]) && !(stmt.ColumnNames.Count > 0 && IsDropDependencyKeyword(first[i])))
+                stmt.ColumnNames.Add(ColumnName(first[i]));
         }
         for (int i = 1; i < bodies.Count; i++)
         {
             foreach (var t in bodies[i])
             {
-                if (t.Type == TokenType.Identifier && !(stmt.ColumnNames.Count > 0 && IsDropDependencyKeyword(t)))
-                    stmt.ColumnNames.Add(BareName(t.Value));
+                if (IsColumnName(t) && !(stmt.ColumnNames.Count > 0 && IsDropDependencyKeyword(t)))
+                    stmt.ColumnNames.Add(ColumnName(t));
             }
         }
         return stmt.ColumnNames.Count > 0 ? stmt : Unsupported(raw);
@@ -936,9 +936,9 @@ public static class MigrationParser
                 pos++;
                 continue;
             }
-            if (Is(def, pos, "AFTER") && pos + 1 < def.Count && def[pos + 1].Type == TokenType.Identifier)
+            if (Is(def, pos, "AFTER") && pos + 1 < def.Count && IsColumnName(def[pos + 1]))
             {
-                after = BareName(def[pos + 1].Value);
+                after = ColumnName(def[pos + 1]);
                 pos += 2;
                 continue;
             }
@@ -1116,8 +1116,8 @@ public static class MigrationParser
         {
             if (tokens[i].Type == TokenType.Symbol && tokens[i].Value == ")")
                 break;
-            if (tokens[i].Type == TokenType.Identifier)
-                names.Add(BareName(tokens[i].Value));
+            if (IsColumnName(tokens[i]))
+                names.Add(ColumnName(tokens[i]));
         }
         return names;
     }

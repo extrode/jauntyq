@@ -16,6 +16,10 @@ condensed.
   `SET`/`DROP NOT NULL`, `SET`/`DROP DEFAULT`, `[SET DATA] TYPE`) now applies the change. Since
   0.8.0 the action keyword was read as the column's new type (`drop not null` gave type `drop`,
   NOT NULL).
+- Migrations: a column named `count`, `sum`, `avg`, `min` or `max` is now accepted in `DROP COLUMN`,
+  in a `PRIMARY KEY (...)` or `REFERENCES t (...)` column list, and after MySQL's `AFTER`. Before,
+  `DROP COLUMN count` raised a false JNT9001 and kept the column, `PRIMARY KEY (count)` set no key,
+  and `AFTER count` placed the new column last.
 
 ## [0.8.0] - 2026-12-10
 

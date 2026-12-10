@@ -53,6 +53,65 @@ public class MigrationParserTests
     }
 
     [Theory]
+    [InlineData("alter table page_stats drop column count;")]
+    [InlineData("alter table page_stats drop column if exists count cascade;")]
+    [InlineData("alter table page_stats drop column id, drop column count;")]
+    public void DropColumn_ColumnNamedLikeAnAggregate_IsDropped(string sql)
+    {
+        var snapshot = new DatabaseSchema { Dialect = "postgres" };
+        snapshot.Tables["page_stats"] = new TableSchema
+        {
+            Name = "page_stats",
+            Columns = new Dictionary<string, ColumnSchema>
+            {
+                ["id"] = new() { Name = "id", DbType = "int" },
+                ["count"] = new() { Name = "count", DbType = "int" },
+                ["hits"] = new() { Name = "hits", DbType = "int" }
+            }
+        };
+
+        var (schema, errors) = Apply(snapshot, sql);
+
+        Assert.Empty(errors);
+        Assert.False(schema.Tables["page_stats"].Columns.ContainsKey("count"));
+        Assert.True(schema.Tables["page_stats"].Columns.ContainsKey("hits"));
+    }
+
+    [Theory]
+    [InlineData("create table t (count int not null, label varchar(10), primary key (count))")]
+    [InlineData("create table t (count int not null, label varchar(10), constraint pk_t primary key clustered (count))")]
+    [InlineData("create table t (count int not null, label varchar(10)); alter table t add primary key (count)")]
+    public void PrimaryKeyList_ColumnNamedLikeAnAggregate_IsTheKey(string sql)
+    {
+        var (schema, errors) = Apply(new DatabaseSchema { Dialect = "sqlserver" }, sql);
+
+        Assert.Empty(errors);
+        Assert.True(schema.Tables["t"].Columns["count"].IsPrimaryKey);
+        Assert.False(schema.Tables["t"].Columns["label"].IsPrimaryKey);
+    }
+
+    [Fact]
+    public void AddColumn_AfterColumnNamedLikeAnAggregate_IsPlacedAfterIt()
+    {
+        var snapshot = new DatabaseSchema { Dialect = "mysql" };
+        snapshot.Tables["t"] = new TableSchema
+        {
+            Name = "t",
+            Columns = new Dictionary<string, ColumnSchema>
+            {
+                ["id"] = new() { Name = "id", DbType = "int" },
+                ["count"] = new() { Name = "count", DbType = "int" },
+                ["hits"] = new() { Name = "hits", DbType = "int" }
+            }
+        };
+
+        var (schema, errors) = Apply(snapshot, "alter table t add column x int after count");
+
+        Assert.Empty(errors);
+        Assert.Equal(new[] { "id", "count", "x", "hits" }, schema.Tables["t"].Columns.Keys.ToArray());
+    }
+
+    [Theory]
     [InlineData("alter table orders add column shipped_at timestamptz","timestamp with time zone", "System.DateTime?")]
     [InlineData("alter table orders add column shipped_at timestamptz(3) not null", "timestamp with time zone", "System.DateTime")]
     [InlineData("alter table orders add column shipped_at timetz", "time with time zone", "System.DateTimeOffset?")]
