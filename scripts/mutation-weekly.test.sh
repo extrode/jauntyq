@@ -50,7 +50,7 @@ ok '[ ! -e "$STRYKER_LOG" ] && [ ! -d "$t/repo/.worktrees/mutation-weekly" ]' "d
 out=$(mw); rc=$?
 ok '[ $rc = 0 ] && [ "$(wc -l < "$STRYKER_LOG")" -eq 4 ]' "Docker down: only the 4 engine-free targets run"
 ok 'grep -q "^Extrode.JauntyQ.Cli.Tests --concurrency 8 --config-file stryker-config.cli.json$" "$STRYKER_LOG"' "a target's config file is passed"
-ok 'grep -q "^-k 60s 4h dotnet-stryker --concurrency 8$" "$GTIMEOUT_LOG"' "gtimeout kills a Stryker that outlives its TERM"
+ok 'grep -q "^-k 30s 4h dotnet-stryker --concurrency 8$" "$GTIMEOUT_LOG"' "gtimeout kills a Stryker that outlives its TERM"
 ok '[ "$(git -C "$t/repo/.worktrees/mutation-weekly" rev-parse HEAD)" = "$first" ] && [ "$(git -C "$t/repo" branch --show-current)" = dev ]' "runs in its own detached worktree at origin/dev"
 ok '[ "$(cat "$t/repo/.worktrees/mutation-weekly/tmp/mutation-weekly/last-sqlparser")" = "$first" ] && [ ! -e "$t/repo/.worktrees/mutation-weekly/tmp/mutation-weekly/last-generator" ]' "markers only for targets that ran"
 ok 'ls "$t/repo/.worktrees/mutation-weekly/tmp/mutation-weekly/"*.log >/dev/null 2>&1' "run logged under the worktree's tmp"

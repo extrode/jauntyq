@@ -53,8 +53,9 @@ install() {
   # effect the next Sunday, whatever branch the main checkout is on; a change to this plist needs
   # --install again. The script is read through <(...), not piped into bash's stdin, where a child
   # reading stdin would swallow the rest of it, and exec'd so launchd's SIGTERM reaches its trap.
-  # ExitTimeOut covers the trap's wait for Stryker (gtimeout -k 60s) and the engine stop before
-  # launchd's SIGKILL.
+  # ExitTimeOut covers the trap's wait for Stryker (gtimeout -k 30s) and the engine stop before
+  # launchd's SIGKILL. launchctl print on mb1 shows an exit timeout of 60 for this agent despite the
+  # 120 here (2026-12-10), so the trap is sized to finish within 60.
   cat > "$plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -214,9 +215,9 @@ for t in "${targets[@]}"; do
   fi
   say "== $name: dotnet-stryker ${args[*]}"
   set +e
-  # exec so cleanup's kill reaches gtimeout, which passes it on to Stryker and, -k, kills it a
-  # minute later if it is still running.
-  (cd "$wt/tests/$dir" && exec gtimeout -k 60s "$cap" dotnet-stryker "${args[@]}" < /dev/null) &
+  # exec so cleanup's kill reaches gtimeout, which passes it on to Stryker and, -k, kills it
+  # 30 seconds later if it is still running.
+  (cd "$wt/tests/$dir" && exec gtimeout -k 30s "$cap" dotnet-stryker "${args[@]}" < /dev/null) &
   wait $!
   rc=$?
   set -e
