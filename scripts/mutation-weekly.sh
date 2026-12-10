@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# Weekly Stryker run on the Mac offload host (mb1), replacing the GitHub mutation jobs
+# (nightly.yml `mutation`, mutation-emitter.yml), which are switched off with the repo variables
+# CI_MUTATION_ENABLED=false and CI_MUTATION_EMITTER_ENABLED=false (2026-12-10): nightly hit its
+# 4-hour cap Dec 6, 8 and 9, and the emitter shards' Blacksmith runner bills 16 vCPU at 8x.
+#
+#   scripts/mutation-weekly.sh --install     write and load the launchd agent (Sundays 02:00)
+#   scripts/mutation-weekly.sh --uninstall   unload and remove it
+#   scripts/mutation-weekly.sh --dry-run     print what a run would do; mutates nothing
+#   scripts/mutation-weekly.sh               run now
+#
+# A run works in its own worktree (<repo>/.worktrees/mutation-weekly, detached at origin/dev), so
+# it never moves the main checkout. Per target it keeps the commit it last mutated in
+# <worktree>/tmp/mutation-weekly/last-<target>: a target with a marker runs with
+# --since:<marker> (only mutants in code changed since), one without runs in full, and one whose
+# marker is HEAD is skipped. A failed or timed-out run leaves its marker alone, so the next week
+# retries the same range. Targets whose tests need database engines (Generator, Schema,
+# Schema.Extraction, the emitter shards) are skipped while Docker is down, and say so in the log.
+# Reports stay where Stryker writes them: tests/<dir>/StrykerOutput/<timestamp>/reports/.
+#
+# Env: MW_REPO (default: this script's repo), MW_CONCURRENCY (default 8),
+#      MW_TIMEOUT (per target, gtimeout syntax, default 4h), MW_REMOTE (default origin),
+#      MW_LAUNCH_DIR (default ~/Library/LaunchAgents).
+set -euo pipefail
+
+repo=${MW_REPO:-$(cd "$(dirname "$0")/.." && pwd)}
+remote=${MW_REMOTE:-origin}
+concurrency=${MW_CONCURRENCY:-8}
+cap=${MW_TIMEOUT:-4h}
+label=com.extrode.jauntyq.mutation-weekly
+launch_dir=${MW_LAUNCH_DIR:-$HOME/Library/LaunchAgents}
+plist=$launch_dir/$label.plist
+wt=$repo/.worktrees/mutation-weekly
+
+# label|test directory|config file ("" = stryker-config.json)|needs database engines
+targets=(
+  "sqlparser|Extrode.JauntyQ.SqlParser.Tests||no"
+  "analysis|Extrode.JauntyQ.Analysis.Tests||no"
+  "cli-core|Extrode.JauntyQ.Cli.Tests||no"
+  "cli|Extrode.JauntyQ.Cli.Tests|stryker-config.cli.json|no"
+  "generator|Extrode.JauntyQ.Generator.Tests||yes"
+  "schema-extraction|Extrode.JauntyQ.Schema.Extraction.Tests||yes"
+  "schema|Extrode.JauntyQ.Schema.Extraction.Tests|stryker-config.schema.json|yes"
+  "emitter-1|Extrode.JauntyQ.Generator.Tests|stryker-config.emitter-1.json|yes"
+  "emitter-2|Extrode.JauntyQ.Generator.Tests|stryker-config.emitter-2.json|yes"
+  "emitter-3|Extrode.JauntyQ.Generator.Tests|stryker-config.emitter-3.json|yes"
+  "emitter-4|Extrode.JauntyQ.Generator.Tests|stryker-config.emitter-4.json|yes"
+)
+
+install() {
+  mkdir -p "$launch_dir" "$repo/tmp/mutation-weekly"
+  # The agent reads the script from origin/dev at run time, so a merged change to it takes effect
+  # the next Sunday without reinstalling, whatever branch the main checkout is on.
+  cat > "$plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$label</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>-c</string>
+    <string>git -C "\$MW_REPO" fetch -q $remote dev &amp;&amp; git -C "\$MW_REPO" show $remote/dev:scripts/mutation-weekly.sh | bash -s</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>MW_REPO</key><string>$repo</string>
+    <key>PATH</key><string>$HOME/.dotnet/tools:/usr/local/share/dotnet:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+  <key>StartCalendarInterval</key>
+  <dict><key>Weekday</key><integer>0</integer><key>Hour</key><integer>2</integer><key>Minute</key><integer>0</integer></dict>
+  <key>StandardOutPath</key><string>$repo/tmp/mutation-weekly/launchd.log</string>
+  <key>StandardErrorPath</key><string>$repo/tmp/mutation-weekly/launchd.log</string>
+</dict>
+</plist>
+EOF
+  launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$plist"
+  echo "installed: $plist (Sundays 02:00; log $repo/tmp/mutation-weekly/launchd.log)"
+}
+
+uninstall() {
+  launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+  rm -f "$plist"
+  echo "removed: $plist"
+}
+
+dry=0
+case "${1:-}" in
+  --install) install; exit ;;
+  --uninstall) uninstall; exit ;;
+  --dry-run) dry=1 ;;
+  "") ;;
+  *) sed -n 2,25p "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac
+
+git -C "$repo" fetch -q "$remote" dev
+head=$(git -C "$repo" rev-parse "refs/remotes/$remote/dev")
+if [ $dry = 0 ]; then
+  if [ -d "$wt" ]; then
+    git -C "$wt" checkout -q --detach "$head"
+  else
+    git -C "$repo" worktree add -q --detach "$wt" "$head"
+  fi
+fi
+state=$wt/tmp/mutation-weekly
+log=$state/$(date +%Y-%m-%d).log
+if [ $dry = 0 ]; then
+  mkdir -p "$state"
+  exec > >(tee -a "$log") 2>&1
+fi
+say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*"; }
+say "mutation-weekly at ${head:0:10} (concurrency $concurrency, cap $cap per target)"
+
+engines=no
+if docker info > /dev/null 2>&1; then engines=yes; else say "Docker is down: targets that need database engines are skipped"; fi
+
+restored=0
+started_engines=0
+summary=()
+for t in "${targets[@]}"; do
+  IFS='|' read -r name dir config needs <<< "$t"
+  marker=$state/last-$name
+  last=$(cat "$marker" 2>/dev/null || true)
+  if [ -n "$last" ] && [ "$last" = "$head" ]; then summary+=("$name: unchanged since last run"); continue; fi
+  if [ "$needs" = yes ] && [ $engines = no ]; then summary+=("$name: SKIPPED, Docker down"); continue; fi
+  since=
+  if [ -n "$last" ] && git -C "$repo" merge-base --is-ancestor "$last" "$head" 2>/dev/null; then since="--since:$last"; fi
+  args=(--concurrency "$concurrency")
+  [ -z "$config" ] || args+=(--config-file "$config")
+  [ -z "$since" ] || args+=("$since")
+  if [ $dry = 1 ]; then summary+=("$name: would run dotnet-stryker ${args[*]} in tests/$dir"); continue; fi
+  if [ $restored = 0 ]; then (cd "$wt" && dotnet restore JauntyQ.slnx -v q); restored=1; fi
+  if [ "$needs" = yes ] && [ $started_engines = 0 ]; then
+    eval "$(cd "$wt" && ./scripts/mutation-engines.sh --quiet)"
+    started_engines=1
+  fi
+  say "== $name: dotnet-stryker ${args[*]}"
+  set +e
+  (cd "$wt/tests/$dir" && gtimeout "$cap" dotnet-stryker "${args[@]}")
+  rc=$?
+  set -e
+  if [ $rc = 0 ]; then
+    echo "$head" > "$marker"
+    summary+=("$name: ok ${since:+(since ${last:0:10})}")
+  elif [ $rc = 124 ]; then
+    summary+=("$name: TIMED OUT after $cap; marker left at ${last:0:10}")
+  else
+    summary+=("$name: FAILED rc=$rc; marker left at ${last:0:10}")
+  fi
+done
+if [ $started_engines = 1 ]; then (cd "$wt" && ./scripts/mutation-engines.sh --stop) || true; fi
+
+say "summary:"
+for s in "${summary[@]}"; do echo "  $s"; done
