@@ -1,4 +1,5 @@
 using Extrode.JauntyQ.Analysis.Diff;
+using Extrode.JauntyQ.SqlParser.IR;
 
 namespace Extrode.JauntyQ.Analysis.Impact;
 
@@ -56,6 +57,11 @@ public static class ImpactClassifier
                 continue;
             }
 
+            // A unique index decides whether a write succeeds or which row an
+            // upsert's ON CONFLICT targets; it cannot change what a SELECT or a
+            // DELETE does.
+            if (q.Referenced.StatementType is not (StatementType.Insert or StatementType.Update))
+                continue;
             foreach (var ix in delta.FindIndexChanges(table))
                 risky.Add(new ImpactReason($"{table}.{ix.Index}", "index", DescribeIndexChange(ix)));
         }
@@ -71,10 +77,9 @@ public static class ImpactClassifier
 
             if (col.Column == "*")
             {
-                foreach (var t in delta.ModifiedTables)
+                var t = delta.FindTableDelta(col.Table);
+                if (t != null)
                 {
-                    if (!string.Equals(t.Table, col.Table, StringComparison.OrdinalIgnoreCase))
-                        continue;
                     foreach (var removed in t.RemovedColumns)
                         breaking.Add(new ImpactReason($"{col.Table}.{removed}", "removed",
                             "column referenced by the query no longer exists"));

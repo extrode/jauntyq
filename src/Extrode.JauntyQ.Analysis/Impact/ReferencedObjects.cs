@@ -27,10 +27,14 @@ public sealed class ReferencedObjects
     public IReadOnlyCollection<string> Tables { get; }
     public IReadOnlyCollection<ReferencedColumn> Columns { get; }
 
-    private ReferencedObjects(IReadOnlyCollection<string> tables, IReadOnlyCollection<ReferencedColumn> columns)
+    /// <summary>The top-level statement's type: an index change matters only to an INSERT or UPDATE.</summary>
+    public StatementType StatementType { get; }
+
+    private ReferencedObjects(IReadOnlyCollection<string> tables, IReadOnlyCollection<ReferencedColumn> columns, StatementType statementType)
     {
         Tables = tables;
         Columns = columns;
+        StatementType = statementType;
     }
 
     public static ReferencedObjects Resolve(QueryModel model)
@@ -38,7 +42,7 @@ public sealed class ReferencedObjects
         var tables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var columns = new HashSet<ReferencedColumn>(ReferencedColumnComparer.Instance);
         ResolveInto(model, tables, columns);
-        return new ReferencedObjects(tables, columns);
+        return new ReferencedObjects(tables, columns, model.StatementType);
     }
 
     /// <summary>

@@ -14,7 +14,8 @@ public static class SchemaSimulator
     public static DatabaseSchema Apply(
         DatabaseSchema snapshot,
         IEnumerable<(string FileName, List<MigrationStatement> Statements)> migrations,
-        List<AnalysisDiagnostic> errors)
+        List<AnalysisDiagnostic> errors,
+        ICollection<string>? createdTables = null)
     {
         var schema = Clone(snapshot);
 
@@ -33,7 +34,8 @@ public static class SchemaSimulator
                         break;
 
                     case MigrationStatementKind.CreateTable:
-                        ApplyCreateTable(schema, stmt, fileName, errors);
+                        if (ApplyCreateTable(schema, stmt, fileName, errors))
+                            createdTables?.Add(stmt.TableName);
                         break;
 
                     case MigrationStatementKind.DropTable:
@@ -80,7 +82,7 @@ public static class SchemaSimulator
         return schema;
     }
 
-    private static void ApplyCreateTable(DatabaseSchema schema, MigrationStatement stmt, string fileName, List<AnalysisDiagnostic> errors)
+    private static bool ApplyCreateTable(DatabaseSchema schema, MigrationStatement stmt, string fileName, List<AnalysisDiagnostic> errors)
     {
         // Postgres resolves the new name as it stores it: an unquoted name
         // folded to lower case, a quoted one exactly. Matching it loosely
@@ -95,7 +97,7 @@ public static class SchemaSimulator
             if (!stmt.IfNotExists)
                 errors.Add(AnalysisDiagnostic.Error("JNT9002",
                     $"{fileName}: table '{stmt.TableName}' already exists. If this migration was already deployed, archive it and re-run 'jaunty schema pull'."));
-            return;
+            return false;
         }
 
         var table = new TableSchema { Name = stmt.TableName, Columns = new Dictionary<string, ColumnSchema>() };
@@ -113,6 +115,7 @@ public static class SchemaSimulator
         ApplySqliteRowidAliasing(table, schema.Dialect, stmt.PrimaryKeyIsNotRowid);
         schema.Tables[stmt.TableName] = table;
         ApplyInlineForeignKeys(schema, stmt, fileName, errors);
+        return true;
     }
 
     private static void ApplyDropTable(DatabaseSchema schema, MigrationStatement stmt, string fileName, List<AnalysisDiagnostic> errors)
