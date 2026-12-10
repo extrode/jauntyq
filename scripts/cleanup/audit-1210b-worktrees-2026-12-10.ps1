@@ -1,9 +1,9 @@
 # Produced 2026-12-10 by audit round 2026-12-10b. Not run by the agent: the user runs it.
 #   1. Removes the worktrees the round used: .worktrees/fix-audit-1210b-{each-names,cli,schema-diff}.
 #      `git worktree remove` (never --force) refuses a dirty tree; the branches and their commits stay.
-#   2. Deletes .worktrees/worker-aud1210b-fix-schema-diff, a partial copy a landed worker left behind
-#      when its own removal failed. Checked at run time: inside .worktrees/, untracked, not a
-#      registered worktree, no .git of its own. Its contents are listed before anything is deleted.
+#   2. Deletes .worktrees/worker-aud1210b-fix-schema-diff, an unregistered copy a worker run left in
+#      .worktrees/. Checked at run time: untracked, not a registered worktree, no .git of its own.
+#      Nothing checks that its files exist elsewhere: read the listing the dry run prints first.
 # Dry run by default; -Execute (or -e) acts; section 2 also needs -DeleteWorkerLeftover.
 #   pwsh -NoProfile scripts/cleanup/audit-1210b-worktrees-2026-12-10.ps1
 #   pwsh -NoProfile scripts/cleanup/audit-1210b-worktrees-2026-12-10.ps1 -e
