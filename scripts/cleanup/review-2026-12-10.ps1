@@ -30,7 +30,7 @@ if (-not (Test-Path -LiteralPath $target)) {
     if ($LASTEXITCODE -eq 0) {
         Write-Host "refuse: $target is inside a git work tree. Left alone."
         $failed = $true
-    } elseif (Get-ChildItem -LiteralPath $target -Recurse -File | Where-Object { $_.Extension -ne '.trx' }) {
+    } elseif (Get-ChildItem -LiteralPath $target -Recurse -File -Force | Where-Object { $_.Extension -ne '.trx' }) {
         Write-Host "refuse: $target holds files other than .trx test results. Left alone."
         $failed = $true
     } elseif ($Execute -and $DeleteProbeResults) {
@@ -38,7 +38,7 @@ if (-not (Test-Path -LiteralPath $target)) {
         Write-Host "deleted: $target"
     } else {
         Write-Host "would delete: $target"
-        Get-ChildItem -LiteralPath $target -Recurse -File | ForEach-Object { Write-Host "  $($_.FullName)" }
+        Get-ChildItem -LiteralPath $target -Recurse -File -Force | ForEach-Object { Write-Host "  $($_.FullName)" }
     }
 }
 
