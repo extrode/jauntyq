@@ -55,8 +55,9 @@ jobs:
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
-    # A tag push builds and tests, then waits here for a required reviewer
-    # before anything is packed or pushed. The reviewer list lives in the
+    # A tag push waits here for a required reviewer before the job starts:
+    # build, test, pack and push all run after approval, and a failed test
+    # still stops it before anything is packed. The reviewer list lives in the
     # repo's Settings > Environments > packages, not in this file; an
     # environment with no protection rules waits for nobody.
     environment: packages
