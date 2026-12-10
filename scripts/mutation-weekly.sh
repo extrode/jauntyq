@@ -53,7 +53,8 @@ install() {
   # effect the next Sunday, whatever branch the main checkout is on; a change to this plist needs
   # --install again. The script is read through <(...), not piped into bash's stdin, where a child
   # reading stdin would swallow the rest of it, and exec'd so launchd's SIGTERM reaches its trap.
-  # ExitTimeOut gives that trap time to stop the engines before launchd's SIGKILL.
+  # ExitTimeOut covers the trap's wait for Stryker (gtimeout -k 60s) and the engine stop before
+  # launchd's SIGKILL.
   cat > "$plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -101,19 +102,32 @@ esac
 
 lock=$repo/tmp/mutation-weekly/run.lock
 started_engines=0
-child=
+# Order matters: the lock goes last, so a run that starts meanwhile cannot meet a Stryker still
+# running or engines about to be removed. jobs -p, not a saved $!, so a signal that lands between
+# starting a job and recording its pid still finds it.
 cleanup() {
-  if [ -n "$child" ]; then kill "$child" 2>/dev/null || true; fi
-  rm -f "$lock/pid"; rmdir "$lock" 2>/dev/null || true
+  local pids
+  pids=$(jobs -p)
+  if [ -n "$pids" ]; then
+    kill $pids 2>/dev/null || true
+    wait $pids 2>/dev/null || true
+  fi
   if [ $started_engines = 1 ]; then (cd "$wt" && ./scripts/mutation-engines.sh --stop) || true; fi
+  rm -f "$lock/pid"; rmdir "$lock" 2>/dev/null || true
 }
 take_lock() { mkdir "$lock" 2>/dev/null && echo $$ > "$lock/pid"; }
+# A lock without a pid belongs to a run that has made the directory and not yet written the pid,
+# unless the directory is over a minute old.
+lock_held() {
+  if [ -n "$owner" ]; then kill -0 "$owner" 2>/dev/null; return; fi
+  [ -d "$lock" ] && [ -z "$(find "$lock" -maxdepth 0 -mmin +1)" ]
+}
 if [ $dry = 0 ]; then
   mkdir -p "$repo/tmp/mutation-weekly"
   if ! take_lock; then
     owner=$(cat "$lock/pid" 2>/dev/null || true)
-    if [ -n "$owner" ] && kill -0 "$owner" 2>/dev/null; then
-      echo "another run (pid $owner) holds $lock" >&2
+    if lock_held; then
+      echo "another run (pid ${owner:-not yet written}) holds $lock" >&2
       exit 1
     fi
     echo "taking over $lock from a run that is gone (pid ${owner:-unknown})" >&2
@@ -164,11 +178,18 @@ for t in "${targets[@]}"; do
   [ -z "$config" ] || args+=(--config-file "$config")
   [ -z "$since" ] || args+=("$since")
   if [ $dry = 1 ]; then summary+=("$name: would run dotnet-stryker ${args[*]} in tests/$dir"); continue; fi
-  if [ $restored = 0 ]; then (cd "$wt" && dotnet restore JauntyQ.slnx -v q < /dev/null); restored=1; fi
+  # Long steps run as background jobs and are waited for, so a trapped signal interrupts the
+  # wait instead of waiting the step out; cleanup then kills them.
+  if [ $restored = 0 ]; then
+    (cd "$wt" && exec dotnet restore JauntyQ.slnx -v q < /dev/null) &
+    wait $!
+    restored=1
+  fi
   if [ "$needs" = yes ] && [ $started_engines = 0 ]; then
     started_engines=1
-    if exports=$(cd "$wt" && ./scripts/mutation-engines.sh --quiet < /dev/null); then
-      eval "$exports"
+    (cd "$wt" && exec ./scripts/mutation-engines.sh --quiet < /dev/null > "$state/engines.env") &
+    if wait $!; then
+      . "$state/engines.env"
     else
       engines=no
       why="engines failed to start"
@@ -179,13 +200,11 @@ for t in "${targets[@]}"; do
   fi
   say "== $name: dotnet-stryker ${args[*]}"
   set +e
-  # In the background so a trapped signal interrupts the wait instead of waiting out the target;
-  # exec so cleanup's kill reaches gtimeout, which passes it on to Stryker.
-  (cd "$wt/tests/$dir" && exec gtimeout "$cap" dotnet-stryker "${args[@]}" < /dev/null) &
-  child=$!
-  wait "$child"
+  # exec so cleanup's kill reaches gtimeout, which passes it on to Stryker and, -k, kills it a
+  # minute later if it is still running.
+  (cd "$wt/tests/$dir" && exec gtimeout -k 60s "$cap" dotnet-stryker "${args[@]}" < /dev/null) &
+  wait $!
   rc=$?
-  child=
   set -e
   if [ $rc = 0 ]; then
     echo "$head" > "$marker"
