@@ -13,7 +13,7 @@ export REAL_TIMEOUT=$(command -v gtimeout || command -v timeout)
 mkdir -p "$t/bin"
 fake() { printf '#!/usr/bin/env bash\n%s\n' "$2" > "$t/bin/$1"; chmod +x "$t/bin/$1"; }
 fake dotnet '[ "${SLEEP_IN:-}" != restore ] || { echo $$ > "$SLEEPER_PID"; exec sleep 60; }'
-fake dotnet-stryker 'echo "$(basename "$PWD") $*" >> "$STRYKER_LOG"; case "$PWD" in *"${SLEEP_IN:-none}"*) echo $$ > "$SLEEPER_PID"; exec sleep 60;; esac; [ -z "${STRYKER_FAIL:-}" ] || ! grep -q -- "$STRYKER_FAIL" <<<"$PWD $*"'
+fake dotnet-stryker 'echo "$(basename "$PWD") $*" >> "$STRYKER_LOG"; case "$PWD" in *"${SLEEP_IN:-none}"*) echo $$ > "$SLEEPER_PID"; trap "sleep 2; kill \$!; exit 143" TERM; sleep 60 & wait; exit;; esac; [ -z "${STRYKER_FAIL:-}" ] || ! grep -q -- "$STRYKER_FAIL" <<<"$PWD $*"'
 fake docker '[ -n "${DOCKER_UP:-}" ]'
 fake gtimeout 'echo "$*" >> "$GTIMEOUT_LOG"; exec "$REAL_TIMEOUT" "$@"'
 fake launchctl 'echo "$*" >> "$LAUNCH_LOG"'
@@ -30,7 +30,7 @@ if [ "$1" = --stop ]; then
   l=free; [ -d "$MW_LOCK" ] && l=held
   echo "stopped $s $l" >> "$STRYKER_LOG"; exit 0
 fi
-[ "${SLEEP_IN:-}" != engines ] || { echo $$ > "$SLEEPER_PID"; exec sleep 60; }
+[ "${SLEEP_IN:-}" != engines ] || { echo $$ > "$SLEEPER_PID"; sh -c 'sleep 3; echo created >> "$STRYKER_LOG"'; exit 0; }
 [ -z "${ENGINES_FAIL:-}" ] || exit 1
 echo "export ENGINES=1"
 EOF
@@ -96,6 +96,11 @@ ok '[ $rc = 1 ] && grep -q "pid not yet written" <<<"$out" && [ ! -s "$STRYKER_L
 touch -t 202001010000 "$MW_LOCK"
 out=$(mw); rc=$?
 ok '[ $rc = 0 ] && grep -q "taking over" <<<"$out" && grep -q SqlParser "$STRYKER_LOG" && [ ! -e "$MW_LOCK" ]' "a lock with no pid older than a minute is taken over"
+mkdir -p "$MW_LOCK" && echo $$ > "$MW_LOCK/pid" && touch -t 202001010000 "$MW_LOCK"
+git -C "$t/repo" commit -q --allow-empty -m "fix: reused pid" && git -C "$t/repo" push -q origin dev
+: > "$STRYKER_LOG"
+out=$(mw); rc=$?
+ok '[ $rc = 0 ] && grep -q "taking over" <<<"$out" && grep -q SqlParser "$STRYKER_LOG" && [ ! -e "$MW_LOCK" ]' "a lock over 3 days old is taken over even when its pid is live"
 
 term_during() {
   git -C "$t/repo" commit -q --allow-empty -m "fix: signal $1" && git -C "$t/repo" push -q origin dev
@@ -112,7 +117,9 @@ ok 'grep -q "^stopped dead held$" "$STRYKER_LOG"' "on SIGTERM the engines stop a
 term_during restore
 ok '[ $rc = 143 ] && [ $took -lt 15 ] && [ $sleeper = dead ] && [ ! -e "$MW_LOCK" ] && ! grep -q "^stopped" "$STRYKER_LOG"' "SIGTERM during restore stops at once"
 term_during engines
+sleep 4
 ok '[ $rc = 143 ] && [ $took -lt 15 ] && [ $sleeper = dead ] && [ ! -e "$MW_LOCK" ] && grep -q "^stopped dead held$" "$STRYKER_LOG"' "SIGTERM while engines start stops at once and still stops them"
+ok '! grep -q "^created$" "$STRYKER_LOG"' "SIGTERM while engines start leaves no engine started after the stop"
 
 git -C "$t/repo" worktree remove --force "$t/repo/.worktrees/mutation-weekly"
 mkdir -p "$t/repo/.worktrees/mutation-weekly/StrykerOutput"

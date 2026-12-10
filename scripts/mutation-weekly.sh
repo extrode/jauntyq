@@ -104,23 +104,35 @@ lock=$repo/tmp/mutation-weekly/run.lock
 started_engines=0
 # Order matters: the lock goes last, so a run that starts meanwhile cannot meet a Stryker still
 # running or engines about to be removed. jobs -p, not a saved $!, so a signal that lands between
-# starting a job and recording its pid still finds it.
+# starting a job and recording its pid still finds it. A job started as its own process group
+# (the engine start) is killed as a group and waited out to the last member, so no orphaned
+# `docker run` creates a container after --stop has run.
 cleanup() {
-  local pids
+  local pids p n
   pids=$(jobs -p)
   if [ -n "$pids" ]; then
-    kill $pids 2>/dev/null || true
+    for p in $pids; do kill -- -"$p" 2>/dev/null || kill "$p" 2>/dev/null || true; done
     wait $pids 2>/dev/null || true
+    for p in $pids; do
+      n=0
+      while kill -0 -- -"$p" 2>/dev/null && [ $n -lt 50 ]; do sleep 0.2; n=$((n + 1)); done
+    done
   fi
   if [ $started_engines = 1 ]; then (cd "$wt" && ./scripts/mutation-engines.sh --stop) || true; fi
   rm -f "$lock/pid"; rmdir "$lock" 2>/dev/null || true
 }
 take_lock() { mkdir "$lock" 2>/dev/null && echo $$ > "$lock/pid"; }
 # A lock without a pid belongs to a run that has made the directory and not yet written the pid,
-# unless the directory is over a minute old.
+# unless the directory is over a minute old. One over 3 days old is stale whatever its pid says:
+# at the default cap a run ends within 11 x 4h, and a live pid that old was reused, as after a
+# reboot that killed the run before its trap.
 lock_held() {
-  if [ -n "$owner" ]; then kill -0 "$owner" 2>/dev/null; return; fi
-  [ -d "$lock" ] && [ -z "$(find "$lock" -maxdepth 0 -mmin +1)" ]
+  [ -d "$lock" ] || return 1
+  if [ -n "$owner" ]; then
+    kill -0 "$owner" 2>/dev/null && [ -z "$(find "$lock" -maxdepth 0 -mmin +4320)" ]
+    return
+  fi
+  [ -z "$(find "$lock" -maxdepth 0 -mmin +1)" ]
 }
 if [ $dry = 0 ]; then
   mkdir -p "$repo/tmp/mutation-weekly"
@@ -187,7 +199,9 @@ for t in "${targets[@]}"; do
   fi
   if [ "$needs" = yes ] && [ $started_engines = 0 ]; then
     started_engines=1
+    set -m
     (cd "$wt" && exec ./scripts/mutation-engines.sh --quiet < /dev/null > "$state/engines.env") &
+    set +m
     if wait $!; then
       . "$state/engines.env"
     else
