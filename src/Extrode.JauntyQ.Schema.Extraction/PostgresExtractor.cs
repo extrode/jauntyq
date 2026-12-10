@@ -404,11 +404,16 @@ public class PostgresExtractor : ISchemaExtractor
                 JOIN pg_class cl ON cl.oid = con.conrelid
                 JOIN pg_namespace n ON n.oid = cl.relnamespace
                 JOIN pg_class rcl ON rcl.oid = con.confrelid
+                JOIN pg_namespace rn ON rn.oid = rcl.relnamespace
                 CROSS JOIN LATERAL unnest(con.conkey, con.confkey) WITH ORDINALITY AS k(attnum, refattnum, ord)
                 JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.attnum
                 JOIN pg_attribute ra ON ra.attrelid = con.confrelid AND ra.attnum = k.refattnum
                 WHERE con.contype = 'f'
                     AND n.nspname = @schema
+                    -- The parent is recorded by bare relname, so an FK into
+                    -- another schema would read as one to the same-named table
+                    -- here. Dropped instead, as SqlServerExtractor does.
+                    AND rn.nspname = @schema
                 ORDER BY cl.relname, con.conname, k.ord";
             AddSchemaParam(cmd);
 

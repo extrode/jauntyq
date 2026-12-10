@@ -281,7 +281,8 @@ public class MySqlExtractor : ISchemaExtractor
                     kcu.REFERENCED_COLUMN_NAME AS to_column
                 FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
                 WHERE kcu.TABLE_SCHEMA = @db
-                    AND kcu.REFERENCED_TABLE_NAME IS NOT NULL";
+                    AND kcu.REFERENCED_TABLE_NAME IS NOT NULL
+                    AND kcu.REFERENCED_TABLE_SCHEMA = @db";
 
             var p = cmd.CreateParameter();
             p.ParameterName = "@db";

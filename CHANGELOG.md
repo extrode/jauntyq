@@ -16,6 +16,10 @@ condensed.
   length, precision and `ResolvedFromUserType`, as the same column in a table does. Before, a
   domain outside the search path, in another schema or with a quoted name came through as its
   catalog spelling (`app.ssn`), generated as `object` and raised a false JNT2007.
+- Postgres and MySQL: a foreign key into another schema (database on MySQL) is no longer captured
+  under the bare parent-table name; SQL Server already dropped it. Before, a join to a same-named
+  table in the extracted schema matched the foreign key, so JNT8006 stayed silent and the N+1
+  analysis paired the child with the wrong parent.
 
 ## [0.8.0] - 2026-12-10
 
