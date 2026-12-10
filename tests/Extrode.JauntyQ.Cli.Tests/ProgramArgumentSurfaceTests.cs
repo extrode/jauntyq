@@ -184,6 +184,50 @@ public class ProgramArgumentSurfaceTests : IDisposable
     }
 
     [Fact]
+    public async Task ConnectionFlag_WinsOverTheDefaultVariable()
+    {
+        Environment.SetEnvironmentVariable(CliEnvironment.ConnectionEnvVar, "Data Source=:memory:;NotAKeyword=1");
+
+        var (code, outText, _) = await RunAsync(PullArgs());
+
+        Assert.Equal(0, code);
+        Assert.Contains("Extracted 1 table(s)", outText);
+    }
+
+    [Fact]
+    public async Task Pull_LeavesAUserFileNamedLikeAFixedTempPathAlone()
+    {
+        string userFile = _snapshotPath + ".tmp";
+        File.WriteAllText(userFile, "mine");
+
+        var (code, _, _) = await RunAsync(PullArgs());
+
+        Assert.Equal(0, code);
+        Assert.Equal("mine", File.ReadAllText(userFile));
+    }
+
+    [Fact]
+    public async Task FailedSnapshotWrite_LeavesThePreviousSnapshotIntact()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+        const string previous = "{\"previous\":\"snapshot\"}";
+        File.WriteAllText(_snapshotPath, previous);
+
+        int code;
+        using (var holder = new FileStream(_snapshotPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        {
+            holder.Lock(0, previous.Length);
+            (code, _, _) = await RunAsync(PullArgs());
+            holder.Unlock(0, previous.Length);
+        }
+
+        Assert.Equal(1, code);
+        Assert.Equal(previous, File.ReadAllText(_snapshotPath));
+        Assert.Single(Directory.GetFiles(_relativeDir, "jaunty.schema.json*"));
+    }
+
+    [Fact]
     public async Task ExtractionFailure_WithoutVerbose_WithholdsTheProviderMessage()
     {
         var (code, _, err) = await RunAsync(

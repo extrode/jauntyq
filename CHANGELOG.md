@@ -13,6 +13,9 @@ condensed.
 
 ### Fixed
 - `-- @each` list elements are now bound as `@__ids_0`, `@__ids_1`, ... instead of `@ids0`, `@ids1`, .... The old names could equal another parameter of the same query: a scalar `@ids0`, or element 0 of a second `-- @each ids1` once `ids` had 11 or more elements. The command then carried the same parameter name twice, which a driver can reject or resolve to the wrong value. User parameters cannot start with `__` (JNT2012), so the new names cannot clash.
+- `schema pull` and `migrate status` now use an explicit `--connection` over `JAUNTYQ_CONNECTION`. Before, an exported `JAUNTYQ_CONNECTION` silently won, so the verb read a different database from the one named on the command line. The order is now `--connection-env`, then `--connection`, then `JAUNTYQ_CONNECTION`, as the usage text already said.
+- `schema pull` writes the snapshot to a temporary file and moves it over the target, so a failed write leaves the previous snapshot intact instead of truncated.
+- `jauntyq --help`, `jauntyq -h` and `<verb> --help` print usage to stdout and exit 0, instead of exiting 1 (and, after a verb, reporting "Unknown argument: --help").
 
 ## [0.8.1] - 2026-12-10
 

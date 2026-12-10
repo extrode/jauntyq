@@ -77,9 +77,12 @@ public static class LiveSchema
 
         // Connection string resolution, most secure first. Passing the secret
         // on the command line exposes it via process listings, shell history
-        // and CI logs (CWE-214), so an env var is the recommended path:
-        //   --connection-env MYVAR, else JAUNTYQ_CONNECTION, else --connection.
-        string? resolvedConnection = CliEnvironment.ReadConnectionString(options.ConnectionEnv);
+        // and CI logs (CWE-214), so an env var is the recommended path. An
+        // explicit flag still wins over the ambient default:
+        //   --connection-env MYVAR, else --connection, else JAUNTYQ_CONNECTION.
+        string? resolvedConnection = string.IsNullOrEmpty(options.ConnectionEnv) && !string.IsNullOrEmpty(options.Connection)
+            ? options.Connection
+            : CliEnvironment.ReadConnectionString(options.ConnectionEnv);
         if (string.IsNullOrEmpty(resolvedConnection))
             resolvedConnection = options.Connection;
 

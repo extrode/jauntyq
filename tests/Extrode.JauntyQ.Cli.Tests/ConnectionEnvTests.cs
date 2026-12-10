@@ -104,4 +104,24 @@ public class ConnectionEnvTests : IDisposable
         Assert.True(LiveSchema.TryPrepare(options, new CliHost(CoreVerbs.All), out _, out _, out string connection, out _));
         Assert.Equal("Data Source=from-flag", connection);
     }
+
+    [Fact]
+    public void TryPrepare_ConnectionFlag_WinsOverTheDefaultVariable()
+    {
+        Environment.SetEnvironmentVariable(CliEnvironment.ConnectionEnvVar, "Data Source=from-default");
+        var options = new LiveSchemaOptions { Provider = "sqlite", Connection = "Data Source=from-flag" };
+
+        Assert.True(LiveSchema.TryPrepare(options, new CliHost(CoreVerbs.All), out _, out _, out string connection, out _));
+        Assert.Equal("Data Source=from-flag", connection);
+    }
+
+    [Fact]
+    public void TryPrepare_NamedEnvVariableThatIsUnset_DoesNotFallBackToTheDefault()
+    {
+        Environment.SetEnvironmentVariable(CliEnvironment.ConnectionEnvVar, "Data Source=from-default");
+        Environment.SetEnvironmentVariable(Alternate, null);
+        var options = new LiveSchemaOptions { Provider = "sqlite", ConnectionEnv = Alternate };
+
+        Assert.False(LiveSchema.TryPrepare(options, new CliHost(CoreVerbs.All), out _, out _, out _, out _));
+    }
 }
