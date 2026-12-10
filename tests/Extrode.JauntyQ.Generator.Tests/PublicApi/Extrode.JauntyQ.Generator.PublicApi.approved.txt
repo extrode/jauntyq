@@ -635,6 +635,7 @@ class Extrode.JauntyQ.SqlParser.IR.TableRef
     ctor .ctor()
     prop Alias:String
     prop Join:JoinKind
+    prop Natural:Boolean
     prop OnAtoms:List<PredicateAtom>
     prop TableName:String
     prop UsingColumns:List<String>

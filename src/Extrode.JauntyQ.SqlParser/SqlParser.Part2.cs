@@ -115,6 +115,10 @@ public static partial class SqlParser
 
     private static int ParseJoin(List<Token> tokens, int pos, QueryModel model)
     {
+        // NATURAL is an Identifier that the caller stepped over (see
+        // IsNaturalKeyword), so it is the token just before the join keywords.
+        bool natural = pos > 0 && tokens[pos - 1].Type == TokenType.Identifier && IsNaturalKeyword(tokens[pos - 1]);
+
         // Skip join type keywords (LEFT, RIGHT, INNER, OUTER, CROSS, FULL),
         // noting LEFT/RIGHT/FULL so the joined table's nullability can be
         // modeled — an outer join can produce this table's columns as NULL
@@ -197,7 +201,7 @@ public static partial class SqlParser
                 }
             }
 
-            var joined = new TableRef { TableName = tableName, Alias = alias, Join = joinKind };
+            var joined = new TableRef { TableName = tableName, Alias = alias, Join = joinKind, Natural = natural };
             model.Tables.Add(joined);
 
             // Parse ON condition

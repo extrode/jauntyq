@@ -37,4 +37,26 @@ public class JoinUsingAndNaturalTests
 
         Assert.Empty(Assert.Single(model.Joins).UsingLeftCandidates);
     }
+
+    [Theory]
+    [InlineData("select customer_id from customers natural join orders")]
+    [InlineData("select customer_id from customers c natural join orders o")]
+    [InlineData("select customer_id from customers NATURAL LEFT OUTER JOIN orders")]
+    [InlineData("select customer_id from customers c join regions r on r.id = c.region_id natural join orders")]
+    public void ANaturalJoin_MarksTheJoinedTableNatural(string sql)
+    {
+        var model = ParseSql(sql);
+
+        var orders = Assert.Single(model.Tables, t => t.TableName == "orders");
+        Assert.True(orders.Natural);
+        Assert.All(model.Tables, t => Assert.Equal(t.TableName == "orders", t.Natural));
+    }
+
+    [Fact]
+    public void APlainJoin_IsNotNatural()
+    {
+        var model = ParseSql("select 1 from customers c join orders o on o.customer_id = c.customer_id");
+
+        Assert.All(model.Tables, t => Assert.False(t.Natural));
+    }
 }

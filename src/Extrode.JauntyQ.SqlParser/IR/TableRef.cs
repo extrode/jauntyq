@@ -44,4 +44,13 @@ public class TableRef
     /// so an unqualified reference to it is not ambiguous.
     /// </summary>
     public List<string> UsingColumns { get; } = new();
+
+    /// <summary>
+    /// True when this table entered through <c>NATURAL [LEFT|RIGHT|FULL]
+    /// JOIN</c>: an implicit USING over every column it shares with the
+    /// tables before it. The parser has no schema to list those columns, so
+    /// <see cref="UsingColumns"/> stays empty and a schema-aware consumer
+    /// applies the merge.
+    /// </summary>
+    public bool Natural { get; set; }
 }

@@ -214,6 +214,24 @@ public static partial class QueryValidator
         }
     }
 
+    /// <summary>
+    /// True when the table at <paramref name="index"/> is NATURAL-joined and
+    /// an earlier table also has <paramref name="columnName"/>: the two merge
+    /// into one output column, as a USING column does.
+    /// </summary>
+    private static bool IsNaturalMerged(QueryModel query, int index, string columnName,
+        DatabaseSchema schema, Dictionary<string, List<string>> virtualTables)
+    {
+        if (!query.Tables[index].Natural)
+            return false;
+        for (int i = 0; i < index; i++)
+        {
+            if (TableHasColumn(query.Tables[i].TableName, columnName, schema, virtualTables))
+                return true;
+        }
+        return false;
+    }
+
     private static bool TableHasColumn(string tableName, string columnName,
         DatabaseSchema schema, Dictionary<string, List<string>>? virtualTables)
     {

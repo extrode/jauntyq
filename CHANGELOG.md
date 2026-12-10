@@ -16,6 +16,9 @@ condensed.
   table just before the join. `from orders o join customers c on ... join shipments s using (order_id)`
   no longer reports a false JNT2002 against `customers`, and the FK/index hints and impact analysis
   see `o.order_id = s.order_id`. New `JoinRef.UsingLeftCandidates` lists the earlier tables.
+- An unqualified column shared by both sides of a `NATURAL JOIN` is no longer reported ambiguous
+  (JNT2003); it is merged as a `USING` column is. A `NATURAL JOIN` also counts as a join condition
+  for JNT8001. New `TableRef.Natural` marks the joined table.
 
 ## [0.8.0] - 2026-12-10
 

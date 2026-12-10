@@ -69,4 +69,34 @@ join shipments s using (shipment_id)");
 
         Assert.Contains(errors, e => e.Code == "JNT2002" && e.Message.Contains("shipment_id") && e.Message.Contains("customers"));
     }
+
+    [Fact]
+    public void AnUnqualifiedNaturalJoinColumn_IsNotAmbiguous()
+    {
+        var query = ParseSql("select customer_id, name from customers natural join orders");
+
+        var errors = QueryValidator.Validate(query, Schema());
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void AnUnqualifiedColumnSharedAcrossAnOnJoin_IsStillAmbiguous()
+    {
+        var query = ParseSql("select customer_id, name from customers c join orders o on o.customer_id = c.customer_id");
+
+        var errors = QueryValidator.Validate(query, Schema());
+
+        Assert.Contains(errors, e => e.Code == "JNT2003" && e.Message.Contains("customer_id"));
+    }
+
+    [Fact]
+    public void ANaturalJoinOfTwoTables_IsNotACartesianProduct()
+    {
+        var query = ParseSql("select c.name, o.order_id from customers c natural join orders o");
+
+        var errors = QueryValidator.Validate(query, Schema());
+
+        Assert.DoesNotContain(errors, e => e.Code == "JNT8001");
+    }
 }
