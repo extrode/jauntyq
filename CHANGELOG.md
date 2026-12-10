@@ -11,6 +11,12 @@ condensed.
 
 ## [Unreleased]
 
+### Fixed
+- Migrations: `ALTER COLUMN` on a column named `count`, `sum`, `avg`, `min` or `max` (postgres
+  `SET`/`DROP NOT NULL`, `SET`/`DROP DEFAULT`, `[SET DATA] TYPE`) now applies the change. Since
+  0.8.0 the action keyword was read as the column's new type (`drop not null` gave type `drop`,
+  NOT NULL).
+
 ## [0.8.0] - 2026-12-10
 
 ### Added

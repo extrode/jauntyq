@@ -26,6 +26,33 @@ public class MigrationParserTests
     }
 
     [Theory]
+    [InlineData("count", "drop not null", false, "int", true)]
+    [InlineData("sum", "drop not null", false, "int", true)]
+    [InlineData("avg", "set not null", true, "int", false)]
+    [InlineData("min", "drop default", false, "int", false)]
+    [InlineData("count", "type bigint", false, "bigint", false)]
+    [InlineData("max", "set data type bigint", false, "bigint", false)]
+    public void AlterColumn_ColumnNamedLikeAnAggregate_AppliesTheChange(string name, string action, bool nullableBefore, string dbType, bool nullable)
+    {
+        var snapshot = new DatabaseSchema { Dialect = "postgres" };
+        snapshot.Tables["page_stats"] = new TableSchema
+        {
+            Name = "page_stats",
+            Columns = new Dictionary<string, ColumnSchema>
+            {
+                [name] = new() { Name = name, DbType = "int", IsNullable = nullableBefore }
+            }
+        };
+
+        var (schema, errors) = Apply(snapshot, $"alter table page_stats alter column {name} {action};");
+
+        Assert.Empty(errors);
+        var column = schema.Tables["page_stats"].Columns[name];
+        Assert.Equal(dbType, column.DbType);
+        Assert.Equal(nullable, column.IsNullable);
+    }
+
+    [Theory]
     [InlineData("alter table orders add column shipped_at timestamptz","timestamp with time zone", "System.DateTime?")]
     [InlineData("alter table orders add column shipped_at timestamptz(3) not null", "timestamp with time zone", "System.DateTime")]
     [InlineData("alter table orders add column shipped_at timetz", "time with time zone", "System.DateTimeOffset?")]

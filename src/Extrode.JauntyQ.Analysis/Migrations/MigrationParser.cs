@@ -489,7 +489,7 @@ public static class MigrationParser
         // ParseColumnDef's def[1]-is-identifier check always fails),
         // reporting a fully-modelable nullability change or no-op as
         // JNT9001 unmodeled. Recognize the four forms directly instead.
-        if (isAlterColumn && p < body.Count && body[p].Type == TokenType.Identifier &&
+        if (isAlterColumn && p < body.Count && IsColumnName(body[p]) &&
             (Is(body, p + 1, "SET") || Is(body, p + 1, "DROP")))
         {
             bool isDrop = Is(body, p + 1, "DROP");
@@ -502,7 +502,7 @@ public static class MigrationParser
                     RawText = raw,
                     NullableAfter = isDrop
                 };
-                nullStmt.ColumnNames.Add(BareName(body[p].Value));
+                nullStmt.ColumnNames.Add(ColumnName(body[p]));
                 return nullStmt;
             }
             if (Is(body, p + 2, "DEFAULT"))
@@ -527,7 +527,7 @@ public static class MigrationParser
         // pre-migration value regardless of what's parsed here), so there's
         // no correct way to model this; report it as unmodeled instead of
         // silently corrupting the column's type and facets.
-        if (isAlterColumn && p < body.Count && body[p].Type == TokenType.Identifier &&
+        if (isAlterColumn && p < body.Count && IsColumnName(body[p]) &&
             (Is(body, p + 1, "ADD") || Is(body, p + 1, "DROP") || Is(body, p + 1, "SET")) &&
             (Is(body, p + 2, "GENERATED") || Is(body, p + 2, "IDENTITY")))
         {
@@ -549,7 +549,7 @@ public static class MigrationParser
         {
             if (Is(body, typeAt, "SET") && Is(body, typeAt + 1, "DATA") && Is(body, typeAt + 2, "TYPE"))
                 typeAt += 2;
-            if (p < body.Count && body[p].Type == TokenType.Identifier && Is(body, typeAt, "TYPE"))
+            if (p < body.Count && IsColumnName(body[p]) && Is(body, typeAt, "TYPE"))
                 typeOnly = true;
         }
 
