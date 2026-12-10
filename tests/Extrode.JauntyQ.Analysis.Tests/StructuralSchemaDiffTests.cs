@@ -190,7 +190,7 @@ public class StructuralSchemaDiffTests
     public void IndexUniquenessChangeAndAddition_RecordedOnTable()
     {
         var baseline = Schema(Indexed(Table("users", Col("id"), Col("email", "text")), "ix_users_email", false, "email"));
-        var effective = Schema(Indexed(Indexed(Table("users", Col("id"), Col("email", "text")), "ix_users_email", true, "email"), "ix_users_id", false, "id"));
+        var effective = Schema(Indexed(Indexed(Table("users", Col("id"), Col("email", "text")), "ix_users_email", true, "email"), "ix_users_id", true, "id"));
 
         var delta = StructuralSchemaDiff.Compute(baseline, effective);
 
@@ -198,6 +198,17 @@ public class StructuralSchemaDiffTests
         Assert.Equal(
             new[] { ("ix_users_email", IndexChangeKind.Uniqueness), ("ix_users_id", IndexChangeKind.Added) },
             t.IndexChanges.Select(c => (c.Index, c.Kind)));
+    }
+
+    [Fact]
+    public void NonUniqueIndexAddedOrRemoved_NotRecorded()
+    {
+        var baseline = Schema(Indexed(Table("users", Col("id"), Col("email", "text")), "ix_users_email", false, "email"));
+        var effective = Schema(Indexed(Table("users", Col("id"), Col("email", "text")), "ix_users_id", false, "id"));
+
+        var delta = StructuralSchemaDiff.Compute(baseline, effective);
+
+        Assert.Empty(delta.ModifiedTables);
     }
 
     [Fact]

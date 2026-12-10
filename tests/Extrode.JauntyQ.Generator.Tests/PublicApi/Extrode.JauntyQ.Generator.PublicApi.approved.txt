@@ -64,9 +64,18 @@ enum Extrode.JauntyQ.Analysis.Diff.ColumnChangeKind
     field RowVersion:ColumnChangeKind
     field Type:ColumnChangeKind
     field Unicode:ColumnChangeKind
+class Extrode.JauntyQ.Analysis.Diff.IndexChange
+    ctor .ctor(String,IndexChangeKind)
+    prop Index:String
+    prop Kind:IndexChangeKind
+enum Extrode.JauntyQ.Analysis.Diff.IndexChangeKind
+    field Added:IndexChangeKind
+    field Removed:IndexChangeKind
+    field Uniqueness:IndexChangeKind
 class Extrode.JauntyQ.Analysis.Diff.SchemaDelta
-    ctor .ctor(IReadOnlyList<String>,IReadOnlyList<String>,IReadOnlyList<TableDelta>)
+    ctor .ctor(IReadOnlyList<String>,IReadOnlyList<String>,IReadOnlyList<TableDelta>,IEnumerable<String>)
     method FindColumnChange(String,String):ColumnChange
+    method FindIndexChanges(String):IReadOnlyList<IndexChange>
     method IsColumnRemoved(String,String):Boolean
     method IsTableRemoved(String):Boolean
     prop AddedTables:IReadOnlyList<String>
@@ -76,8 +85,9 @@ class Extrode.JauntyQ.Analysis.Diff.SchemaDelta
 class Extrode.JauntyQ.Analysis.Diff.StructuralSchemaDiff
     method Compute(DatabaseSchema,DatabaseSchema):SchemaDelta
 class Extrode.JauntyQ.Analysis.Diff.TableDelta
-    ctor .ctor(String,IReadOnlyList<String>,IReadOnlyList<String>,IReadOnlyList<ColumnChange>)
+    ctor .ctor(String,IReadOnlyList<String>,IReadOnlyList<String>,IReadOnlyList<ColumnChange>,IReadOnlyList<IndexChange>,IEnumerable<String>)
     prop AddedColumns:IReadOnlyList<String>
+    prop IndexChanges:IReadOnlyList<IndexChange>
     prop ModifiedColumns:IReadOnlyList<ColumnChange>
     prop RemovedColumns:IReadOnlyList<String>
     prop Table:String

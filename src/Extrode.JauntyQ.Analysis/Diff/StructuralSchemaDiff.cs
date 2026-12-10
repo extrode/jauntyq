@@ -76,18 +76,23 @@ public static class StructuralSchemaDiff
 
         // Previously undiffed: a DROP INDEX left the delta empty, so an upsert
         // whose ON CONFLICT target was the dropped unique index was Safe.
+        // Only unique indexes are recorded when added or removed: a plain index
+        // changes speed, never what a query returns or whether it succeeds.
         var indexes = new List<IndexChange>();
         foreach (var ix in baseline.Indexes)
         {
             var after = FindIndex(effective.Indexes, ix.Name, baseline.Indexes);
             if (after == null)
-                indexes.Add(new IndexChange(ix.Name, IndexChangeKind.Removed));
+            {
+                if (ix.IsUnique)
+                    indexes.Add(new IndexChange(ix.Name, IndexChangeKind.Removed));
+            }
             else if (ix.IsUnique != after.IsUnique)
                 indexes.Add(new IndexChange(ix.Name, IndexChangeKind.Uniqueness));
         }
         foreach (var ix in effective.Indexes)
         {
-            if (FindIndex(baseline.Indexes, ix.Name, effective.Indexes) == null)
+            if (ix.IsUnique && FindIndex(baseline.Indexes, ix.Name, effective.Indexes) == null)
                 indexes.Add(new IndexChange(ix.Name, IndexChangeKind.Added));
         }
 

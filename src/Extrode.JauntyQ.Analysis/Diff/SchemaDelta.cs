@@ -55,7 +55,7 @@ public enum IndexChangeKind
     Uniqueness
 }
 
-/// <summary>One index of a surviving table that was added, removed, or changed uniqueness.</summary>
+/// <summary>One unique index of a surviving table that was added or removed, or an index that changed uniqueness.</summary>
 public sealed class IndexChange
 {
     public string Index { get; }
