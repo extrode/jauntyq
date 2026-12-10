@@ -183,6 +183,64 @@ public static partial class QueryValidator
         }
     }
 
+    /// <summary>
+    /// A USING column resolves against the whole left join tree, not only the
+    /// table just before the join. The parser cannot see the schema, so it
+    /// lists every earlier table as a candidate; this points each USING pair's
+    /// left side at the nearest candidate that has the column. When none has
+    /// it the provisional left side stays, and the join-side check reports it.
+    /// Every later consumer of <see cref="QueryModel.Joins"/> (join-side
+    /// existence, JNT8006, JNT8004) then sees the real pair. Starts from the
+    /// nearest candidate each time, so a second run against another schema
+    /// does not keep the first run's answer.
+    /// </summary>
+    internal static void ResolveUsingJoins(QueryModel query, Dictionary<string, string> aliasToTable,
+        DatabaseSchema schema, Dictionary<string, List<string>>? virtualTables)
+    {
+        foreach (var join in query.Joins)
+        {
+            if (join.UsingLeftCandidates.Count == 0)
+                continue;
+            join.LeftTable = join.UsingLeftCandidates[0];
+            foreach (var candidate in join.UsingLeftCandidates)
+            {
+                if (aliasToTable.TryGetValue(candidate, out var tableName) &&
+                    TableHasColumn(tableName, join.LeftColumn, schema, virtualTables))
+                {
+                    join.LeftTable = candidate;
+                    break;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// True when the table at <paramref name="index"/> is NATURAL-joined and
+    /// an earlier table also has <paramref name="columnName"/>: the two merge
+    /// into one output column, as a USING column does.
+    /// </summary>
+    private static bool IsNaturalMerged(QueryModel query, int index, string columnName,
+        DatabaseSchema schema, Dictionary<string, List<string>> virtualTables)
+    {
+        if (!query.Tables[index].Natural)
+            return false;
+        for (int i = 0; i < index; i++)
+        {
+            if (TableHasColumn(query.Tables[i].TableName, columnName, schema, virtualTables))
+                return true;
+        }
+        return false;
+    }
+
+    private static bool TableHasColumn(string tableName, string columnName,
+        DatabaseSchema schema, Dictionary<string, List<string>>? virtualTables)
+    {
+        if (virtualTables != null && virtualTables.TryGetValue(tableName, out var vcols))
+            return Contains(vcols, columnName, StringComparer.OrdinalIgnoreCase);
+        return SchemaLookup.TryGetTable(schema, tableName, out var tableSchema) &&
+               SchemaLookup.ContainsColumn(tableSchema!, columnName);
+    }
+
     private static void ValidateJoinSide(
         string tableAlias, string columnName,
         Dictionary<string, string> aliasToTable,

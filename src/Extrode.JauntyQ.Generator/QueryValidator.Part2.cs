@@ -16,12 +16,19 @@ public static partial class QueryValidator
         DatabaseSchema schema,
         List<ValidationError> errors)
     {
-        // JNT8001: more tables than join conditions linking them
+        // JNT8001: more tables than join conditions linking them. A NATURAL
+        // join's condition is implicit, so it records no JoinRef: count it.
+        int joinConditions = query.Joins.Count;
+        foreach (var table in query.Tables)
+        {
+            if (table.Natural)
+                joinConditions++;
+        }
         if (query.StatementType == StatementType.Select &&
-            query.Joins.Count < query.Tables.Count - 1)
+            joinConditions < query.Tables.Count - 1)
         {
             errors.Add(new ValidationError(JauntyDiagnostics.JNT8001,
-                $"{query.Tables.Count} tables but only {query.Joins.Count} join condition(s) found: " +
+                $"{query.Tables.Count} tables but only {joinConditions} join condition(s) found: " +
                 "every unlinked table multiplies the result set (cartesian product)."));
         }
 

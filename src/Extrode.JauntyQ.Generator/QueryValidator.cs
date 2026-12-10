@@ -127,6 +127,7 @@ public static partial class QueryValidator
                 aliasToTable[kv.Key] = kv.Value;
         }
         AddTableAliases(query, aliasToTable);
+        ResolveUsingJoins(query, aliasToTable, schema, virtualTables);
 
         // JNT2001: Table exists. A CTE name in scope is a virtual table and
         // never errors here; but a CTE that exposes NO columns (a body without
@@ -222,11 +223,14 @@ public static partial class QueryValidator
                 // Unqualified column — check ambiguity across all referenced
                 // tables (real schema tables and in-scope CTE virtual tables).
                 var matchingTables = new List<string>();
-                foreach (var table in query.Tables)
+                for (int i = 0; i < query.Tables.Count; i++)
                 {
+                    var table = query.Tables[i];
                     // A USING column is merged into the preceding table's
                     // column of the same name: one output column, not two.
-                    if (Contains(table.UsingColumns, col.ColumnName, StringComparer.OrdinalIgnoreCase))
+                    // NATURAL is USING over every shared column.
+                    if (Contains(table.UsingColumns, col.ColumnName, StringComparer.OrdinalIgnoreCase) ||
+                        IsNaturalMerged(query, i, col.ColumnName, schema, virtualTables))
                         continue;
 
                     if (virtualTables.TryGetValue(table.TableName, out var vcols))

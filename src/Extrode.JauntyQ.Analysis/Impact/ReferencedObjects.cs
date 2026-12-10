@@ -142,6 +142,10 @@ public sealed class ReferencedObjects
         {
             AddColumn(j.LeftTable, j.LeftColumn);
             AddColumn(j.RightTable, j.RightColumn);
+            // A USING column may come from any earlier table, and which one
+            // needs the schema: attribute it to every candidate.
+            foreach (var candidate in j.UsingLeftCandidates)
+                AddColumn(candidate, j.LeftColumn);
         }
 
         // WHERE-bound predicate parameters and literals, and SET/VALUES write
