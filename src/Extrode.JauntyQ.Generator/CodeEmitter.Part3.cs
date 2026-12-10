@@ -331,7 +331,7 @@ public static partial class CodeEmitter
 
     /// <summary>
     /// Binds one -- @each param: loops the caller's list and adds one
-    /// DbParameter per element, named "@ParamName0", "@ParamName1", ... to
+    /// DbParameter per element, named "@__ParamName_0", "@__ParamName_1", ... to
     /// match the CommandText expansion built alongside it in
     /// CodeEmitter.Part8.cs's EmitCommandText.
     /// </summary>

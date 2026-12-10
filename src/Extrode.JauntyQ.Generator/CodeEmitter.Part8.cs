@@ -294,7 +294,7 @@ public static partial class CodeEmitter
     /// Emits CommandText. With no -- @each params this is the existing single
     /// verbatim string; otherwise the compile-time-known SQL text is split
     /// around every "@ParamName" occurrence for an @each param, and each
-    /// occurrence is replaced at runtime with a computed "@ParamName0,@ParamName1,..."
+    /// occurrence is replaced at runtime with a computed "@__ParamName_0,@__ParamName_1,..."
     /// expansion sized to the caller's list -- no runtime regex/string-scanning.
     /// </summary>
     private static void EmitCommandText(System.Text.StringBuilder sb, string sql, System.Collections.Generic.List<EmittedParam> paramInfos, string? dialect)
