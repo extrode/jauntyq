@@ -31,6 +31,7 @@
     <!-- Pin transitive System.Text.Json past CVE-2024-30105 (fixed in 8.0.4+); Mvc.Testing 8.0.2 pulls 8.0.0. -->
     <PackageReference Include="System.Text.Json" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>
   <ItemGroup>
     <AdditionalFiles Include="db\**\*.sql" />
