@@ -19,6 +19,12 @@ condensed.
   column was read with the declared type, so `long` over a SQL Server `int` column built clean and
   threw InvalidCastException on the first row, and a non-nullable type over a nullable column threw
   on the first NULL. Declare the column's own type, or that type with `?`.
+- With `ProjectDir` set (every real build), a single entity folder directly under the project folder
+  (`Products/GetAll.sql`) generated `Queries.GetAll` instead of `Products.GetAll`, and adding a
+  second folder beside it renamed those methods. A folder directly under the project folder is now
+  always an entity folder, as in 0.7. A project whose only query files sit in one folder directly
+  under the project (`db/A.sql`, nothing deeper) gets that folder's name as the entity again, not
+  `Queries`.
 
 ## [0.8.0] - 2026-12-10
 

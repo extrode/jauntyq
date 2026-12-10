@@ -37,7 +37,20 @@ public partial class JauntyQGenerator : IIncrementalGenerator
                 relative.Add(normalized.Substring(root.Length));
             }
             if (relative.Count == paths.Length)
-                return root + ComputeCommonDirectoryPrefix(relative.MoveToImmutable());
+            {
+                // Every file at most one folder below the project: the project
+                // folder is the root and those folders are entity folders, as
+                // the grandparent rule gives for the absolute paths. The
+                // shared-parent rule below would instead promote a lone folder
+                // to root and flip it back whenever a sibling folder appears.
+                var relativePaths = relative.MoveToImmutable();
+                foreach (var r in relativePaths)
+                {
+                    if (DirOf(DirOf(r)).Length > 0)
+                        return root + ComputeCommonDirectoryPrefix(relativePaths);
+                }
+                return root;
+            }
         }
 
         // Collect grandparent directories (go up 2 levels from the file).
