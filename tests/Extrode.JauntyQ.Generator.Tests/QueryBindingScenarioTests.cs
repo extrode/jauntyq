@@ -22,7 +22,7 @@ public class QueryBindingScenarioTests
         Assert.Contains(
             "                for (int __ib_Statuses = 0; __ib_Statuses < Statuses.Count; __ib_Statuses++)\n" +
             "                {\n" +
-            "                    var __p0 = new NpgsqlParameter { ParameterName = \"@Statuses\" + __ib_Statuses };\n" +
+            "                    var __p0 = new NpgsqlParameter { ParameterName = \"@__Statuses_\" + __ib_Statuses };\n" +
             "                    __p0.NpgsqlDbType = NpgsqlDbType.Unknown;\n" +
             "                    __p0.Value = CustomerStatusValues.ToWire(Statuses[__ib_Statuses]);\n" +
             "                    __cmd.Parameters.Add(__p0);\n" +
@@ -42,7 +42,7 @@ public class QueryBindingScenarioTests
             "                for (int __ib_Statuses = 0; __ib_Statuses < Statuses.Count; __ib_Statuses++)\n" +
             "                {\n" +
             "                    DbParameter __p0 = __cmd.CreateParameter();\n" +
-            "                    __p0.ParameterName = \"@Statuses\" + __ib_Statuses;\n" +
+            "                    __p0.ParameterName = \"@__Statuses_\" + __ib_Statuses;\n" +
             "                    __p0.DbType = DbType.String;\n" +
             "                    __p0.Value = CustomersStatusValues.ToWire(Statuses[__ib_Statuses]);\n" +
             "                    __cmd.Parameters.Add(__p0);\n" +
